@@ -1144,3 +1144,106 @@ body.settings-visible .tracker-v2 *::after {
     font-size:16px;
   }
 }
+
+/* Platinum surfaces and compact touch controls */
+.tracker-v2{--sea:#15715e;--muted:var(--apple-text-secondary)}
+.tracker-v2.apple-dark{--sea:#81e7c2;--tracker-panel:#15171b;--tracker-quiet:#26292f;--tracker-line:#ffffff16;--muted:#aeb3be;--tracker-primary:#414956;background:#090a0d;color:#f5f6fa;color-scheme:dark}
+.quiet-key{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:100px;gap:6px;white-space:nowrap;user-select:none;cursor:pointer;font-weight:600;height:40px;padding:0 16px;font-size:14px}
+.quiet-key.size-sm{height:34px;padding:0 12px;font-size:13px}
+.quiet-key.size-lg{height:46px;padding:0 18px}
+.quiet-key svg{width:17px;height:17px;flex-shrink:0}
+.tracker-v2 .quiet-key{border:0!important;box-shadow:none!important}
+.tracker-v2 button:focus-visible,.studio :is(input,select):focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.tracker-v2 button:disabled{opacity:.42}
+.tracker-v2 .brand-title{cursor:pointer}
+.studio{max-width:660px;margin:0 auto;padding:10px 2px 32px;overflow-wrap:anywhere;line-height:1.35}
+.studio.dashboard{max-width:900px}
+.studio .line,.studio .tools,.studio .mini{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio .stack,.studio.stack,.desk{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+.studio h1{font-size:clamp(23px,5vw,29px);font-weight:680;letter-spacing:-.04em}
+.studio h2{font-size:20px;letter-spacing:-.03em;font-weight:640}
+.studio h3{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.studio small,.brief small,.studio p,.studio label{display:block;color:var(--muted);font-size:13px;font-weight:450}
+.studio small{margin-top:3px}
+.studio .paper{background:var(--tracker-panel);padding:16px;border-radius:21px;border:1px solid var(--tracker-line)}
+.studio .tools .quiet-key,.studio .hero .quiet-key{min-height:45px;flex:1;padding:0 13px;font-size:14px}
+.studio .tracker-control-primary{background:var(--sea);--glass-tint:var(--sea);color:var(--tracker-panel)}
+.studio .hero{padding:20px}
+.studio .hero h2{font-size:36px;font-variant-numeric:tabular-nums}
+.studio hr{margin:16px 0;border-color:var(--tracker-line)}
+.studio .hero .quiet-key{width:100%;margin-top:15px}
+.studio .link{min-height:44px;color:var(--sea);font-size:14px;font-weight:560}
+.studio .danger{color:#e97575}
+.studio .mini{gap:1px}
+.studio .mini button,.studio summary,.studio .drag{min-height:44px;min-width:42px;font-size:14px;font-weight:550;cursor:pointer}
+.studio summary{line-height:44px}
+.studio .mini button[aria-pressed=true]{background:var(--tracker-quiet);border-radius:16px;color:var(--sea)}
+.studio .roll{padding:0 15px}
+.roll button{min-height:66px;display:flex;width:100%;align-items:center;gap:14px;padding:12px 0;text-align:left;font-size:15px;font-weight:550}
+.roll button+button{border-top:1px solid var(--tracker-line)}
+.roll b{margin-left:auto;color:var(--muted);font-size:19px}
+.roll .num,.roll button[aria-pressed=true] b{color:var(--sea);font-variant-numeric:tabular-nums}
+.studio button:active:not(.quiet-key){opacity:.65}
+.studio .roll .empty{padding:16px}
+.roll button~.empty{display:none}
+.studio input,.studio select{display:block;width:100%;min-width:0;background:var(--tracker-rail);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--tracker-text);margin-top:6px;min-height:46px}
+.studio .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.studio .fields label{min-width:0}
+.studio .sticky-add{position:sticky;top:76px;background:var(--tracker-panel);border-radius:22px;z-index:4}
+.studio .drag{touch-action:none;cursor:grab;font-size:23px}
+.studio .itemtitle{flex:1;text-align:left;min-height:48px}
+.studio .drop-here{outline:2px solid var(--sea)}
+.desk{margin-top:16px;gap:24px}
+@media(min-width:740px){.desk{grid-template-columns:1fr 1.15fr}.studio .paper:not(.roll){padding:24px}}
+.tracker-v2 .exercise-list{gap:0;background:var(--tracker-panel);padding:0 12px;border-radius:20px}
+.compact+.compact{border-top:1px solid var(--tracker-line)}
+.compact>h3{font-size:14px;color:var(--sea);padding:14px 0 2px;font-weight:600}
+.brief,.reveal{display:flex;align-items:center;gap:10px}
+.brief .check-control{width:44px;height:44px;padding:0}
+.brief .check-control[aria-pressed=true]{color:var(--sea)}
+.reveal{text-align:left;justify-content:space-between;flex:1;min-height:56px;padding:8px 0;line-height:1.28;overflow-wrap:anywhere;font-size:15px}
+.reveal strong{font-weight:560}
+.reveal svg{flex:none;color:var(--muted);transition:transform .23s}
+.reveal[aria-expanded=true] svg{transform:rotate(180deg)}
+.unfold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .24s ease,opacity .18s}
+.unfold[data-open=true]{grid-template-rows:1fr;opacity:1}
+.unfold>div{min-height:0;overflow:hidden}
+.tracker-v2 .unfold .exercise-panel{padding:4px 2px 14px;border:0;box-shadow:none;border-radius:0;background:none}
+.unfold .exercise-panel :is(.exercise-toggle,.exercise-title){display:none!important}
+.unfold .exercise-heading-actions button:after{content:"Заметка";font-size:12px}
+.tracker-v2 .unfold .exercise-heading-actions button{width:auto!important;padding-inline:10px!important}
+.tracker-v2 .training-context .segment-scroll[data-section=workout]{max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tracker-v2 .segment-scroll[data-section=workout] .workout-picker{min-width:100%;width:max-content}
+.tracker-v2 .segment-scroll[data-section=workout] [role=radio]{max-width:145px;overflow-wrap:anywhere}
+.tracker-v2 .workout-title{overflow-wrap:anywhere}
+.tracker-v2 :is(.timer-view,.journal-view,.settings-body) .quiet-key{min-height:38px}
+@media(prefers-reduced-motion:reduce){.unfold,.reveal svg{transition-duration:1ms}}
+.tracker-v2 .studio :is(input,select){background:color-mix(in srgb,currentColor 8%,var(--tracker-panel));border:1px solid var(--tracker-line)}
+.studio .mini button[aria-pressed=true]{background:color-mix(in srgb,var(--sea) 14%,transparent)}
+.tracker-v2 .training-context .workout-picker [role=radio]>span:last-child{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;overflow-wrap:anywhere}
+.tracker-v2 .training-context .workout-picker [role=radio]:nth-of-type(n+5){--accent:var(--sea);min-width:94px}
+.tracker-v2 .training-context .workout-picker [aria-checked=true]{color:var(--accent);font-weight:680}
+.tracker-v2 .studio :is(.itemtitle,.roll button span){min-width:0;overflow-wrap:anywhere}
+.tracker-v2 .roll button:focus-visible{outline-offset:0}
+.tracker-v2 .studio .week-context{flex:1}
+.studio .week-controls{justify-content:space-between}
+.tracker-v2 .chronos{--timer-accent:var(--sea)}
+.tracker-v2 .chronos .timer-modes [role=radio]{height:44px}
+.tracker-v2 .chronos .interval-step .quiet-key{min-height:38px;min-width:38px}
+.tracker-v2 .journal-view .log-switch [role=radio]{min-height:44px}
+.tracker-v2 .log-book .quiet-key{height:42px}
+.tracker-v2 .log-book .log-row{padding-block:12px;line-height:1.45}
+.tracker-settings-pane .quiet-key{min-height:44px}
+.tracker-settings-pane .settings-body{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+@media(max-width:820px){
+.tracker-v2 .chronos .chrono-dial{width:min(100%,30svh,252px);min-width:0}
+.tracker-v2 .chronos .clock-face{padding:14px}
+.tracker-v2 .training-header.journal-panel{padding-block:9px;gap:8px}
+.tracker-v2 .training-heading .workout-title{font-size:18px}
+.tracker-v2 .training-header .workout-overview{gap:7px}
+}
+.tracker-v2 .log-book {overflow:clip;overflow-clip-margin:4px}
+.tracker-v2 .studio .hero .quiet-key{--glass-tint:var(--sea)}
+.tracker-v2 .studio button{scroll-margin-block:96px 110px}
+.tracker-v2 .compact,.studio .paper{min-width:0}
+.tracker-v2 .studio .week-context{min-width:min(100%,274px)}

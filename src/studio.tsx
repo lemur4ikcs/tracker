@@ -1,0 +1,883 @@
+import React, { useState, useRef } from 'react'
+import { Button, notify } from './controls'
+
+const uid = () =>
+  crypto.randomUUID?.() ||
+  Date.now().toString(36) + Math.random().toString(36).slice(2)
+const types = {
+  block: 'Отметка',
+  strength: 'Подходы и повторения',
+  hang: 'По времени',
+  repeater: 'Интервалы',
+}
+const icons = ['◈', '◎', '△', '✦', '◉', '☆']
+const fresh = () => ({
+  id: 'w-' + uid(),
+  title: '',
+  icon: icons[0],
+  description: '',
+  exercises: [],
+  groups: [],
+})
+const duplicate = (e) => ({ ...e, id: uid() })
+const copy = (t) => ({
+  ...fresh(),
+  title: t.title + ' · копия',
+  description: t.description || '',
+  icon: t.icon || icons[0],
+  groups: t.groups || [],
+  exercises: t.exercises.map(duplicate),
+})
+export const emptyStudio = () => ({ plans: [], library: [], draft: null })
+const move = (a, i, j) => {
+  let b = a.slice()
+  b.splice(j, 0, ...b.splice(i, 1))
+  return b
+}
+function dose(e) {
+  const extra = [
+    e.minutes && e.minutes + ' мин',
+    e.load && e.load + ' кг',
+    e.breakSec && 'отдых ' + e.breakSec + ' с',
+  ].filter(Boolean)
+  const work = e.seconds ? e.seconds + ' с' : ''
+  const body =
+    e.type === 'repeater'
+      ? (e.series || 2) +
+        ' × ' +
+        (e.sets || 5) +
+        ' · ' +
+        (e.seconds || 7) +
+        '/' +
+        (e.pauseSec ?? 3) +
+        ' с'
+      : e.type === 'block'
+        ? ''
+        : e.type === 'hang'
+          ? (e.sets || 1) + ' × ' + (work || 'вис')
+          : e.target
+            ? e.sets + ' × ' + e.target
+            : e.sets
+              ? e.sets + ' подх.'
+              : ''
+  return [body, ...extra].filter(Boolean).join(' · ')
+}
+const head = (s) => s?.replace(/^Тренировка \d+\.\s*/, '')
+export function Home({ week, picker, open, go, stats, studio }) {
+  const rows = week.workouts,
+    done = rows.filter((t) => t.status === 'done').length
+  const next =
+    rows.find((t) => t.status === 'in_progress' && stats(t).started) ||
+    rows.find((t) => t.status === 'in_progress')
+  const marks = rows.map(stats),
+    sum = (k) => marks.reduce((v, r) => v + r[k], 0)
+  const pct = sum('total') ? Math.round((100 * sum('done')) / sum('total')) : 0
+  return (
+    <div className="studio dashboard animate-viewEnter">
+      <div className="line">
+        <h1>Моя неделя</h1>
+        {picker}
+      </div>
+      <div className="desk">
+        <div className="stack">
+          <section className="paper hero">
+            <div className="line">
+              <div>
+                <small>Выполнено тренировок</small>
+                <h2>
+                  {done} из {rows.length}
+                </h2>
+                <small>
+                  {sum('done')} из {sum('total')} отметок
+                </small>
+              </div>
+              <svg viewBox="0 0 100 100" width="100" aria-label="Прогресс">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="43"
+                  fill="none"
+                  stroke="var(--tracker-line)"
+                  strokeWidth="7"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="43"
+                  fill="none"
+                  stroke="var(--sea)"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  pathLength="100"
+                  strokeDasharray={pct + ' 100'}
+                  transform="rotate(-90 50 50)"
+                />
+                <text
+                  x="50"
+                  y="56"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  fontWeight="600"
+                  fontSize="19"
+                >
+                  {pct}%
+                </text>
+              </svg>
+            </div>
+            {next && (
+              <>
+                <hr />
+                <small>
+                  {stats(next).started ? 'В процессе' : 'Дальше по плану'}
+                </small>
+                <h3>{head(next.title)}</h3>
+                <Button variant="filled" onClick={() => open(next.id)}>
+                  {stats(next).started ? 'Продолжить' : 'Открыть тренировку'} →
+                </Button>
+              </>
+            )}
+          </section>
+          <div className="tools">
+            <Button onClick={() => go('studio')}>＋ Конструктор</Button>
+            <Button onClick={() => go('timer')}>Таймер</Button>
+          </div>
+          {studio.draft && (
+            <button className="link" onClick={() => go('studio')}>
+              Вернуться к черновику
+            </button>
+          )}
+        </div>
+        <div className="stack">
+          <h2>План недели</h2>
+          <section className="paper roll">
+            {rows.map((t, i) => (
+              <button key={t.id} onClick={() => open(t.id)}>
+                <span className="num">
+                  {t.status === 'done'
+                    ? '✓'
+                    : t.icon || String(i + 1).padStart(2, '0')}
+                </span>
+                <span>
+                  {head(t.title)}
+                  <small>
+                    {t.status === 'skipped'
+                      ? 'Пропущено'
+                      : t.status === 'rescheduled'
+                        ? 'Перенесено'
+                        : marks[i].done + ' из ' + marks[i].total + ' отметок'}
+                  </small>
+                </span>
+                <b>›</b>
+              </button>
+            ))}
+          </section>
+          <button className="link" onClick={() => go('progress')}>
+            Открыть дневник →
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+export const Compact = React.memo(function Compact({
+  entry,
+  B,
+  status,
+  actions,
+  w,
+  Row,
+  group,
+  ...rest
+}: any) {
+  const [open, set] = useState(false),
+    [mounted, show] = useState(false)
+  const done = status === 'done' || entry.checks?.every(Boolean)
+  const count = entry.checks?.filter(Boolean).length
+  const hint = dose(entry)
+  return (
+    <div className="compact">
+      {group && <h3>{group}</h3>}
+      <div className="brief">
+        <Button
+          aria-label={'Отметить ' + entry.name}
+          aria-pressed={!!done}
+          disabled={
+            status !== 'done' &&
+            ['skipped', 'rescheduled'].includes(entry.status)
+          }
+          className={
+            'check-control ' +
+            (w === entry.id + '-all' ? 'animate-springPop' : '')
+          }
+          onClick={() => actions.sd(entry.id, 'all')}
+        >
+          {done ? '✓' : B + 1}
+        </Button>
+        <button
+          className="reveal"
+          aria-expanded={open}
+          onClick={() => {
+            show(true)
+            set(!open)
+          }}
+        >
+          <span>
+            <strong style={{ textDecoration: done ? 'line-through' : 'none' }}>
+              {entry.name}
+            </strong>
+            {(hint || (count > 0 && !done)) && (
+              <small>
+                {hint}
+                {count > 0 && !done
+                  ? ' · ' + count + '/' + entry.checks.length
+                  : ''}
+              </small>
+            )}
+          </span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3 6l5 5 5-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+          </svg>
+        </button>
+      </div>
+      <div
+        className="unfold"
+        data-open={open}
+        inert={!open}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && !open) show(false)
+        }}
+      >
+        <div>
+          {mounted && (
+            <>
+              {entry.instruction && <p>{entry.instruction}</p>}
+              <Row {...{ entry, B, status, actions, w, ...rest }} />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+})
+function Field({ label, value, on, type = 'text', max = 180, min = 1 }: any) {
+  return (
+    <label>
+      {label}
+      <input
+        type={type}
+        {...(type === 'number' ? { min, max } : { maxLength: max })}
+        value={value ?? ''}
+        onChange={(e) =>
+          on(
+            type === 'number' && e.target.value !== ''
+              ? Number(e.target.value)
+              : e.target.value,
+          )
+        }
+      />
+    </label>
+  )
+}
+function Pick({ label, value, options, on }: any) {
+  return (
+    <label>
+      {label}
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => on(e.target.value)}
+      >
+        {Object.entries<string>(options).map(([v, s]) => (
+          <option key={v} value={v}>
+            {s}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+function Exercise({ e, save, cancel, update }) {
+  const field = (k, label, max?, min?) => (
+    <Field
+      label={label}
+      value={e[k]}
+      type={max ? 'number' : 'text'}
+      max={max}
+      min={min}
+      on={(v) => update({ ...e, [k]: v })}
+    />
+  )
+  const timed = ['hang', 'repeater'].includes(e.type)
+  function submit(ev) {
+    ev.preventDefault()
+    if (!ev.currentTarget.closest('form').reportValidity()) return
+    if (!e.name.trim()) return notify('Укажи название упражнения')
+    if (e.videoUrl && !/^https?:\/\/[^\s]+$/i.test(e.videoUrl))
+      return notify('Проверь ссылку на видео')
+    const x = {
+      ...e,
+      name: e.name.trim(),
+      metrics:
+        e.type === 'block'
+          ? []
+          : timed
+            ? ['weight', 'edge']
+            : ['weight', 'reps'],
+      sets: e.type === 'block' ? 1 : e.sets || 1,
+      series: e.type === 'repeater' ? e.series || 1 : 1,
+    }
+    if (e.type !== 'block') delete x.minutes
+    if (timed) x.seconds = e.seconds || (e.type === 'hang' ? 10 : 7)
+    if (e.type === 'repeater' && e.pauseSec === '') x.pauseSec = 3
+    if (!timed) {
+      delete x.seconds
+      delete x.pauseSec
+    }
+    if (e.type === 'hang') delete x.pauseSec
+    if (e.type !== 'strength') delete x.target
+    if (e.type === 'block') {
+      delete x.load
+      delete x.breakSec
+    }
+    save(x)
+  }
+  return (
+    <form className="stack paper" onSubmit={submit}>
+      {field('name', 'Название упражнения')}
+      <Pick
+        label="Тип нагрузки"
+        options={types}
+        value={e.type}
+        on={(type) =>
+          update({
+            ...e,
+            type,
+            sets: type === 'block' ? 1 : 3,
+            series: type === 'repeater' ? 2 : 1,
+            seconds: 10,
+            pauseSec: 3,
+          })
+        }
+      />
+      <div className="fields">
+        {e.type === 'block' && field('minutes', 'Время, мин', 1440)}
+        {e.type !== 'block' &&
+          field(
+            'sets',
+            e.type === 'repeater' ? 'Повторов в серии' : 'Подходы',
+            12,
+          )}
+        {e.type === 'strength' && field('target', 'Повторения, напр. 4–6')}
+        {timed && field('seconds', 'Работа, с', 120)}
+        {e.type === 'repeater' && field('pauseSec', 'Пауза, с', 60, 0)}
+        {e.type === 'repeater' && field('series', 'Серии', 8)}
+        {e.type !== 'block' && field('breakSec', 'Отдых, с', 600, 5)}
+        {e.type !== 'block' && field('load', 'Вес, кг')}
+      </div>
+      {field('category', 'Категория')}
+      {field('description', 'Описание')}
+      {field('videoUrl', 'Ссылка на видео')}
+      {field('instruction', 'Заметка к заданию')}
+      <div className="tools">
+        <Button onClick={submit} variant="filled">
+          Готово
+        </Button>
+        <Button onClick={cancel}>Отмена</Button>
+      </div>
+    </form>
+  )
+}
+export function Studio({ data, set, standard, week, picker, add, go }) {
+  const { plans, library, draft: d } = data
+  const [mode, view] = useState(d ? 'edit' : 'list'),
+    [query, find] = useState(''),
+    [category, filter] = useState(''),
+    [chosen, select] = useState<any[]>([]),
+    [groupName, name] = useState('')
+  const drag = useRef<any>(null)
+  const patch = (p) => set((prev) => ({ ...prev, ...p }))
+  function screen(v) {
+    view(v)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  function begin(t) {
+    if (d && !confirm('Заменить текущий черновик?')) return
+    patch({ draft: structuredClone(t) })
+    screen('edit')
+  }
+  const change = (p) => patch({ draft: { ...d, ...p } })
+  const list = d?.exercises || [],
+    groups = d?.groups || []
+  const rows = (exercises) => change({ exercises })
+  function insert(items, more = {}) {
+    const a = list.slice()
+    a.splice(d.at ?? list.length, 0, ...items.map(duplicate))
+    patch({ ...more, draft: { ...d, exercises: a, edit: null, at: null } })
+    select([])
+    screen('edit')
+    requestAnimationFrame(() =>
+      document
+        .querySelector('.studio .item:last-of-type')
+        ?.scrollIntoView({ block: 'center' }),
+    )
+  }
+  function choose(at) {
+    change({ at })
+    find('')
+    filter('')
+    select([])
+    screen('library')
+  }
+  const pool = React.useMemo(() => {
+    const seen = new Set()
+    return [...library, ...standard.flatMap((t) => t.exercises)].filter((e) => {
+      const key = JSON.stringify([
+        e.name.trim().toLowerCase(),
+        e.type,
+        e.videoUrl,
+        e.description,
+        e.category,
+        e.instruction,
+        dose(e),
+      ])
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }, [library, standard])
+  const group = (old, next) => {
+    next = next?.trim()
+    if (next && groups.includes(next)) return
+    change({
+      groups: groups.flatMap((g) => (g === old ? (next ? [next] : []) : [g])),
+      exercises: list.map((e) =>
+        e.group === old ? { ...e, group: next || '' } : e,
+      ),
+    })
+  }
+  function save() {
+    if (!d.title.trim() || !list.length)
+      return notify('Добавь название и упражнения')
+    const plan = {
+      ...d,
+      title: d.title.trim(),
+      shortTitle: d.title.trim(),
+      edit: null,
+      at: null,
+    }
+    patch({
+      plans: plans.some((p) => p.id === d.id)
+        ? plans.map((p) => (p.id === d.id ? plan : p))
+        : [...plans, plan],
+      draft: null,
+    })
+    screen('list')
+    notify('Тренировка сохранена')
+  }
+  function arrows(a, i, put) {
+    return (
+      <>
+        <button
+          disabled={!i}
+          aria-label="Выше"
+          onClick={() => put(move(a, i, i - 1))}
+        >
+          ↑
+        </button>
+        <button
+          disabled={i === a.length - 1}
+          aria-label="Ниже"
+          onClick={() => put(move(a, i, i + 1))}
+        >
+          ↓
+        </button>
+      </>
+    )
+  }
+  function finish() {
+    const r = drag.current
+    if (!r) return
+    drag.current = null
+    if (r.i !== r.to) rows(move(list, r.i, r.to))
+    document
+      .querySelectorAll('.drop-here')
+      .forEach((x) => x.classList.remove('drop-here'))
+  }
+  const menu = (
+    <>
+      <div className="line">
+        <h1>Конструктор</h1>
+        {picker}
+      </div>
+      <div className="tools">
+        <Button variant="filled" onClick={() => begin(fresh())}>
+          ＋ Новая тренировка
+        </Button>
+        <Button onClick={() => go('builder')}>Правка недели</Button>
+      </div>
+      {d && (
+        <button className="link" onClick={() => screen('edit')}>
+          Продолжить черновик · {d.title || 'Без названия'}
+        </button>
+      )}
+      <h2>Мои тренировки</h2>
+      {!plans.length && (
+        <p>Собери тренировку с нуля или начни с копии готовой программы.</p>
+      )}
+      {plans.map((t, i) => (
+        <section className="paper stack" key={t.id}>
+          <h3>
+            {t.icon}　{t.title}
+          </h3>
+          <small>
+            {t.exercises.length} упр.　{t.description}
+          </small>
+          <div className="tools">
+            <Button variant="filled" onClick={() => add(t)}>
+              В неделю {week.number}
+            </Button>
+            <Button onClick={() => begin(t)}>Изменить</Button>
+          </div>
+          <div className="mini">
+            {arrows(plans, i, (plans) => patch({ plans }))}
+            <button onClick={() => begin(copy(t))}>Копия</button>
+            <button
+              className="danger"
+              onClick={() =>
+                confirm('Удалить шаблон? Тренировки в неделях сохранятся.') &&
+                patch({ plans: plans.filter((x) => x !== t) })
+              }
+            >
+              Удалить
+            </button>
+          </div>
+        </section>
+      ))}
+      <h2>Стандартные</h2>
+      <section className="paper roll">
+        {standard.map((t) => (
+          <button key={t.id} onClick={() => begin(copy(t))}>
+            <span>
+              {head(t.title)}
+              <small>Создать копию · {t.exercises.length} упр.</small>
+            </span>
+            <b>＋</b>
+          </button>
+        ))}
+      </section>
+    </>
+  )
+  const catalog = mode === 'library' && (
+    <>
+      <h1>Упражнения</h1>
+      <Button
+        onClick={() => {
+          change({ edit: { id: uid(), type: 'block', name: '', sets: 1 } })
+          screen('edit')
+        }}
+      >
+        ＋ Своё упражнение
+      </Button>
+      <Field label="Поиск" value={query} on={find} />
+      <Pick
+        label="Фильтр"
+        value={category}
+        on={filter}
+        options={{
+          '': 'Все упражнения',
+          '@': 'Мои упражнения',
+          ...Object.fromEntries(
+            pool
+              .map((e) => e.category || types[e.type] || 'Другое')
+              .map((c) => [c, c]),
+          ),
+        }}
+      />
+      <div className="tools sticky-add">
+        <Button
+          variant="filled"
+          disabled={!chosen.length}
+          onClick={() => insert(chosen)}
+        >
+          Добавить · {chosen.length}
+        </Button>
+        <Button onClick={() => screen('edit')}>Назад</Button>
+      </div>
+      <section className="paper roll">
+        {pool
+          .filter(
+            (e) =>
+              (!category ||
+                (category === '@'
+                  ? library.includes(e)
+                  : category === (e.category || types[e.type] || 'Другое'))) &&
+              e.name.toLowerCase().includes(query.toLowerCase().trim()),
+          )
+          .map((e) => (
+            <button
+              key={e.id}
+              aria-pressed={chosen.includes(e)}
+              onClick={() =>
+                select(
+                  chosen.includes(e)
+                    ? chosen.filter((x) => x !== e)
+                    : [...chosen, e],
+                )
+              }
+            >
+              <span>
+                {e.name}
+                <small>{dose(e) || e.description || types[e.type]}</small>
+              </span>
+              <b>{chosen.includes(e) ? '✓' : '＋'}</b>
+            </button>
+          ))}
+        <p className="empty">Ничего не найдено</p>
+      </section>
+    </>
+  )
+  const editor =
+    d &&
+    mode === 'edit' &&
+    (d.edit ? (
+      <>
+        <h1>
+          {list.some((x) => x.id === d.edit.id)
+            ? 'Параметры'
+            : 'Своё упражнение'}
+        </h1>
+        <Exercise
+          e={d.edit}
+          update={(edit) => change({ edit })}
+          cancel={() => change({ edit: null })}
+          save={(x) => {
+            if (list.some((e) => e.id === x.id))
+              change({
+                edit: null,
+                exercises: list.map((e) => (e.id === x.id ? x : e)),
+              })
+            else insert([x], { library: [...library, x] })
+          }}
+        />
+      </>
+    ) : (
+      <>
+        <div className="line">
+          <h1>
+            {plans.some((p) => p.id === d.id)
+              ? 'Редактирование'
+              : 'Новая тренировка'}
+          </h1>
+          <button className="link" onClick={() => screen('list')}>
+            К списку
+          </button>
+        </div>
+        <div className="paper stack">
+          <Field
+            label="Название тренировки"
+            value={d.title}
+            on={(title) => change({ title })}
+            max={64}
+          />
+          <div className="mini">
+            {icons.map((icon, i) => (
+              <button
+                key={icon}
+                aria-label={'Значок ' + (i + 1)}
+                aria-pressed={d.icon === icon}
+                onClick={() => change({ icon })}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
+          <Field
+            label="Описание"
+            value={d.description}
+            on={(description) => change({ description })}
+          />
+          <details>
+            <summary>Этапы тренировки · {groups.length}</summary>
+            {groups.map((g) => (
+              <div key={g} className="mini">
+                {g}
+                <button
+                  onClick={() => {
+                    const s = prompt('Новое название', g)
+                    if (s?.trim()) group(g, s)
+                  }}
+                >
+                  Изменить
+                </button>
+                <button
+                  onClick={() =>
+                    confirm('Убрать этап и оставить упражнения?') &&
+                    group(g, '')
+                  }
+                >
+                  Убрать
+                </button>
+              </div>
+            ))}
+            <Field label="Название этапа" value={groupName} on={name} />
+            <button
+              className="link"
+              onClick={() => {
+                if (groupName.trim() && !groups.includes(groupName.trim())) {
+                  change({ groups: [...groups, groupName.trim()] })
+                  name('')
+                }
+              }}
+            >
+              ＋ Добавить этап
+            </button>
+          </details>
+        </div>
+        <h2>Упражнения · {list.length}</h2>
+        {list.map((e, i) => (
+          <section className="paper item" data-place={i} key={e.id}>
+            <div className="line">
+              <button
+                className="drag"
+                aria-label="Перетащить"
+                onPointerDown={(ev) => {
+                  ev.currentTarget.setPointerCapture(ev.pointerId)
+                  drag.current = { i, to: i }
+                }}
+                onPointerMove={(ev) => {
+                  if (!drag.current) return
+                  const y = ev.clientY
+                  if (y < 90 || y > innerHeight - 100)
+                    window.scrollBy(0, y < 90 ? -14 : 14)
+                  const target = document
+                    .elementFromPoint(ev.clientX, y)
+                    ?.closest('[data-place]')
+                  if (target) {
+                    document
+                      .querySelector('.drop-here')
+                      ?.classList.remove('drop-here')
+                    target.classList.add('drop-here')
+                    drag.current.to = Number(target.dataset.place)
+                  }
+                }}
+                onPointerUp={finish}
+                onPointerCancel={() => {
+                  drag.current = null
+                  document
+                    .querySelector('.drop-here')
+                    ?.classList.remove('drop-here')
+                }}
+              >
+                ⠿
+              </button>
+              <button
+                className="itemtitle"
+                onClick={() => {
+                  change({ edit: e })
+                  screen('edit')
+                }}
+              >
+                {e.name}
+                <small>{dose(e) || 'Настроить'} ›</small>
+              </button>
+            </div>
+            {!!groups.length && (
+              <Pick
+                label="Этап"
+                value={e.group || ''}
+                options={{
+                  '': 'Без этапа',
+                  ...Object.fromEntries(groups.map((g) => [g, g])),
+                }}
+                on={(group) =>
+                  rows(list.map((x) => (x === e ? { ...x, group } : x)))
+                }
+              />
+            )}
+            <div className="mini">
+              {arrows(list, i, rows)}
+              <button onClick={() => choose(i + 1)} aria-label="Вставить ниже">
+                ＋
+              </button>
+              <button
+                onClick={() =>
+                  rows([
+                    ...list.slice(0, i + 1),
+                    duplicate(e),
+                    ...list.slice(i + 1),
+                  ])
+                }
+              >
+                Копия
+              </button>
+              <button
+                className="danger"
+                onClick={() =>
+                  confirm('Убрать упражнение?') &&
+                  rows(list.filter((x) => x !== e))
+                }
+              >
+                Убрать
+              </button>
+            </div>
+          </section>
+        ))}
+        <Button onClick={() => choose(list.length)}>
+          ＋ Добавить упражнение
+        </Button>
+        <div className="tools">
+          <Button variant="filled" onClick={save}>
+            Сохранить
+          </Button>
+          <Button onClick={() => screen('preview')}>Просмотр</Button>
+        </div>
+        <button
+          className="link danger"
+          onClick={() => {
+            if (confirm('Удалить черновик?')) {
+              patch({ draft: null })
+              screen('list')
+            }
+          }}
+        >
+          Удалить черновик
+        </button>
+      </>
+    ))
+  return (
+    <div
+      key={mode + (d?.edit?.id || '')}
+      className="studio stack animate-viewEnter"
+    >
+      {mode === 'list' || !d ? (
+        menu
+      ) : mode === 'library' ? (
+        catalog
+      ) : mode === 'preview' ? (
+        <>
+          <h1>
+            {d.icon} {d.title}
+          </h1>
+          <p>{d.description}</p>
+          {list.map((e, i) => (
+            <div className="paper" key={e.id}>
+              <small>{e.group}</small>
+              {i + 1}. {e.name}
+              <small>
+                {dose(e)} {e.description}
+              </small>
+            </div>
+          ))}
+          <Button onClick={() => screen('edit')}>Вернуться</Button>
+        </>
+      ) : (
+        editor
+      )}
+    </div>
+  )
+}

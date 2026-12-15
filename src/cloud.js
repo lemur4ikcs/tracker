@@ -7,19 +7,19 @@ const dialog=document.createElement('dialog'),badge=document.createElement('outp
 dialog.id='access';badge.id='syncMark'
 const style=document.createElement('style')
 style.textContent=`
-#access{margin:auto;color-scheme:dark;box-sizing:border-box;width:min(390px,92vw);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#222833fb,#0e1118fa);border:1px solid #ffffff24;border-radius:32px;color:#fafafa;font:16px/1.45 system-ui;padding:28px;box-shadow:0 24px 80px #0008;text-align:center}
+#access{margin:auto;color-scheme:dark;box-sizing:border-box;width:min(410px,94vw);max-height:90dvh;overflow:auto;background:#15171b;border:1px solid #ffffff24;border-radius:32px;color:#fafafa;font:16px/1.45 system-ui;padding:clamp(16px,5vw,28px);box-shadow:0 24px 80px #0008;text-align:center}
 #access[open]{animation:enterGlass .25s ease-out}#access::backdrop{background:#05070ad9;backdrop-filter:blur(16px)}
 #access h2{font:650 26px system-ui;letter-spacing:-.8px;margin:12px 0}
 #access p,#access small{color:#acb5c3;font-size:14px;overflow-wrap:anywhere;display:block;margin:8px 0}
-#access input,#access button{display:block;box-sizing:border-box;width:100%;margin:10px 0 0;padding:14px 12px;border:1px solid #ffffff1a;border-radius:19px;background:#ffffff0b;font:500 16px system-ui;color:inherit;transition:transform .18s}
-#access input{background:#0003;text-align:center}#access input:focus{outline:2px solid #92caff88}
+#access input,#access button{display:block;box-sizing:border-box;width:100%;margin:10px 0 0;padding:14px 12px;border:1px solid #ffffff1a;border-radius:15px;background:#ffffff0b;font:500 16px system-ui;color:inherit;transition:transform .18s}
+#access input{background:#0003;text-align:center}#access input:focus{outline:2px solid #81e7c288}
 #access button:active{transform:scale(.97)}#access button:disabled{opacity:.5}
-#access .primary{background:#ebf3ff;color:#101827}#access .low{background:none;border:none;color:#b1bfce;font-size:14px}
+#access .primary{background:#81e7c2;color:#101827}#access .low{background:none;border:none;color:#b1bfce;font-size:14px}
 #access .danger,#access [role=alert]{color:#ff9999;font-size:14px}
 #access img{margin:auto;width:64px;border-radius:20px}
 #access .otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:20px 0}
 #access .otp span{border-radius:13px;border:1px solid #ffffff26;background:#fff1;font:500 24px/54px system-ui;height:54px}
-#access .otp span.next{border-color:#90caff}
+#access .otp span.next{border-color:#81e7c2}
 #access .otp input{position:absolute;inset:0;opacity:.01;height:100%;margin:0;color:transparent}
 #syncMark{position:fixed;top:calc(65px + env(safe-area-inset-top));right:10px;z-index:9999;pointer-events:none;border-radius:30px;background:#171b23ed;padding:6px 10px;color:#72efad;font:13px system-ui;transition:opacity .25s}
 #syncMark:empty{opacity:0}

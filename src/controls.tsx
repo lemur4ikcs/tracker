@@ -3,7 +3,14 @@ import { Select as WeekSelect, SelectContent, SelectItem, SelectList, SelectTrig
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "./components/liquid-glass/glass-popup"
 import React from 'react'
 import { flushSync } from 'react-dom'
-import { GlassButton } from './components/liquid-glass/glass-button'
+import { GlassSwap } from './components/liquid-glass/glass-layer'
+export { Home, Studio, Compact, emptyStudio } from './studio'
+const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
+function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
+ const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className}
+ const content=label=><><GlassLayer material={material} optics={quietOptics} pull={pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}<GlassSwap>{label}</GlassSwap></>
+ return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
+}
 import { GlassTabs } from './components/liquid-glass/glass-tabs'
 import { GlassInput } from './components/liquid-glass/glass-input'
 import { GlassSelect } from './components/liquid-glass/glass-select'
@@ -93,7 +100,7 @@ function GlassListButton({ icon, children, className, type = 'button', ...props 
     <button {...props} type={type} data-glass-host="" className={`tracker-list-button ${className}`}
       onPointerEnter={() => setEngaged(true)} onPointerLeave={() => setEngaged(false)}
       onFocus={() => setEngaged(true)} onBlur={() => setEngaged(false)}>
-      {engaged && !props.disabled && <GlassLayer material="tinted" pull={false} />}
+      {engaged && !props.disabled && <GlassLayer optics={quietOptics} material="tinted" pull={false} />}
       {icon}{children}
     </button>
   )
@@ -294,7 +301,7 @@ export function Select({ items, value, onValueChange, className = '', size, ...p
 
 export function TextAreaShell({className = '', children}: TrackerProps) {
   return <div data-glass-host="" className={`tracker-textarea-host ${className}`}>
-    <GlassLayer material="tinted" swell={false} pull={false} />
+    <GlassLayer optics={quietOptics} material="tinted" swell={false} pull={false} />
     {children}
   </div>
 }
@@ -711,6 +718,11 @@ export function validBackup(file:TrackerProps) {
       (exercise.metrics == null || Array.isArray(exercise.metrics)) &&
       (exercise.pullSets == null || (Array.isArray(exercise.pullSets) && exercise.pullSets.every((set:any)=>set && typeof set==='object')))
     ))
+  const st=file?.studio
+  if(st!=null && (!Array.isArray(st.plans)||!Array.isArray(st.library)||
+    (st.plans.length&&!workouts(st.plans))||!distinct(st.library)||
+    st.library.some(e=>typeof e.name!=='string')||
+    (st.draft!=null&&!workouts([st.draft]))))return false
   return distinct(file?.weeks) && file.weeks.length>0 &&
     file.weeks.every((week:any)=>Number.isInteger(week.number) && week.number>0 && workouts(week.workouts)) &&
     new Set(file.weeks.map((week:any)=>week.number)).size===file.weeks.length &&

@@ -1,0 +1,66 @@
+"""Offline smoke test for tracker_state. No network, email or credentials."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os,json
+
+mock="""
+let userId=window.testId
+const api={
+ auth:{getSession:async()=>({data:{session:userId?{user:{id:userId}}:null}}),
+ onAuthStateChange(){},signInWithOtp:async()=>({}),verifyOtp:async()=>({error:true})},
+ channel:()=>({on:()=>({subscribe(){}})}),
+ from(){return {
+ select(){return this},eq(k,v){if(k==='owner'&&v!==userId)throw Error('owner');return this},
+ insert(x){this.write=x;return this},update(x){this.write=x;return this},
+ async maybeSingle(){return {data:await window.exchange(userId,this.write||null)}}
+ }}
+}
+"""
+cloud=mock+'\n'+'\n'.join(Path('src/cloud.js').read_text().splitlines()[3:])
+rows={}
+def exchange(user,write):
+    if write:
+        rows[user]=dict(write,revision=write.get('revision',1))
+    return rows.get(user)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader'])
+    def device(user):
+        p=b.new_page(viewport={'width':375,'height':812},service_workers='block')
+        p.set_default_timeout(6500)
+        p.expose_function('exchange',exchange)
+        p.add_init_script('window.testId='+json.dumps(user))
+        def route(r):
+            if r.request.url=='https://local.test/':r.fulfill(path='docs/index.html',content_type='text/html')
+            elif r.request.url=='https://local.test/cloud.js':r.fulfill(body=cloud,content_type='text/javascript')
+            else:r.abort()
+        p.route('**/*',route)
+        p.goto('https://local.test/')
+        return p
+    login=device(None)
+    login.locator('input').fill('tester@example.invalid')
+    login.locator('form button').click()
+    login.locator('.otp input').fill('123456')
+    login.get_by_text('Проверь код',exact=False).wait_for()
+    login.close()
+    p=device('a')
+    p.get_by_text('＋ Конструктор').click()
+    p.get_by_text('＋ Новая тренировка').click()
+    p.get_by_label('Название тренировки').fill('Тест синхронизации')
+    p.wait_for_timeout(1450)
+    assert rows['a']['payload']['studio']['draft']['title']=='Тест синхронизации'
+    q=device('a')
+    q.get_by_text('＋ Конструктор').click()
+    assert q.get_by_label('Название тренировки').input_value()=='Тест синхронизации'
+    q.context.set_offline(True)
+    q.get_by_label('Название тренировки').fill('Без сети')
+    q.wait_for_timeout(750)
+    assert rows['a']['payload']['studio']['draft']['title']!='Без сети'
+    q.context.set_offline(False)
+    q.wait_for_timeout(1200)
+    assert rows['a']['payload']['studio']['draft']['title']=='Без сети'
+    other=device('b')
+    other.get_by_text('＋ Конструктор').click()
+    other.get_by_text('＋ Новая тренировка').wait_for()
+    assert not other.get_by_label('Название тренировки').count()
+    print('OK: OTP error, draft sync, offline retry, separate accounts')
+    b.close()

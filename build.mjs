@@ -201,6 +201,34 @@ swap('(0,Fv.createRoot)(document.querySelector("#app")).render(f.default.createE
 swap('<body>', '<body><script src="./cloud.js"></script>')
 swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090b0f"><meta name="apple-mobile-web-app-capable" content="yes">')
 swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.template||Us);i(data.weeks[data.activeWeekIndex]?data.activeWeekIndex:0);Le(data.timers||[]);if(data.theme!==paletteRef.current)location.reload()};const saveTracker=()=>`)
+// Adapt the bundled legacy tracker at stable, asserted anchors.
+swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
+swap('window.applyTracker=data=>{','window.applyTracker=data=>{setStudio(data.studio||NG.emptyStudio());')
+html=html.replaceAll('template:o,weeks:n,activeWeekIndex:u','studio,template:o,weeks:n,activeWeekIndex:u')
+swap('(saveTracker,[o,n,u])','(saveTracker,[o,n,u,studio])')
+swap('На главную — Тренировки",onClick:()=>{c("workouts")','Главная",onClick:()=>{c("home")')
+swap('className:"brand-title font-semibold','onClick:()=>c("home"),className:"brand-title font-semibold')
+swap('d==="builder"?null:d','["home","studio","builder"].includes(d)?null:d')
+swap('onClick:()=>c("builder")','onClick:()=>c("studio")')
+swap('d==="workouts"&&f.default.createElement("div",{className:"workout-view',`
+d==="home"&&f.default.createElement(NG.Home,{picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
+d==="studio"&&f.default.createElement(NG.Studio,{data:studio,set:setStudio,standard:o,week:Qa,picker:weekPicker(),go:c,add:plan=>{
+ const item=od([structuredClone(plan)],Qa.number).workouts[0];
+ item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;
+ if(Qa.workouts.some(t=>t.id===plan.id))item.id="w-"+ld();
+ s(prev=>prev.map(t=>t.id===Qa.id?{...t,workouts:[...t.workouts,item]}:t));m(item.id);c("workouts")
+}}),
+d==="workouts"&&f.default.createElement("div",{className:"workout-view`)
+swap('Ze.title),Ze.optional','Ze.title),Ze.description&&f.default.createElement("small",null,Ze.description),Ze.optional')
+swap('f.default.createElement(ExerciseRow,{key:entry.id,entry,B','f.default.createElement(NG.Compact,{Row:ExerciseRow,key:Qa.id+Ze.id+entry.id,group:Ze.exercises[B-1]?.group!==entry.group?entry.group:null,entry,B')
+swap('Vv(v.timerPreset||','Vv(v.seconds?v:v.timerPreset||')
+swap('Vv=v=>{To(v||"maxhang"),c("timer")}',`Vv=v=>{
+ if(typeof v==="object"){To("maxhang");Q(null);fe(v.seconds);pa(v.pauseSec??3);Te(v.breakSec||60);P(v.type==="repeater"?v.sets:1);Ae(v.type==="repeater"?v.series:v.sets)}
+ else To(v||"maxhang");c("timer")
+}`)
+swap('["Серий","sets",oe,Ae,1,10','["Серий","sets",oe,Ae,1,12')
+swap('},[activeId,section]);','},[activeId,section,items.length]);')
+for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)
 await build({entryPoints:['src/cloud.js'],bundle:true,minify:true,outfile:'docs/cloud.js',target:'es2020'})
 await writeFile('docs/index.html',html)
 const {createHash}=await import('node:crypto')
