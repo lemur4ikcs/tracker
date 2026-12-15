@@ -194,3 +194,5 @@
 .tracker-v2 .studio .danger{color:#bc4549}
 .tracker-v2.apple-dark .studio .danger{color:#ff979d}
 .tracker-v2 .clock-face header button[aria-pressed=true]:not(.sound-key){color:var(--page)}
+/* Keep the lens canvas bleed inside the page gutters. */
+.tracker-v2 .app-content{overflow-x:clip}
