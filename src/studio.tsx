@@ -191,7 +191,12 @@ export const Compact = React.memo(function Compact({
 }: any) {
   const [open, set] = useState(false),
     [mounted, show] = useState(false)
-  const done = status === 'done' || entry.checks?.every(Boolean)
+  React.useEffect(()=>{
+    if(!mounted||open)return
+    const release=setTimeout(()=>show(false),350)
+    return ()=>clearTimeout(release)
+  },[mounted,open])
+  const done = status === 'done' || (entry.checks?.length && entry.checks.every(Boolean))
   const count = entry.checks?.filter(Boolean).length
   const hint = dose(entry)
   return (
@@ -249,7 +254,7 @@ export const Compact = React.memo(function Compact({
         data-open={open}
         inert={!open}
         onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && !open) show(false)
+          if (e.target === e.currentTarget && e.propertyName==='grid-template-rows' && !open) show(false)
         }}
       >
         <div>
@@ -422,7 +427,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
     screen('edit')
     requestAnimationFrame(() =>
       document
-        .querySelector('.studio .item:last-of-type')
+        .querySelector('[data-place="'+(d.at??list.length)+'"]')
         ?.scrollIntoView({ block: 'center' }),
     )
   }
@@ -433,6 +438,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
     select([])
     screen('library')
   }
+  const deferredQuery=React.useDeferredValue(query.trim().toLowerCase())
   const pool = React.useMemo(() => {
     const seen = new Set()
     return [...library, ...standard.flatMap((t) => t.exercises)].filter((e) => {
@@ -503,7 +509,18 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
     const r = drag.current
     if (!r) return
     drag.current = null
-    if (r.i !== r.to) rows(move(list, r.i, r.to))
+    if (r.i !== r.to) {
+      const area = document.querySelectorAll<HTMLElement>('.studio .item')
+      const from = area[r.i]?.getBoundingClientRect().top
+      rows(move(list, r.i, r.to))
+      if (from != null && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        requestAnimationFrame(() => {
+          const item = area[r.i]
+          if (!item?.isConnected) return
+          const dy = Math.max(-120,Math.min(120,from-item.getBoundingClientRect().top))
+          item.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})
+        })
+    }
     document
       .querySelectorAll('.drop-here')
       .forEach((x) => x.classList.remove('drop-here'))
@@ -616,7 +633,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
                 (category === '@'
                   ? library.includes(e)
                   : category === (e.category || types[e.type] || 'Другое'))) &&
-              e.name.toLowerCase().includes(query.toLowerCase().trim()),
+              e.name.toLowerCase().includes(deferredQuery),
           )
           .map((e) => (
             <button
@@ -757,7 +774,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
                   const target = document
                     .elementFromPoint(ev.clientX, y)
                     ?.closest('[data-place]')
-                  if (target) {
+                  if (target && !target.classList.contains('drop-here')) {
                     document
                       .querySelector('.drop-here')
                       ?.classList.remove('drop-here')

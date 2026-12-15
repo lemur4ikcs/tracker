@@ -338,7 +338,14 @@ export const Settings = Object.assign(function Settings({open,onOpenChange,child
   Header: ({children}: TrackerProps) => <>{children}</>,
   Title: GlassDialogTitle,
   Close: () => null,
-  Body: ({children,className}: TrackerProps) => <div className={`tracker-settings-scroll ${className ?? ''}`}>{children}</div>,
+  Body: ({children,className}: TrackerProps) => {
+    const [account,theme,backup]=React.Children.toArray(children)
+    return <div className={`tracker-settings-scroll ${className ?? ''}`}>
+      <section className="preference-block">{account}<small>Вход, профиль и состояние синхронизации</small></section>
+      <section className="preference-block">{theme}</section>
+      <section className="preference-block">{backup}<small>В копию входят недели, свои тренировки, черновик и таймеры.</small></section>
+    </div>
+  },
 })
 
 export function Notifications() {
@@ -445,11 +452,20 @@ export function LinkButton({children,className,href,...props}: TrackerProps) {
   </GlassButton>
 }
 
-export function Journal({children}: TrackerProps) {
+export function Journal({children,week,stats,open}: TrackerProps) {
   const [page,setPage] = React.useState('log')
   const [picker,metrics,log,charts] = React.Children.toArray(children)
   return <div className="journal-view animate-viewEnter" data-page={page}>
     <div className="log-head"><h1>Дневник</h1>{picker}</div>
+    <div className="week-activity" aria-label="Тренировки выбранной недели">
+     {week.workouts.map((t:any)=>{
+       const progress=stats(t)
+       return <button key={t.id} onClick={()=>open(t.id)} title={t.title}>
+        <span>{t.shortTitle||t.title}</span><b>{t.status==='skipped'?'Пропущено':t.status==='rescheduled'?'Перенесено':progress.percent+'%'}</b>
+        <progress value={progress.percent} max={100} aria-label={t.title}/>
+       </button>
+     })}
+    </div>
     {metrics}
     <div className="log-switch"><Tabs aria-label="Раздел дневника" items={[{value:'log',label:'Записи'},{value:'charts',label:'Прогресс'}]} value={page} onValueChange={setPage}/></div>
     {log}{charts}
@@ -480,7 +496,8 @@ export function Logbook({entries,query,search,week,visit}: TrackerProps) {
   }
   const filtered = !!query.trim() || scope!=='all'
   return <section className="journal-panel journal-notes log-book">
-    <div className="log-title"><h2>Записи тренировок</h2><span role="status">{groups.size}</span></div>
+    <div className="log-title"><h2>Записи тренировок</h2><span role="status">{groups.size}</span>
+     {filtered&&<button className="clear-log" onClick={()=>{setScope('all');search('')}}>Сбросить</button>}</div>
     <Input size="lg" type="search" className="journal-search" aria-label="Поиск по дневнику" placeholder="Поиск по дневнику" value={query} onValueChange={search}/>
     <div className="log-filters" role="group" aria-label="Фильтр записей">
       {Object.entries({all:'Все',week:'Неделя '+week,notes:'С заметками'}).map(([id,label])=>
@@ -630,13 +647,15 @@ function DialReading({clock,format,phase,prep,running,idle,label}:TrackerProps) 
   </div>
 }
 export function TimerView({phase,label,running,sound,toggleSound,start,next,reset,arc,circ,clock,format,set,rep,settings,mode,choose,saved,save,remove,name,rename}:TrackerProps) {
+  const [focus,setFocus]=React.useState(false)
   const [prep,hang,pause,rest,reps,sets]=settings.map((s:any[])=>s[2])
   const total=prep+sets*(reps*hang+(reps-1)*pause)+(sets-1)*rest
   const idle=phase==='idle'||phase==='done'
   const title=mode==='repeaters'?'Серийные висы':mode==='maxhang'?'Тяжёлые висы':saved[mode]?.name ?? 'Свои интервалы'
-  return <div className="timer-view chronos animate-viewEnter" data-phase={phase}>
+  return <div className="timer-view chronos animate-viewEnter" data-phase={phase} data-focus={focus}>
     <section className="clock-face">
       <header><div><h1>Таймер</h1><p>{title}</p></div>
+        <Button className="focus-toggle" aria-pressed={focus} onClick={()=>{setFocus(!focus);window.scrollTo(0,0)}}>{focus?'Настроить':'Фокус'}</Button>
         <Button className="sound-key" aria-pressed={sound} title={sound?'Выключить звук':'Включить звук'} onClick={toggleSound} icon={<TimerIcon name={sound?'sound':'muted'}/>}/>
       </header>
       <div className="chrono-dial">
@@ -651,6 +670,11 @@ export function TimerView({phase,label,running,sound,toggleSound,start,next,rese
       </div>
       <div className="clock-count"><span>{reps>1?'Серия':'Подход'} <b>{set}</b> / {sets}</span>
         {reps>1&&<span>Вис <b>{rep}</b> / {reps}</span>}</div>
+      <div className="phase-preview">
+        <span>Работа <b>{hang} с</b></span>
+        {reps>1&&<span>Пауза <b>{pause} с</b></span>}
+        {sets>1&&<span>Отдых <b>{rest} с</b></span>}
+      </div>
       <div className="clock-keys">
         <Button title="Сбросить" onClick={reset} icon={<TimerIcon name="reset"/>}/>
         <Button className="run-key" onClick={start} icon={<TimerIcon name={running?'stop':'start'}/>}>{running?'Пауза':idle?'Старт':'Продолжить'}</Button>
@@ -663,11 +687,14 @@ export function TimerView({phase,label,running,sound,toggleSound,start,next,rese
     </div>
     <section className="interval-panel">
       <header><h2>Интервалы</h2><span title="Общее время"><TimerIcon name="clock"/>{Math.floor(total/60)}:{String(total%60).padStart(2,'0')}</span></header>
+      <div className="interval-strip" aria-label="Распределение времени">
+       {[prep,sets*reps*hang,sets*(reps-1)*pause,(sets-1)*rest].map((n,i)=>n>0?<span key={i} style={{flex:n}}/>:null)}
+      </div>
       {settings.map(item=><IntervalRow key={item[0]} item={item}/>)}
     </section>
     <form className="clock-save" onSubmit={save}>
       <Input aria-label="Название пресета" placeholder="Название пресета" maxLength={60} value={name} onValueChange={rename} required/>
-      <Button type="submit" disabled={!name.trim()} icon={<TimerIcon name="save"/>}>Сохранить</Button>
+      <Button type="button" onClick={save} disabled={!name.trim()} icon={<TimerIcon name="save"/>}>Сохранить</Button>
     </form>
     {saved.length>0&&<section className="saved-timers" aria-label="Сохранённые пресеты">
       <h2>Мои пресеты</h2>
@@ -710,9 +737,12 @@ export function validBackup(file:TrackerProps) {
     new Set(list.map(x=>x.id)).size === list.length
   const validCount = (v:unknown, max:number) => v == null || (typeof v==='number' && Number.isInteger(v) && v>=1 && v<=max)
   const workouts = (rows:any[]) => distinct(rows) && rows.length>0 && rows.every(row =>
-    typeof row.title==='string' && validText(row.note) && validText(row.shortTitle) &&
+    typeof row.title==='string' && validText(row.description) && validText(row.icon) &&
+    (row.groups==null || Array.isArray(row.groups) && row.groups.every(g=>typeof g==='string')) &&
+    validText(row.note) && validText(row.shortTitle) &&
     distinct(row.exercises) && row.exercises.every((exercise:any)=>
       typeof exercise.name==='string' && validText(exercise.note) && validText(exercise.description) &&
+      validText(exercise.group) && validText(exercise.instruction) && validText(exercise.videoUrl) &&
       validCount(exercise.sets,12) && validCount(exercise.series,8) &&
       (exercise.checks == null || Array.isArray(exercise.checks)) &&
       (exercise.metrics == null || Array.isArray(exercise.metrics)) &&
@@ -721,10 +751,47 @@ export function validBackup(file:TrackerProps) {
   const st=file?.studio
   if(st!=null && (!Array.isArray(st.plans)||!Array.isArray(st.library)||
     (st.plans.length&&!workouts(st.plans))||!distinct(st.library)||
-    st.library.some(e=>typeof e.name!=='string')||
+    !workouts([{id:'catalog',title:'',exercises:st.library}])||
     (st.draft!=null&&!workouts([st.draft]))))return false
   return distinct(file?.weeks) && file.weeks.length>0 &&
     file.weeks.every((week:any)=>Number.isInteger(week.number) && week.number>0 && workouts(week.workouts)) &&
     new Set(file.weeks.map((week:any)=>week.number)).size===file.weeks.length &&
     (file.template == null || workouts(file.template))
+}
+
+export function useReturnPosition(page:string,key:string){
+  const last=React.useRef({key:'',y:0})
+  React.useEffect(()=>{
+    if(page!=='workouts')return
+    if(last.current.key===key)window.scrollTo({top:last.current.y,behavior:'instant'})
+    const remember=()=>{last.current={key,y:window.scrollY}}
+    remember()
+    window.addEventListener('scroll',remember,{passive:true})
+    return ()=>window.removeEventListener('scroll',remember)
+  },[page,key])
+}
+
+export function Jump({rows,status}:TrackerProps){
+ const [active,toggle]=React.useState(false)
+ const [query,search]=React.useState('')
+ const matches=rows.map((entry,i)=>({entry,i})).filter(({entry})=>entry.name.toLowerCase().includes(query.trim().toLowerCase()))
+ const next=rows.findIndex(e=>!['skipped','rescheduled'].includes(e.status)&&(!e.checks?.length||!e.checks.every(Boolean)))
+ function jump(i:number){
+   toggle(false);search('')
+   requestAnimationFrame(()=>{
+    const row=document.querySelectorAll<HTMLButtonElement>('.compact .reveal')[i]
+    row?.focus({preventScroll:true})
+    row?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+   })
+ }
+ if(rows.length<6)return null
+ return <div className="jump">
+  <div><button onClick={()=>toggle(!active)} aria-expanded={active}>{active?'Закрыть поиск':'Найти упражнение'}</button>
+  {status!=='done'&&next>=0&&<button onClick={()=>jump(next)}>К следующему ↓</button>}</div>
+  {active&&<section className="animate-viewEnter">
+   <input type="search" autoFocus aria-label="Поиск упражнения" placeholder="Например, висы" value={query} onChange={ev=>search(ev.target.value)} onKeyDown={ev=>{if(ev.key==='Escape')toggle(false);if(ev.key==='Enter'&&matches.length)jump(matches[0].i)}}/>
+   {matches.map(({entry,i})=><button key={entry.id} onClick={()=>jump(i)}>{i+1}. {entry.name}</button>)}
+   {!matches.length&&<p role="status">Ничего не найдено</p>}
+  </section>}
+ </div>
 }

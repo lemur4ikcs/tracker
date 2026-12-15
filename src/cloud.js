@@ -16,7 +16,13 @@ style.textContent=`
 #access button:active{transform:scale(.97)}#access button:disabled{opacity:.5}
 #access .primary{background:#81e7c2;color:#101827}#access .low{background:none;border:none;color:#b1bfce;font-size:14px}
 #access .danger,#access [role=alert]{color:#ff9999;font-size:14px}
-#access img{margin:auto;width:64px;border-radius:20px}
+#access img{margin:0 auto;width:48px;border-radius:14px}
+#access form{margin-top:22px}
+#access p:empty{margin:0}
+#access .otp:focus-within span.next{box-shadow:0 0 0 2px #81e7c24a}
+#access #sync,#access #backup,#access #name{border:0;background:#282c32}
+#access button:focus-visible{outline:2px solid #81e7c2;outline-offset:2px}
+@media(max-height:540px){#access img{display:none}#access{padding:16px}}
 #access .otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:20px 0}
 #access .otp span{border-radius:13px;border:1px solid #ffffff26;background:#fff1;font:500 24px/54px system-ui;height:54px}
 #access .otp span.next{border-color:#81e7c2}
@@ -30,6 +36,7 @@ let fade,tick
 function status(msg,hide=false){clearTimeout(fade);badge.textContent=msg;if(hide)fade=setTimeout(()=>badge.textContent='',1800)}
 function screen(title,body){
  clearInterval(tick);dialog.innerHTML='<img src="./180.png" alt=""><h2>'+title+'</h2>'+body+'<p role="alert"></p>'
+ dialog.setAttribute('aria-label',title)
  if(!dialog.open)dialog.showModal()
 }
 dialog.oncancel=e=>{if(!mounted)e.preventDefault()}
@@ -37,7 +44,7 @@ dialog.onclose=()=>clearInterval(tick)
 const el=s=>dialog.querySelector(s)
 function error(s){el('[role=alert]').textContent=s;dialog.animate([{translate:'-5px'},{translate:'5px'},{translate:'0px'}],{duration:130,iterations:2})}
 function login(email=''){
- screen('Трекер','<p>Войди по коду, чтобы видеть свои тренировки на всех устройствах.</p><form><input type=email required autocomplete=email placeholder="Электронная почта" aria-label="Электронная почта"><button class=primary>Получить код</button></form><button class=low>Продолжить без аккаунта</button>')
+ screen('Вход в трекер','<p>Отправим на почту шестизначный код. После входа тренировки будут доступны на твоих устройствах.</p><form><input type=email required autocomplete=email placeholder="Электронная почта" aria-label="Электронная почта"><button class=primary>Получить код</button></form><button class=low>Продолжить без аккаунта</button>')
  el('input').value=email;el('.low').onclick=()=>{localStorage.guestMode='yes';dialog.close();if(!mounted)openData()}
  el('form').onsubmit=async e=>{
  e.preventDefault();const mail=el('input').value.trim(),button=el('button')
@@ -48,7 +55,7 @@ function login(email=''){
  }
 }
 function code(mail){
- screen('Введите код','<p></p><label class=otp>'+ '<span></span>'.repeat(6)+'<input aria-label="Код из письма" inputmode=numeric autocomplete=one-time-code></label><button id=resend disabled></button><button class=low>Изменить почту</button>')
+ screen('Введите код','<p></p><label class=otp>'+ '<span></span>'.repeat(6)+'<input aria-label="Код из письма" inputmode=numeric maxlength=6 autocomplete=one-time-code></label><button id=resend disabled></button><button class=low>Изменить почту</button>')
  el('p').textContent='Отправили письмо на '+mail
  const field=el('input'),resend=el('#resend')
  let seconds=60

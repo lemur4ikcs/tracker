@@ -58,9 +58,21 @@ with sync_playwright() as pw:
     q.context.set_offline(False)
     q.wait_for_timeout(1200)
     assert rows['a']['payload']['studio']['draft']['title']=='Без сети'
+    q.get_by_text('＋ Добавить упражнение').click()
+    q.locator('.roll button').first.click()
+    q.locator('.sticky-add button').first.click()
+    q.get_by_text('Сохранить',exact=True).click()
+    q.locator('.studio section .tools button').first.click()
+    q.locator('.brief .check-control').first.click()
+    q.wait_for_timeout(1450)
+    assert rows['a']['payload']['studio']['plans'][0]['title']=='Без сети'
+    assert rows['a']['payload']['weeks'][0]['workouts'][-1]['exercises'][0]['checks'][0]
+    p.evaluate("window.dispatchEvent(new Event('online'))")
+    p.get_by_role('heading',name='Без сети',exact=False).wait_for()
     other=device('b')
     other.get_by_text('＋ Конструктор').click()
     other.get_by_text('＋ Новая тренировка').wait_for()
+    assert not other.get_by_text('Без сети').count()
     assert not other.get_by_label('Название тренировки').count()
     print('OK: OTP error, draft sync, offline retry, separate accounts')
     b.close()

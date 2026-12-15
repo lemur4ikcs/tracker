@@ -228,6 +228,18 @@ swap('Vv=v=>{To(v||"maxhang"),c("timer")}',`Vv=v=>{
 }`)
 swap('["Серий","sets",oe,Ae,1,10','["Серий","sets",oe,Ae,1,12')
 swap('},[activeId,section]);','},[activeId,section,items.length]);')
+// Keep the original lens and its controls. Make all four destinations visible.
+swap(' (localStorage)"','"')
+swap('const XI = [',`const XI = [
+ {value:"home",label:"Главная",icon:f.default.createElement("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinejoin:"round","aria-hidden":true},f.default.createElement("path",{d:"M3 10 12 3l9 7v10H15v-7H9v7H3Z"}))},`)
+swap('["home","studio","builder"].includes(d)?null:d','["studio","builder"].includes(d)?null:d')
+swap('onClick:()=>c("home"),className:"brand-title','className:"brand-title')
+swap('f.default.createElement("button",{className:"apple-btn-glass w-full rounded-2xl py-3",onClick:()=>{L(false);setTimeout(window.vault.profile,350)}}', 'f.default.createElement(NG.Button,{className:"account-entry",onClick:()=>{L(false);setTimeout(window.vault.profile,350)}}')
+swap('f.default.createElement("section",{className:"apple-track rounded-2xl p-4 space-y-3"},f.default.createElement("h3",{className:"font-semibold"},"\\u0420\\u0435\\u0433\\u0438\\u0441\\u0442\\u0440\\u0430\\u0446\\u0438\\u044F")', 'false&&f.default.createElement("section",null,null')
+swap('f.default.createElement(NG.Journal,null,','f.default.createElement(NG.Journal,{week:Qa,stats:td,open:id=>{m(id);c("workouts")}},')
+swap('className:"exercise-list"},Ze?.exercises.map', 'className:"exercise-list"},f.default.createElement(NG.Jump,{rows:Ze.exercises,status:Ze.status}),Ze?.exercises.map')
+
+swap('window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]', 'window.scrollTo({top:0,behavior:"instant"})},[d]);NG.useReturnPosition(d,n[u]?.id+"-"+p);let[b,S]')
 for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)
 await build({entryPoints:['src/cloud.js'],bundle:true,minify:true,outfile:'docs/cloud.js',target:'es2020'})
 await writeFile('docs/index.html',html)
