@@ -52,5 +52,5 @@ f.evaluate("""async()=>{for(const i of [0,1,2,3,2,1,3,0,1]){document.querySelect
 page.wait_for_timeout(650)
 print(f.locator('.main-navigation [aria-checked=true]').inner_text())
 assert not errors,errors
-assert f.locator('.main-navigation [aria-checked=true]').inner_text()=='Тренировки'
+assert f.locator('.main-navigation [aria-checked=true]').inner_text()=='Занятие'
 browser.close()

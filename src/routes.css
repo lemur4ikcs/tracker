@@ -1,0 +1,81 @@
+.tracker-v2{--map:#d6e5fe;--ink:#131c2c;--signal:#274ec4;--sea:var(--signal);--muted:#565f70;--flat:#e9ecf1;--stroke:#222a381e;--page:#f7f8fb;--paper:#fff;--tracker-panel:var(--paper);--tracker-rail:var(--flat);--tracker-text:var(--ink);--tracker-quiet:var(--flat);--tracker-line:var(--stroke);--tracker-primary:var(--signal);--apple-text-secondary:var(--muted);background:var(--page);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.tracker-v2.apple-dark{--map:#1f2840;--ink:#f3f5fa;--signal:#b6caff;--sea:var(--signal);--muted:#a2aab9;--flat:#20232b;--stroke:#c7d7ff21;--page:#0b0d12;--paper:#14171e;--tracker-panel:var(--paper);--tracker-rail:var(--flat);--tracker-text:var(--ink);--tracker-quiet:var(--flat);--tracker-line:var(--stroke);--tracker-primary:var(--signal);background:var(--page);color:var(--ink)}
+.tracker-v2 .glass-backdrop{display:none}
+.tracker-v2 .app-content{max-width:1180px;padding:12px clamp(14px,4.6vw,48px) calc(114px + env(safe-area-inset-bottom));margin:auto;min-width:0}
+.route-nav,.spread,.route-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.route-nav{padding:calc(8px + env(safe-area-inset-top)) 5% 0}
+.route-nav .route-brand{display:flex;align-items:center;justify-content:start;gap:9px;font-size:19px;font-weight:720;letter-spacing:-.7px;background:none;width:auto;height:44px;border:0;color:var(--ink);box-shadow:none}
+.route-nav .route-brand svg{width:26px;height:26px;color:var(--signal)}
+.route-nav .tracker-settings-button{width:44px;height:44px;min-width:44px}
+.route-nav nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));inset-inline:8px;max-width:460px;margin:auto;z-index:38}
+.tracker-v2 .route-nav .main-navigation{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:5px;width:100%;background:var(--flat);border-radius:29px;box-shadow:0 6px 26px #0004}
+.tracker-v2 .route-nav .main-navigation [role=radio]{display:flex;flex-direction:column;min-width:0;gap:4px;padding:0;height:52px;color:var(--muted)}
+.tracker-v2 .route-nav .main-navigation [role=radio]>span{font-size:clamp(9px,2.52vw,12px);line-height:1.13}
+.tracker-v2 .route-nav .main-navigation [aria-checked=true],.tracker-v2 .route-nav .main-navigation [aria-checked=true] svg{color:var(--signal)}
+.tracker-v2 .route-nav .tracker-tab-highlight{box-shadow:none;background:color-mix(in srgb,var(--signal) 13%,transparent)}
+.route-title{flex-wrap:wrap;margin:8px 0 20px}
+.route-title h1,.session h1,.tracker-v2 .studio h1,.tracker-v2 .log-head h1{font-size:clamp(30px,7vw,46px);letter-spacing:-.048em;font-weight:670;line-height:1.05;overflow-wrap:anywhere}
+.route-title .week-context{flex:1;justify-content:flex-end;min-width:min(100%,264px)}
+.atlas-grid{display:grid;gap:20px;align-items:start}
+.atlas-grid>*{min-width:0}
+.summit{position:relative;isolation:isolate;overflow:hidden;background:var(--map);border-radius:24px;padding:clamp(21px,4vw,36px);display:flex;align-items:start;flex-direction:column;min-height:246px}
+.ridge{position:absolute;inset:0;width:100%;height:100%;color:var(--signal);mask-image:linear-gradient(95deg,transparent 8%,#0002 43%,#000 85%);z-index:-1}
+.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:670;color:var(--signal)}
+.summit h2{font-size:clamp(27px,6.65vw,44px);line-height:1.03;font-weight:670;letter-spacing:-.044em;margin:19px 0 10px;max-width:82%;overflow-wrap:anywhere;text-wrap:balance}
+.summit p,.workout-overview p{font-size:14px;max-width:85%;color:var(--ink);opacity:.84;margin-bottom:26px;overflow-wrap:anywhere}
+.tracker-v2 .summit .quiet-key,.tracker-v2 .studio .tracker-control-primary,.session-summary .tracker-control-primary:not([data-status]){background:var(--signal);--glass-tint:var(--signal);color:var(--page);font-size:15px;height:49px;padding-inline:20px;margin-top:auto}
+.track-numbers{display:flex;justify-content:space-around;gap:10px;padding:22px 0 18px;border-bottom:1px solid var(--stroke)}
+.track-numbers div{display:grid;gap:5px}
+.track-numbers b{font-size:clamp(22px,6vw,32px);font-weight:550;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.track-numbers span,.schedule small,.session .spread span{font-size:13px;color:var(--muted)}
+.schedule h2{font-size:22px;letter-spacing:-.035em;font-weight:620}
+.schedule small{display:block;margin-top:3px}
+.schedule .roll button{min-height:72px;gap:14px;line-height:1.25;font-size:16px}
+.schedule .roll button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.route-dot{width:38px;flex:none;height:38px;display:grid;place-items:center;font-size:13px;border-radius:50%;background:var(--flat);color:var(--muted)}
+[data-current=true] .route-dot{background:var(--signal);color:var(--page)}
+.route-score{margin-left:auto;color:var(--signal);font-size:16px}
+.schedule .create-plan,.new-session,.session-rail button:not(.quiet-key,[role]),.session .spread button{color:var(--signal);min-height:44px;font-size:14px;font-weight:560}
+.schedule .new-session{margin-top:8px;width:100%;border-radius:14px;background:var(--flat)}
+.session-rail .rail-action{display:none}
+.session-rail .training-context{padding:6px 0 12px}
+.session-rail .training-context[hidden]{display:none}
+.session-rail .switcher .week-context{margin-bottom:10px}
+.tracker-v2 .session .switcher .builder-shortcut{width:auto;display:inline-flex;align-items:center}
+.tracker-v2 .session .workout-overview{display:block;padding:0 0 6px}
+.session h1{font-size:clamp(26px,6vw,38px);margin:6px 0 14px}
+.meter{display:flex;gap:4px;overflow:hidden}
+.meter span{height:5px;border-radius:2px;flex:1;background:var(--flat);transition:background .22s}
+.meter [data-part=true]{background:var(--muted)}
+.meter [data-ok=true]{background:#51c69b}
+.tracker-v2 .session .exercise-list{display:block;padding:0;background:transparent}
+.session .brief{gap:14px}
+.session .brief .check-control{border-radius:15px;background:var(--flat);--glass-tint:var(--flat)}
+.session .brief .check-control[aria-pressed=true]{background:#17533e;--glass-tint:#17533e;color:#b1f5da}
+.tracker-v2 .session-summary{margin-top:20px;padding:18px;border-radius:22px;scroll-margin-top:16px;background:var(--paper)}
+.session-summary .tracker-date-row{display:flex;gap:8px;align-items:center}
+.session-summary .status-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.session-summary .status-row .quiet-key{min-height:42px;width:100%}
+.session-content,.session-rail{min-width:0}
+.tracker-v2 .session .exercise-list .jump{border-top:1px solid var(--stroke)}
+@media(min-width:740px){.atlas-grid{grid-template-columns:1.08fr 1fr;gap:36px}.summit{min-height:370px}.summit h2{margin-top:58px}.route-title{margin:18px 0 34px}}
+@media(min-width:980px){
+.tracker-v2{padding-left:222px}
+.tracker-v2 .app-content{padding-top:45px;padding-bottom:60px}
+.route-nav{position:fixed;left:0;inset-block:0;width:222px;flex-direction:column;justify-content:start;align-items:stretch;padding:46px 16px 30px;background:var(--paper);border-right:1px solid var(--stroke)}
+.route-nav nav{position:static;margin:45px 0 auto;z-index:auto}
+.tracker-v2 .route-nav .main-navigation{grid-template-columns:100%;border-radius:22px;gap:8px;background:transparent;box-shadow:none}
+.tracker-v2 .route-nav .main-navigation [role=radio]{flex-direction:row;justify-content:start;padding:0 16px;gap:13px;border-radius:16px}
+.tracker-v2 .route-nav .main-navigation [role=radio]>span{font-size:15px}
+.route-nav .route-brand{padding-left:16px;font-size:23px}
+.route-nav .tracker-settings-button{width:100%;gap:12px}
+.session{display:grid;grid-template-columns:minmax(245px,.8fr) minmax(0,1.3fr);gap:clamp(24px,4vw,60px);align-items:start}
+.session-rail{position:sticky;top:44px}
+.session-rail .rail-action{display:flex;align-items:center;gap:14px;width:100%;border-top:1px solid var(--stroke);padding:16px 0}
+.session h1{margin-top:30px}
+}
+.atlas-lead{container-type:inline-size}
+.summit h2{max-width:96%;font-size:clamp(23px,8cqw,42px)}
+.route-title .week-context{max-width:340px}
+.tracker-v2 .route-nav .main-navigation [role=radio] svg{width:20px;height:20px}
+@media(min-width:980px){.tracker-v2 .route-nav .tracker-tab-highlight{border-radius:16px}}

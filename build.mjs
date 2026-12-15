@@ -31,7 +31,7 @@ const controlsBundle = await build({
   }],
 });
 const kitStyles = execFileSync('./node_modules/.bin/tailwindcss', ['-i','src/kit.css','--minify'], {encoding:'utf8'});
-const trackerStyles = await readFile('src/tracker-theme.css', 'utf8');
+const trackerStyles = await readFile('src/tracker-theme.css','utf8') + await readFile('src/routes.css','utf8');
 const inlineControls = controlsBundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 await writeFile('docs/liquid-glass-license.txt', await readFile('src/components/liquid-glass-LICENSE'));
 
@@ -240,6 +240,22 @@ swap('f.default.createElement(NG.Journal,null,','f.default.createElement(NG.Jour
 swap('className:"exercise-list"},Ze?.exercises.map', 'className:"exercise-list"},f.default.createElement(NG.Jump,{rows:Ze.exercises,status:Ze.status}),Ze?.exercises.map')
 
 swap('window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]', 'window.scrollTo({top:0,behavior:"instant"})},[d]);NG.useReturnPosition(d,n[u]?.id+"-"+p);let[b,S]')
+// The model, timers and original row editors stay mounted in the tracker runtime.
+changeBlock('f.default.createElement("header",{className:"site-header"}','f.default.createElement("main",{"data-lightweight-glass"',`
+f.default.createElement(NG.Navigation,{view:d,go:c,settings:()=>L(true)}),`)
+const element='f.default.createElement('
+const cut=(start,end)=>{
+ const i=html.indexOf(start,html.indexOf('d==="workouts"&&'+element))
+ const j=html.indexOf(end,i+start.length)
+ assert.ok(i>=0&&j>i,start)
+ return html.slice(i,j)
+}
+const choices=cut(element+'tm,{items:Wv', '),'+element+'"div",{key:`${Qa.id}-${Ze.id}`')
+const dateRow=cut(element+'"div",{className:"tracker-date-row"',','+element+'NG.Button,{className:"summary-shortcut"')
+const statuses=cut(element+'"div",{className:"status-row',','+element+'"div",{className:"h-1.5 rounded-full overflow-hidden apple-track"')
+changeBlock('d==="workouts"&&'+element,element+'"div",{className:"exercise-list"',`
+d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
+swap('id:"workout-summary",className:"rounded-[24px] p-5 sm:p-6 space-y-4"},','id:"workout-summary",className:"session-summary space-y-4"},'+dateRow+','+statuses+',')
 for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)
 await build({entryPoints:['src/cloud.js'],bundle:true,minify:true,outfile:'docs/cloud.js',target:'es2020'})
 await writeFile('docs/index.html',html)

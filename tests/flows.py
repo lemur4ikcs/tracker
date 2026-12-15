@@ -79,7 +79,7 @@ f.locator('.brief .check-control').first.click()
 f.locator('[data-status=done]').first.click()
 assert state()['weeks'][0]['workouts'][-1]['status']=='done'
 print('OK custom, group rename, completion')
-nav('Главная')
+nav('План')
 f.locator('.roll button').first.click()
 click('Найти упражнение')
 fill('Поиск упражнения','коврике')

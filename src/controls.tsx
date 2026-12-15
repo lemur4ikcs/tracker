@@ -4,7 +4,8 @@ import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "./components
 import React from 'react'
 import { flushSync } from 'react-dom'
 import { GlassSwap } from './components/liquid-glass/glass-layer'
-export { Home, Studio, Compact, emptyStudio } from './studio'
+export { Home, Navigation, Session } from "./routes"
+export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className}
@@ -271,7 +272,7 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
       if (optionAt(event.target) === preview) onValueChange(preview)
       setPreview(null)
     } : undefined}>
-    <GlassTabs options={items.map(({ value, label, icon, disabled }: TrackerProps) => ({ value, label, icon:className==='workout-picker' ? workoutIcon(value) : icon, disabled }))}
+    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled }: TrackerProps) => ({ value, label, icon:className==='workout-picker' ? workoutIcon(value) : icon, disabled }))}
       value={value ?? preview} onValueChange={preview ? next=>{setPreview(null);onValueChange(next)} : isTheme ? selectTab : onValueChange} size={size ?? 'md'}
       aria-label={props['aria-label']} highlightClassName="tracker-tab-highlight"
       className={`tracker-glass-tabs ${className}`} />
