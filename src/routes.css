@@ -23,7 +23,7 @@
 .eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:670;color:var(--signal)}
 .summit h2{font-size:clamp(27px,6.65vw,44px);line-height:1.03;font-weight:670;letter-spacing:-.044em;margin:19px 0 10px;max-width:82%;overflow-wrap:anywhere;text-wrap:balance}
 .summit p,.workout-overview p{font-size:14px;max-width:85%;color:var(--ink);opacity:.84;margin-bottom:26px;overflow-wrap:anywhere}
-.tracker-v2 .summit .quiet-key,.tracker-v2 .studio .tracker-control-primary,.session-summary .tracker-control-primary:not([data-status]){background:var(--signal);--glass-tint:var(--signal);color:var(--page);font-size:15px;height:49px;padding-inline:20px;margin-top:auto}
+.tracker-v2 .summit .quiet-key,.tracker-v2 .studio .tracker-control-primary:not(.week-add-button),.session-summary .tracker-control-primary:not([data-status]){background:var(--signal);--glass-tint:var(--signal);color:var(--page);font-size:15px;height:49px;padding-inline:20px;margin-top:auto}
 .track-numbers{display:flex;justify-content:space-around;gap:10px;padding:22px 0 18px;border-bottom:1px solid var(--stroke)}
 .track-numbers div{display:grid;gap:5px}
 .track-numbers b{font-size:clamp(22px,6vw,32px);font-weight:550;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
@@ -79,3 +79,118 @@
 .route-title .week-context{max-width:340px}
 .tracker-v2 .route-nav .main-navigation [role=radio] svg{width:20px;height:20px}
 @media(min-width:980px){.tracker-v2 .route-nav .tracker-tab-highlight{border-radius:16px}}
+
+/* Program shelf and split composition */
+.tracker-v2 .studio{max-width:900px;margin:0 auto}
+.tracker-v2 .studio.stack{gap:18px}
+.tracker-v2 .studio .line>.week-context{max-width:330px}
+.program-actions,.filters{display:grid;grid-template-columns:1.55fr 1fr;gap:10px}
+.tracker-v2 .studio .program-actions .quiet-key{min-width:0;height:49px;padding:0 6px;font-size:clamp(12px,3.55vw,15px)}
+.shelf-tabs{width:100%;display:flex;background:var(--flat)}
+.tracker-v2 .shelf-tabs [role=radio]{flex:1;min-width:0;height:43px;padding:0 4px;color:var(--muted)}
+.tracker-v2 .shelf-tabs [aria-checked=true]{color:var(--ink)}
+.shelf-tabs .tracker-tab-highlight{background:var(--paper)}
+.start-plan p{max-width:46ch;margin-top:8px;line-height:1.5}
+.tracker-v2 .studio .paper.roll{padding:0 2px;background:none;border:0;border-radius:0}
+.tracker-v2 .studio .paper.roll>button{padding:14px 2px;min-height:64px;content-visibility:visible}
+.studio .roll button b{font-size:20px;color:var(--signal)}
+.studio .roll button[aria-pressed=true]{color:var(--signal)}
+.studio .roll button[aria-pressed=true] b{color:var(--signal)}
+.studio .preview-plan>div{padding-block:9px;border-top:1px solid var(--stroke)}
+.studio .preview-plan summary{color:var(--signal);line-height:1.4;padding-block:12px}
+.studio[data-mode=list] section.stack{gap:4px;padding-block:15px 6px}
+.studio[data-mode=list] .mini{justify-content:flex-end;gap:10px}
+.studio[data-mode=list] .mini button:nth-child(2){margin-right:auto}
+.studio .compose{display:grid;gap:22px;align-items:start}
+.studio .meta{min-width:0}
+.studio .arrange{min-width:0}
+.studio .arrange h2{font-size:17px}
+.tracker-v2 .studio .paper.item{background:transparent;border:0;border-top:1px solid var(--stroke);border-radius:0;padding:10px 0 4px;content-visibility:visible}
+.studio .itemtitle{font-weight:600;line-height:1.4}
+.studio .item .mini{padding-left:clamp(0px,5vw,46px)}
+.studio .empty-plan{width:100%;padding:28px 20px;text-align:left;background:var(--paper);border-radius:16px;line-height:1.5;color:var(--signal)}
+.studio .compose-actions,.studio .sticky-add{position:sticky;z-index:6;bottom:calc(86px + env(safe-area-inset-bottom));background:var(--page);padding:8px 0;border-radius:0}
+.studio .sticky-add{bottom:auto;top:0}
+.studio .compose-actions .quiet-key{height:48px}
+.tracker-v2 .studio input,.tracker-v2 .studio select{font-size:16px;min-height:48px;border-radius:14px}
+.studio[data-mode=exercise] form{max-width:650px}
+.studio .arrange .drag{color:var(--muted)}
+@media(min-width:980px){
+ .studio .compose{grid-template-columns:minmax(245px,.8fr) minmax(0,1.3fr);gap:38px}
+ .studio .compose .meta{position:sticky;top:20px}
+ .studio .compose-actions{bottom:0}
+ .studio[data-mode=list]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio[data-mode=list]>*{grid-column:1/-1}
+ .studio[data-mode=list]>.paper.stack{grid-column:auto}
+ .studio .program-actions{max-width:460px}
+}
+
+/* Journal */
+.tracker-v2 .journal-view{display:block;max-width:1040px;margin:auto;overflow:visible}
+.tracker-v2 .log-head{margin:8px 0 23px}
+.tracker-v2 .journal-view .log-switch{display:block;margin-bottom:20px}
+.tracker-v2 .journal-view .log-switch .tracker-glass-tabs{width:100%;display:flex;background:var(--flat)}
+.tracker-v2 .journal-view .log-switch [role=radio]{flex:1;min-width:0}
+.history-split{display:grid;gap:26px;grid-template-columns:minmax(0,1fr);align-items:start}
+.history-split .journal-body,.history-split .journal-plan{min-width:0}
+.tracker-v2 .journal-view .log-book{background:none;border-radius:0;border:0;box-shadow:none;padding:2px;overflow:clip;gap:14px}
+.journal-view .journal-plan h2{font-size:20px;font-weight:650;letter-spacing:-.03em}
+.tracker-v2 .journal-view .week-activity{display:grid;gap:0;max-width:100%;padding:0}
+.journal-view .week-activity button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:8px;background:transparent;padding:16px 0;border-top:1px solid var(--stroke);border-radius:0}
+.journal-view .week-activity progress{grid-column:1/-1}
+.journal-view .week-activity span{font-size:15px;color:var(--ink);white-space:normal;overflow-wrap:anywhere}
+.tracker-v2 .journal-view .log-session{padding:6px 6px 6px 18px;margin-left:6px;border-radius:0;border:0;border-left:2px solid var(--stroke);position:relative;content-visibility:visible}
+.log-session:before{content:'';position:absolute;left:-6px;top:30px;width:10px;height:10px;background:var(--signal);border-radius:50%}
+.log-session summary strong{font-size:17px}
+.log-session summary small{color:var(--muted);font-size:12px}
+.tracker-v2 .journal-view .journal-summary{margin:0 0 14px}
+.tracker-v2 .journal-view .journal-charts{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:840px){
+ .history-split{grid-template-columns:minmax(0,1.45fr) minmax(212px,.8fr);gap:38px}
+ .journal-plan{position:sticky;top:24px}
+ .tracker-v2 .journal-view .log-switch{max-width:360px}
+}
+
+/* Interval workspace */
+.tracker-v2 .chronos:not([data-focus=true]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:22px;max-width:1100px}
+.tracker-v2 .chronos:not([data-focus=true]) .clock-face{grid-area:auto;background:none;border:0;box-shadow:none;min-height:0;padding:4px 0;position:static}
+.tracker-v2 .chronos:not([data-focus=true]) .clock-face h1{font-size:30px;letter-spacing:-.045em;line-height:1.1}
+.tracker-v2 .chronos .clock-face header{width:100%}
+.tracker-v2 .clock-face header>div{flex:1}
+.tracker-v2 .chronos .clock-face .focus-toggle{font-size:13px}
+.tracker-v2 .chronos .clock-face header p{max-width:100%}
+.tracker-v2 .chronos:not([data-focus=true]) .chrono-dial{width:min(86%,34svh,320px)}
+.tracker-v2 .chronos .phase-preview{width:100%;justify-content:space-around;gap:4px}
+.chronos .phase-preview b{font-size:18px;font-weight:600}
+.tracker-v2 .chronos .clock-keys{margin-top:16px}
+.tracker-v2 .chronos .clock-keys .run-key{font-size:17px;height:54px}
+.tracker-v2 .chronos .clock-keys button{height:54px}
+.tracker-v2 .chronos .clock-desk{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tracker-v2 .chronos .clock-desk[data-pane=saved] :is(.clock-mode,.interval-panel),.tracker-v2 .chronos .clock-desk[data-pane=setup] .saved-timers{display:none}
+.tracker-v2 .chronos[data-focus=true] .clock-desk{display:none}
+.tracker-v2 .clock-desk .clock-save,.tracker-v2 .clock-desk .interval-panel{background:transparent;border:none;box-shadow:none;padding:4px 2px}
+.tracker-v2 .clock-desk .clock-save{overflow:clip}
+.interval-groups h3{margin:16px 0 4px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.tracker-v2 .interval-row{min-height:54px}
+.tracker-v2 .clock-desk .preset-load{height:auto;min-height:54px}
+.preset-load small{display:block;font-weight:400;opacity:.8}
+.clock-desk .tip{color:var(--muted);font-size:14px;line-height:1.55}
+@media(min-width:840px){
+ .tracker-v2 .chronos:not([data-focus=true]){grid-template-columns:minmax(0,1.12fr) minmax(315px,1fr);gap:clamp(18px,3vw,48px)}
+ .tracker-v2 .chronos:not([data-focus=true]) .clock-face{position:sticky;top:28px}
+ .tracker-v2 .chronos:not([data-focus=true]) .chrono-dial{width:min(100%,46svh,376px);margin-block:15px}
+}
+.tracker-settings-pane .preference-block{border:none;border-radius:0;padding:14px 0;background:none;border-top:1px solid var(--tracker-line)}
+.tracker-settings-pane .preference-block summary{cursor:pointer;min-height:44px;font-size:16px;padding:10px 0}
+.tracker-settings-pane .preference-block small{color:inherit;opacity:.72;margin-bottom:8px}
+.tracker-v2 .builder-top{flex-wrap:wrap}
+.tracker-v2 .studio .week-add-button{width:36px;height:36px;padding:0}
+.tracker-v2 .studio .filters{grid-template-columns:1fr 1fr}
+.studio .filters label{min-width:0}
+.tracker-v2 .studio .filters select{padding-inline:7px}
+.tracker-v2 .studio .compose-actions .tracker-control-primary{height:48px}
+.tracker-v2 .studio .line>.link{min-height:44px}
+.studio .mini button{min-height:44px}
+.tracker-v2 .studio .danger{color:#bc4549}
+.tracker-v2.apple-dark .studio .danger{color:#ff979d}
+.tracker-v2 .clock-face header button[aria-pressed=true]:not(.sound-key){color:var(--page)}

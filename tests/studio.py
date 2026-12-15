@@ -51,7 +51,7 @@ click('Готово')
 shot('custom')
 page.wait_for_timeout(180);print('draft',len(state()['studio']['draft']['exercises']))
 f=start()
-click('＋ Конструктор')
+click('Черновик →')
 assert f.get_by_label('Название тренировки').input_value()=='Сила пальцев'
 click('Сохранить')
 shot('saved')

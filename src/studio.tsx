@@ -1,12 +1,12 @@
 import React, { useState, useRef } from 'react'
-import { Button, notify } from './controls'
+import { Button, notify, Tabs } from './controls'
 
 const uid = () =>
   crypto.randomUUID?.() ||
   Date.now().toString(36) + Math.random().toString(36).slice(2)
 const types = {
   block: 'Отметка',
-  strength: 'Подходы и повторения',
+  strength: 'Повторения',
   hang: 'По времени',
   repeater: 'Интервалы',
 }
@@ -283,6 +283,8 @@ function Exercise({ e, save, cancel, update }) {
 }
 export function Studio({ data, set, standard, week, picker, add, go }) {
   const { plans, library, draft: d } = data
+  const [section,sectionTo]=useState('mine')
+  const [term,searchPlans]=useState('')
   const [mode, view] = useState(d ? 'edit' : 'list'),
     [query, find] = useState(''),
     [category, filter] = useState(''),
@@ -366,7 +368,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
         : [...plans, plan],
       draft: null,
     })
-    screen('list')
+    sectionTo('mine'); searchPlans(''); screen('list')
     notify('Тренировка сохранена')
   }
   function arrows(a, i, put) {
@@ -409,35 +411,38 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
       .querySelectorAll('.drop-here')
       .forEach((x) => x.classList.remove('drop-here'))
   }
+  const q=term.trim().toLowerCase()
+  const matches=(t)=>[t.title,t.description,...t.exercises.map(e=>e.name)].join(' ').toLowerCase().includes(q)
   const menu = (
     <>
       <div className="line">
-        <h1>Конструктор</h1>
+        <h1>Программы</h1>
         {picker}
       </div>
-      <div className="tools">
-        <Button variant="filled" onClick={() => begin(fresh())}>
-          ＋ Новая тренировка
-        </Button>
-        <Button onClick={() => go('builder')}>Правка недели</Button>
+      <div className="program-actions">
+       <Button variant="filled" onClick={()=>begin(fresh())}>＋ Новая тренировка</Button>
+       <Button onClick={()=>{if(!d)patch({draft:fresh()});else if(d.edit){screen('edit');return}
+         select([]);find('');filter('');screen('library')}}>Библиотека</Button>
       </div>
       {d && (
         <button className="link" onClick={() => screen('edit')}>
           Продолжить черновик · {d.title || 'Без названия'}
         </button>
       )}
-      <h2>Мои тренировки</h2>
-      {!plans.length && (
-        <p>Собери тренировку с нуля или начни с копии готовой программы.</p>
-      )}
-      {plans.map((t, i) => (
+      <Tabs className="shelf-tabs" aria-label="Источник тренировок" value={section} onValueChange={v=>{sectionTo(v);searchPlans('')}} items={[{value:'mine',label:'Мои · '+plans.length},{value:'base',label:'Готовые · '+standard.length}]}/>
+      {(section==='mine'?plans:standard).length>4&&<input type="search" aria-label="Найти программу" value={term} onChange={ev=>searchPlans(ev.target.value)} placeholder="Название или упражнение"/>}
+      {section==='mine'&&!plans.length&&<div className="start-plan">
+        <h2>С чего начать?</h2>
+        <p>Выбери программу ниже. Её копию можно менять под себя, сохранив оригинал.</p>
+      </div>}
+      {q&&!(section==='mine'?plans:standard).some(matches)&&<p role="status">Таких программ нет</p>}
+      {section==='mine'&&plans.map((t, i) => matches(t)&&(
         <section className="paper stack" key={t.id}>
           <h3>
             {t.icon}　{t.title}
           </h3>
-          <small>
-            {t.exercises.length} упр.　{t.description}
-          </small>
+          <details className="preview-plan"><summary>{t.exercises.length} упр. · Посмотреть состав</summary>
+          {t.description&&<p>{t.description}</p>}{t.exercises.map((e,j)=><div key={e.id}>{j+1}. {e.name}<small>{dose(e)}</small></div>)}</details>
           <div className="tools">
             <Button variant="filled" onClick={() => add(t)}>
               В неделю {week.number}
@@ -459,9 +464,8 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
           </div>
         </section>
       ))}
-      <h2>Стандартные</h2>
-      <section className="paper roll">
-        {standard.map((t) => (
+      {(section==='base'||!plans.length)&&<section className="paper roll">
+        {standard.filter(matches).map((t) => (
           <button key={t.id} onClick={() => begin(copy(t))}>
             <span>
               {head(t.title)}
@@ -470,12 +474,13 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
             <b>＋</b>
           </button>
         ))}
-      </section>
+      </section>}
+      <button className="link" onClick={()=>go('builder')}>Редактировать упражнения недели →</button>
     </>
   )
   const catalog = mode === 'library' && (
     <>
-      <h1>Упражнения</h1>
+      <div className="line"><h1>Библиотека</h1><small>{pool.length} упр.</small></div>
       <Button
         onClick={() => {
           change({ edit: { id: uid(), type: 'block', name: '', sets: 1 } })
@@ -484,14 +489,14 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
       >
         ＋ Своё упражнение
       </Button>
-      <Field label="Поиск" value={query} on={find} />
+      <div className="filters"><Field label="Поиск" value={query} on={find} />
       <Pick
         label="Фильтр"
         value={category}
         on={filter}
         options={{
-          '': 'Все упражнения',
-          '@': 'Мои упражнения',
+          '': 'Все',
+          '@': 'Свои',
           ...Object.fromEntries(
             pool
               .map((e) => e.category || types[e.type] || 'Другое')
@@ -499,6 +504,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
           ),
         }}
       />
+      </div>
       <div className="tools sticky-add">
         <Button
           variant="filled"
@@ -578,7 +584,8 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
             К списку
           </button>
         </div>
-        <div className="paper stack">
+        <div className="compose">
+        <div className="paper stack meta">
           <Field
             label="Название тренировки"
             value={d.title}
@@ -639,7 +646,10 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
             </button>
           </details>
         </div>
-        <h2>Упражнения · {list.length}</h2>
+        <div className="arrange">
+        <div className="line"><h2>Упражнения · {list.length}</h2>
+        <button className="link" onClick={()=>choose(list.length)}>＋ Добавить упражнение</button></div>
+        {!list.length&&<button className="empty-plan" onClick={()=>choose(0)}>Открыть библиотеку или создать своё упражнение →</button>}
         {list.map((e, i) => (
           <section className="paper item" data-place={i} key={e.id}>
             <div className="line">
@@ -728,10 +738,8 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
             </div>
           </section>
         ))}
-        <Button onClick={() => choose(list.length)}>
-          ＋ Добавить упражнение
-        </Button>
-        <div className="tools">
+        </div></div>
+        <div className="tools compose-actions">
           <Button variant="filled" onClick={save}>
             Сохранить
           </Button>
@@ -753,7 +761,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
   return (
     <div
       key={mode + (d?.edit?.id || '')}
-      className="studio stack animate-viewEnter"
+      className="studio stack animate-viewEnter" data-mode={!d?'list':d.edit&&mode==='edit'?'exercise':mode}
     >
       {mode === 'list' || !d ? (
         menu

@@ -344,7 +344,7 @@ export const Settings = Object.assign(function Settings({open,onOpenChange,child
     return <div className={`tracker-settings-scroll ${className ?? ''}`}>
       <section className="preference-block">{account}<small>Вход, профиль и состояние синхронизации</small></section>
       <section className="preference-block">{theme}</section>
-      <section className="preference-block">{backup}<small>В копию входят недели, свои тренировки, черновик и таймеры.</small></section>
+      <details className="preference-block"><summary>Управление данными</summary><small>В копию входят недели, свои тренировки, черновик и таймеры.</small>{backup}</details>
     </div>
   },
 })
@@ -458,7 +458,11 @@ export function Journal({children,week,stats,open}: TrackerProps) {
   const [picker,metrics,log,charts] = React.Children.toArray(children)
   return <div className="journal-view animate-viewEnter" data-page={page}>
     <div className="log-head"><h1>Дневник</h1>{picker}</div>
-    <div className="week-activity" aria-label="Тренировки выбранной недели">
+    <div className="log-switch"><Tabs aria-label="Раздел дневника" items={[{value:'log',label:'Записи'},{value:'charts',label:'Прогресс'}]} value={page} onValueChange={setPage}/></div>
+    <div className="history-split">
+     <div className="journal-body">{page==='log'?log:<>{metrics}{charts}</>}</div>
+     <aside className="journal-plan"><h2>Неделя {week.number}</h2>
+         <div className="week-activity" aria-label="Тренировки выбранной недели">
      {week.workouts.map((t:any)=>{
        const progress=stats(t)
        return <button key={t.id} onClick={()=>open(t.id)} title={t.title}>
@@ -467,9 +471,8 @@ export function Journal({children,week,stats,open}: TrackerProps) {
        </button>
      })}
     </div>
-    {metrics}
-    <div className="log-switch"><Tabs aria-label="Раздел дневника" items={[{value:'log',label:'Записи'},{value:'charts',label:'Прогресс'}]} value={page} onValueChange={setPage}/></div>
-    {log}{charts}
+     </aside>
+    </div>
   </div>
 }
 
@@ -497,7 +500,7 @@ export function Logbook({entries,query,search,week,visit}: TrackerProps) {
   }
   const filtered = !!query.trim() || scope!=='all'
   return <section className="journal-panel journal-notes log-book">
-    <div className="log-title"><h2>Записи тренировок</h2><span role="status">{groups.size}</span>
+    <div className="log-title"><h2>История</h2><span role="status">{groups.size}</span>
      {filtered&&<button className="clear-log" onClick={()=>{setScope('all');search('')}}>Сбросить</button>}</div>
     <Input size="lg" type="search" className="journal-search" aria-label="Поиск по дневнику" placeholder="Поиск по дневнику" value={query} onValueChange={search}/>
     <div className="log-filters" role="group" aria-label="Фильтр записей">
@@ -649,6 +652,7 @@ function DialReading({clock,format,phase,prep,running,idle,label}:TrackerProps) 
 }
 export function TimerView({phase,label,running,sound,toggleSound,start,next,reset,arc,circ,clock,format,set,rep,settings,mode,choose,saved,save,remove,name,rename}:TrackerProps) {
   const [focus,setFocus]=React.useState(false)
+  const [pane,showPane]=React.useState('setup')
   const [prep,hang,pause,rest,reps,sets]=settings.map((s:any[])=>s[2])
   const total=prep+sets*(reps*hang+(reps-1)*pause)+(sets-1)*rest
   const idle=phase==='idle'||phase==='done'
@@ -682,30 +686,34 @@ export function TimerView({phase,label,running,sound,toggleSound,start,next,rese
         <Button title="Следующая фаза" disabled={idle} onClick={next} icon={<TimerIcon name="skip"/>}/>
       </div>
     </section>
+    <div className="clock-desk" data-pane={pane}>
+    <Tabs className="shelf-tabs" aria-label="Управление таймером" value={pane} onValueChange={showPane} items={[{value:'setup',label:'Интервалы'},{value:'saved',label:'Мои пресеты'}]}/>
     <div className="clock-mode">
       <Tabs aria-label="Режим таймера" className="timer-modes" value={typeof mode==='string'?mode:null} onValueChange={choose}
         items={[{value:'repeaters',label:'Серийные висы'},{value:'maxhang',label:'Тяжёлые висы'}]}/>
     </div>
     <section className="interval-panel">
-      <header><h2>Интервалы</h2><span title="Общее время"><TimerIcon name="clock"/>{Math.floor(total/60)}:{String(total%60).padStart(2,'0')}</span></header>
+      <header><h2>Вся серия</h2><span title="Общее время"><TimerIcon name="clock"/>{Math.floor(total/60)}:{String(total%60).padStart(2,'0')}</span></header>
       <div className="interval-strip" aria-label="Распределение времени">
        {[prep,sets*reps*hang,sets*(reps-1)*pause,(sets-1)*rest].map((n,i)=>n>0?<span key={i} style={{flex:n}}/>:null)}
       </div>
-      {settings.map(item=><IntervalRow key={item[0]} item={item}/>)}
+      <div className="interval-groups">{[[0,1,2,3],[4,5]].map((ids,index)=><div key={index}><h3>{index?'Повторы':'Время'}</h3>{ids.map(id=><IntervalRow key={id} item={settings[id]}/>)}</div>)}</div>
     </section>
     <form className="clock-save" onSubmit={save}>
       <Input aria-label="Название пресета" placeholder="Название пресета" maxLength={60} value={name} onValueChange={rename} required/>
-      <Button type="button" onClick={save} disabled={!name.trim()} icon={<TimerIcon name="save"/>}>Сохранить</Button>
+      <Button type="button" onClick={ev=>{save(ev);showPane("saved")}} disabled={!name.trim()} icon={<TimerIcon name="save"/>}>Сохранить</Button>
     </form>
     {saved.length>0&&<section className="saved-timers" aria-label="Сохранённые пресеты">
-      <h2>Мои пресеты</h2>
+      <h2>Сохранённые интервалы</h2>
       {saved.map((v:any,i:number)=><div className="saved-timer" key={i+':'+v.name}>
         <Button type="button" className="preset-load" aria-pressed={mode===i} onClick={()=>choose(i)}>
-          <span>{v.name}</span>
+          <span>{v.name}<small>{v.sets} × {v.reps} · {v.hang} с / {v.pause} с</small></span>
         </Button>
         <DeleteControl number={i} preset={v.name} onDelete={()=>remove(v)}/>
       </div>)}
     </section>}
+    {!saved.length&&pane==='saved'&&<p className="tip">Выбери интервалы, введи название и сохрани свой первый пресет.</p>}
+    </div>
   </div>
 }
 

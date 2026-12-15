@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     p.wait_for_timeout(1450)
     assert rows['a']['payload']['studio']['draft']['title']=='Тест синхронизации'
     q=device('a')
-    q.get_by_text('＋ Конструктор').click()
+    q.get_by_text('Черновик →').click()
     assert q.get_by_label('Название тренировки').input_value()=='Тест синхронизации'
     q.context.set_offline(True)
     q.get_by_label('Название тренировки').fill('Без сети')
