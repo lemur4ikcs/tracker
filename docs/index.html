@@ -2747,7 +2747,7 @@ body.settings-visible .tracker-v2 *::after {
 .tracker-v2 .route-nav .main-navigation [role=radio]>span{font-size:15px}
 .route-nav .route-brand{padding-left:16px;font-size:23px}
 .route-nav .tracker-settings-button{width:100%;gap:12px}
-.session{display:grid;grid-template-columns:minmax(245px,.8fr) minmax(0,1.3fr);gap:clamp(24px,4vw,60px);align-items:start}
+.session{display:grid;grid-template-columns:minmax(296px,.8fr) minmax(0,1.3fr);gap:clamp(24px,4vw,60px);align-items:start}
 .session-rail{position:sticky;top:44px}
 .session-rail .rail-action{display:flex;align-items:center;gap:14px;width:100%;border-top:1px solid var(--stroke);padding:16px 0}
 .session h1{margin-top:30px}
@@ -2794,7 +2794,7 @@ body.settings-visible .tracker-v2 *::after {
 .studio[data-mode=exercise] form{max-width:650px}
 .studio .arrange .drag{color:var(--muted)}
 @media(min-width:980px){
- .studio .compose{grid-template-columns:minmax(245px,.8fr) minmax(0,1.3fr);gap:38px}
+ .studio .compose{grid-template-columns:minmax(296px,.8fr) minmax(0,1.3fr);gap:38px}
  .studio .compose .meta{position:sticky;top:20px}
  .studio .compose-actions{bottom:0}
  .studio[data-mode=list]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -2862,7 +2862,6 @@ body.settings-visible .tracker-v2 *::after {
 .tracker-settings-pane .preference-block summary{cursor:pointer;min-height:44px;font-size:16px;padding:10px 0}
 .tracker-settings-pane .preference-block small{color:inherit;opacity:.72;margin-bottom:8px}
 .tracker-v2 .builder-top{flex-wrap:wrap}
-.tracker-v2 .studio .week-add-button{width:36px;height:36px;padding:0}
 .tracker-v2 .studio .filters{grid-template-columns:1fr 1fr}
 .studio .filters label{min-width:0}
 .studio .filters .load-field{min-width:0}
@@ -2878,10 +2877,17 @@ body.settings-visible .tracker-v2 *::after {
 /* Keep the lens canvas bleed inside the page gutters. */
 .tracker-v2 .app-content{overflow-x:clip}
 
-.tracker-v2 .week-controls button:is(.week-add-button,.week-trash){
- box-sizing:border-box;flex:0 0 34px;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;display:grid;place-items:center
+/* One diameter across home, programs, workouts and diary. */
+.tracker-v2 .week-context{--week-diameter:36px;gap:4px;flex-wrap:wrap}
+.tracker-v2 .week-context .week-controls{gap:4px;flex:none}
+.tracker-v2 .week-context .week-controls>button.tracker-control:not(.week-index){
+ box-sizing:border-box;flex:none;display:grid;place-items:center;
+ width:var(--week-diameter);height:var(--week-diameter);
+ min-width:var(--week-diameter);min-height:var(--week-diameter);
+ padding:0;border-radius:50%;aspect-ratio:1
 }
-.tracker-v2 .week-controls .week-add-button svg{width:18px;height:18px}
+.tracker-v2 .week-context .week-controls>button:not(.week-index) svg{width:18px;height:18px}
+.tracker-v2 .week-context .week-controls .week-index{block-size:var(--week-diameter);font-size:13px}
 .session .pinned-picker{min-width:0;background:var(--page);padding:4px 0 10px}
 @media(max-width:979px){
  .session-rail{display:contents}
@@ -2940,10 +2946,6 @@ body.settings-visible .tracker-v2 *::after {
 .launch .starts{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
 .launch .home-row{border-radius:18px;overflow:hidden;white-space:normal}
 .launch .home-row :is(strong,small){white-space:normal;overflow-wrap:anywhere;line-height:1.35}
-.launch .route-title .week-controls>button.tracker-control-icon:not(.week-add-button,.week-trash){width:34px;height:34px;min-width:34px;min-height:34px;padding:0;flex:none;border-radius:50%}
-.launch .route-title .week-index{block-size:34px;font-size:13px}
-.launch .route-title .week-controls{gap:5px}
-@media(max-width:359px){.launch .route-title .week-controls{gap:3px}.launch .route-title .week-context{gap:4px}}
 .starts strong,.finder strong{display:block;font-weight:590;font-size:16px}
 .launch small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .starts button>span:last-child{margin-left:auto;color:var(--signal);font-size:19px}
