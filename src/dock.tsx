@@ -166,7 +166,7 @@ function motionClock(ms){
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
  const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
- const surface=root.querySelector('.dock-surface'),rim=pill.firstElementChild,fill=pill.lastElementChild
+ const rim=pill.firstElementChild,fill=pill.lastElementChild
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const x={x:index,v:0},lift={x:0,v:0}
  const widthMemory={x:0,v:0}
@@ -247,15 +247,15 @@ function install(root,index){
  }
  function paint(){
   const t=clamp((lift.x-.025)/.975,0,1)
-  const clarity=tap ? Math.min(1,t*(Math.abs(travel)>1.5 ? 1.48 : 1.12)) : t
+  // The leading edge already refracts text before the lens reaches full height.
+  const clarity=tap ? Math.min(1,t*(Math.abs(travel)>1.5 ? 1.48 : 1.12)+(lift.v>0 ? 1.25*t*(1-t) : 0)) : t
   const stretch=tap ? 0 : Math.min(.045,Math.abs(x.v)*.002)*t*expansion
   const w=step*(1.105+horizontalGain*lift.x+stretch+narrow+widthMemory.x),h=height*(1+verticalGain*lift.x-stretch*.45)
   const cx=clamp(start+step*(x.x+offset),w/2-box.left+1,viewport-box.left-w/2-1)
   pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*1.105)+','+h/height+')'
   if(t!==previousLift){
    previousLift=t
-   surface.style.transform='scale('+(1+.032*t)+','+(1+.055*t)+')'
-   rim.style.opacity=String(t)
+   rim.style.opacity=String(.48*t)
    fill.style.opacity=String(1-t)
   }
   let drawn=false
