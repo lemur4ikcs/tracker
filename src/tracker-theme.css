@@ -945,7 +945,7 @@
 }
 .workout-picker [role=radio]:nth-of-type(1) { --accent:var(--amber,#ad5900); }
 .workout-picker [role=radio]:nth-of-type(2) { --accent:var(--lilac,#6b51bc); }
-.workout-picker [role=radio]:nth-of-type(3) { --accent:var(--mint,#0d7954); }
+.workout-picker [role=radio]:nth-of-type(3) { --accent:var(--mint,#008c46); }
 .workout-picker [role=radio]:nth-of-type(4) { --accent:#669fea; }
 .tracker-v2 .training-context .workout-picker [role=radio] > span:has(> svg) { width:20px; height:20px; justify-content:center; }
 .tracker-v2 .training-context .workout-picker [role=radio] svg {
