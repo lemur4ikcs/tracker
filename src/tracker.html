@@ -1823,7 +1823,11 @@ function toggleWorkoutExercise(workout, exerciseId, index) {
     else checks[index] = !checks[index];
     return {...exercise,checks};
   });
-  return {...workout,status:reopen?"in_progress":workout.status,exercises};
+  const complete = exercises.length > 0 && exercises.every(exercise =>
+    exercise.status !== "skipped" && exercise.status !== "rescheduled" && completeExerciseCheck(exercise)
+  );
+  const status = complete ? "done" : reopen ? "in_progress" : workout.status;
+  return {...workout,status,exercises};
 }
 
 function collectJournalEntries(weeks, search) {

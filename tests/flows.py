@@ -77,7 +77,13 @@ assert state()['studio']['draft']['exercises'][0]['group']=='Тяга'
 save()
 f.locator('.studio section .tools button').nth(4).click()
 f.locator('.brief .check-control').first.click()
-f.locator('[data-status=done]').first.click()
+done=f.locator('.status-row [data-status=done]')
+assert done.get_attribute('aria-pressed')=='true'
+assert state()['weeks'][0]['workouts'][-1]['status']=='done'
+f.locator('.brief .check-control').first.click()
+assert done.get_attribute('aria-pressed')=='false'
+assert state()['weeks'][0]['workouts'][-1]['status']=='in_progress'
+done.click()
 assert state()['weeks'][0]['workouts'][-1]['status']=='done'
 print('OK custom, group rename, completion')
 nav('План')

@@ -51,7 +51,12 @@
 .tracker-v2 .session .exercise-list{display:block;padding:0;background:transparent}
 .session .brief{gap:14px}
 .session .brief .check-control{border-radius:15px;background:var(--flat);--glass-tint:var(--flat)}
-.session .brief .check-control[aria-pressed=true]{background:#17533e;--glass-tint:#17533e;color:#b1f5da}
+.tracker-v2 .session .brief .check-control[aria-pressed=true]{
+ background:#126544;--glass-tint:#126544;color:#83ffc4
+}
+.tracker-v2.apple-dark .session .brief .check-control[aria-pressed=true]{
+ background:#12583c;--glass-tint:#12583c;color:#67ffac
+}
 .tracker-v2 .session-summary{margin-top:20px;padding:18px;border-radius:22px;scroll-margin-top:16px;background:var(--paper)}
 .session-summary .tracker-date-row{display:flex;gap:8px;align-items:center}
 .session-summary .status-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
