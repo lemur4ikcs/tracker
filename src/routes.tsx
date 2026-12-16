@@ -1,6 +1,15 @@
 import React from 'react'
-import {Button,Tabs} from './controls'
+import {Button,Tabs,Input} from './controls'
 
+import {GlassLayer} from './components/liquid-glass/glass-layer'
+
+const rowOptics={cursorLight:false,rim:0,light:0,reflection:0,caustic:0,shadow:0}
+function HomeRow({children,...props}){
+ return <button type="button" className="home-row" data-glass-host="" data-glass-tempo="quick" {...props}>
+  <GlassLayer material="tinted" optics={rowOptics} pull={false}/>
+  {children}
+ </button>
+}
 const desktop=matchMedia('(min-width: 980px)')
 const listen=fn=>{desktop.addEventListener('change',fn);return ()=>desktop.removeEventListener('change',fn)}
 const sports={w1:'bolt',w2:'board',w3:'home',w4:'extra'}
@@ -75,10 +84,10 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
   })
  }
  function result({t,e,i,last}){
-  return <button key={t.id+'-'+i} onClick={()=>visit(t,i)}>
+  return <HomeRow key={t.id+'-'+i} onClick={()=>visit(t,i)}>
    <strong>{e.name}</strong><small>{title(t)}</small>
    {last&&<span>Неделя {last.number} · {last.text}</span>}
-  </button>
+  </HomeRow>
  }
  const saved=entries.filter(x=>x.last)
  return <div className="launch animate-viewEnter">
@@ -89,12 +98,12 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
     <div className="hero roll starts">
      {[...active,...rows.filter(t=>!active.includes(t))].map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
-      return <button key={t.id} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
+      return <HomeRow key={t.id} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
        {resume&&<Ridge/>}
        <span className="start-icon" data-sport={t.id}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
        <span><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
        <span aria-hidden="true">↗</span>
-      </button>
+      </HomeRow>
      })}
     </div>
     <div className="launch-tools">
@@ -104,15 +113,15 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
    </section>
    <section className="finder">
     <h2>К упражнению</h2>
-    <input type="search" aria-label="Найти упражнение недели" placeholder="Поиск по тренировкам недели" value={query} onChange={ev=>search(ev.target.value)} onKeyDown={ev=>{
+    <Input type="search" aria-label="Найти упражнение недели" placeholder="Поиск по тренировкам недели" value={query} onValueChange={search} onKeyDown={ev=>{
      if(ev.key==='Escape')search('')
      if(ev.key==='Enter'&&term&&matches.length)visit(matches[0].t,matches[0].i)
     }}/>
-    {term?<div>{matches.map(result)}{!matches.length&&<p role="status">В этой неделе ничего не найдено</p>}</div>:<>
+    <div key={term?"results":"recent"} className="animate-viewEnter">{term?<div>{matches.map(result)}{!matches.length&&<p role="status">В этой неделе ничего не найдено</p>}</div>:<>
      {saved.length>0&&<><h3>Прошлые результаты и заметки</h3>{saved.map(result)}</>}
      {!saved.length&&<><h3>Быстрый доступ</h3>{entries.filter(({e})=>['strength','hang','repeater'].includes(e.type)||/висы|подтягивания|пресс/i.test(e.name)).slice(0,4).map(result)}</>}
      <Button onClick={()=>go('progress')}>Открыть дневник →</Button>
-    </>}
+    </>}</div>
    </section>
   </div>
  </div>
