@@ -100,7 +100,13 @@ function paintOptions(
   } catch {
     // Not a language tag: the default locale's rules apply.
   }
-  const walk = (el: Element) => {
+  const workout = root.classList.contains('workout-picker')
+  const walk = (el: Element, accent?: string) => {
+    // Each workout has its own accent, even before a press commits the selection.
+    if (workout && el.matches('[role="radio"]')) {
+      const icon = el.querySelector('svg')
+      if (icon) accent = getComputedStyle(icon).color
+    }
     if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight')) return
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
@@ -109,8 +115,8 @@ function paintOptions(
     const y = r.top - o.top
     if (el instanceof SVGSVGElement) {
       if (r.width < 1 || r.height < 1) return
-      drawSvg(back, el, through(st.color), x, y, r.width, r.height, redraw)
-      drawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw)
+      drawSvg(back, el, accent ?? through(st.color), x, y, r.width, r.height, redraw)
+      drawSvg(front, el, accent ?? selectedColor, x, y, r.width, r.height, redraw)
       return
     }
     if (st.display !== 'contents' && r.width > 1 && r.height > 1) {
@@ -131,7 +137,7 @@ function paintOptions(
       }
     }
     for (const n of el.childNodes) {
-      if (n instanceof Element) walk(n)
+      if (n instanceof Element) walk(n, accent)
       else if (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) {
         const range = document.createRange()
         range.selectNodeContents(n)
@@ -152,8 +158,8 @@ function paintOptions(
           }
         }
         for (const [ctx, color] of [
-          [back, through(st.color)],
-          [front, selectedColor],
+          [back, accent ?? through(st.color)],
+          [front, accent ?? selectedColor],
         ] as const) {
           ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`
           ctx.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing
@@ -332,6 +338,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     }
 
     // The moving lens samples the same label textures until the rail changes.
+    const workoutRail = root.classList.contains('workout-picker')
     const cacheLabels = root.matches('.workout-picker,.main-navigation,.timer-modes,.wellbeing-control')
     let paintedState = ''
     const view: GlassView = {
@@ -443,7 +450,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
                 engine.wake()
               })
             },
-            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
+            refract: lerp(6, workoutRail ? 6 : 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,
             dispersion: 0,
             blurCenter: 0,
