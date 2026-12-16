@@ -7,14 +7,15 @@ import { GlassSwap } from './components/liquid-glass/glass-layer'
 export { Home, Navigation, Session } from "./routes"
 export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
-const completionOptics={...quietOptics,colorSpeed:1.4}
+const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
+const resetOptics={...quietOptics,colorSpeed:1.3}
 const statusOptics={cursorLight:false,rim:.62,light:.72,reflection:.52,caustic:.14,refraction:.8,shadow:.45}
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className}
  const status=!!props['data-status']
  const completed=className.includes('check-control') && props['aria-pressed']===true
  const content=label=><><GlassLayer material={status?'clear':material}
-   optics={status?statusOptics:completed?completionOptics:quietOptics}
+   optics={status?statusOptics:completed?completionOptics:className.includes('check-control')?resetOptics:quietOptics}
    tint={status?(props['aria-pressed'] ? .88 : .68):undefined} blur={status?6:0} pull={pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}<GlassSwap>{label}</GlassSwap></>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }

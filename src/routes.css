@@ -217,7 +217,8 @@
  .tracker-v2 .route-nav .main-navigation [role=radio]>span:last-child{font-size:clamp(8px,2.4vw,11px);letter-spacing:-.02em}
 }
 @media(prefers-reduced-motion:no-preference){
- .tracker-v2 .compact .check-control.animate-springPop{animation-duration:154ms;--glass-letter-time:308ms}
+ .tracker-v2 .compact .check-control{--glass-swap-time:192.31ms;--glass-letter-time:192.31ms}
+ .tracker-v2 .compact .check-control.animate-springPop{animation-duration:118.46ms;--glass-letter-time:236.92ms}
 }
 .tracker-v2.apple-dark .session-summary .status-row button[data-status]{
  --glass-tint:#303745;background:var(--glass-tint);border:1px solid #536073;color:#f5f8ff;opacity:1;padding-inline:4px;gap:4px;min-width:0;font-size:clamp(11px,3vw,14px)
@@ -301,7 +302,7 @@
 @media(min-width:740px){.launch-grid{grid-template-columns:1.12fr 1fr;gap:6%}.finder{border-left:1px solid var(--stroke);padding-left:9%}}
 
 .tracker-v2.apple-light{
- --mint:#008c46;
+ --mint:#00984c;
  --tracker-success:var(--mint);
  --control-success:var(--mint);
  --journal-positive:var(--mint);
@@ -313,3 +314,9 @@
 .tracker-v2.apple-light .tracker-control-success,
 .tracker-v2.apple-light .check-control[aria-pressed=true]{--lg-fill:var(--mint);color:white}
 .tracker-v2.apple-light .starts .start-icon[data-sport=w3]{color:var(--mint)}
+.tracker-v2 .pinned-picker .workout-picker{justify-content:center}
+.tracker-v2 .pinned-picker .segment-scroll:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"]) .workout-picker{width:100%}
+.tracker-v2 .pinned-picker .segment-scroll:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"]) .workout-picker [role=radio]{flex:1 1 0;min-width:0;max-width:none;align-items:center;justify-content:center;text-align:center}
+@media(min-width:980px) and (max-width:1160px){
+ .tracker-v2 .training-context .workout-picker [role=radio]{font-size:clamp(10px,1.02vw,12px)}
+}
