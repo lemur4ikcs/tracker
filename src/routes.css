@@ -7,7 +7,7 @@
 .route-nav .route-brand{display:flex;align-items:center;justify-content:start;gap:9px;font-size:19px;font-weight:720;letter-spacing:-.7px;background:none;width:auto;height:44px;border:0;color:var(--ink);box-shadow:none}
 .route-nav .route-brand svg{width:26px;height:26px;color:var(--signal)}
 .route-nav .tracker-settings-button{width:44px;height:44px;min-width:44px}
-.route-nav nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));inset-inline:8px;max-width:460px;margin:auto;z-index:38}
+.route-nav nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));inset-inline:clamp(12px,4.2vw,21px);max-width:460px;margin:auto;z-index:38}
 .tracker-v2 .route-nav .main-navigation{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:5px;width:100%;background:var(--flat);border-radius:29px;box-shadow:0 6px 26px #0004}
 .tracker-v2 .route-nav .main-navigation [role=radio]{display:flex;flex-direction:column;min-width:0;gap:4px;padding:0;height:52px;color:var(--muted)}
 .tracker-v2 .route-nav .main-navigation [role=radio]>span{font-size:clamp(9px,2.52vw,12px);line-height:1.13}
@@ -351,7 +351,8 @@
   transform:scale(calc(1 + .032 * var(--lift,0)),calc(1 + .055 * var(--lift,0)))
  }
  .tracker-v2 .route-nav .main-navigation .tracker-tab-highlight{
-  background:var(--dock-pill);box-shadow:none;border-radius:999px
+  background:var(--dock-pill);box-shadow:none;border-radius:999px;
+  scale:calc(1.09 + .265 * var(--lift,0)) calc(1 + .36 * var(--lift,0))
  }
  .tracker-v2.apple-dark .route-nav .main-navigation [role=radio][aria-checked=true] svg{color:white}
 }

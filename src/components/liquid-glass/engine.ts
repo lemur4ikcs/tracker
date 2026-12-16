@@ -111,6 +111,7 @@ export type GlassLens = {
     paint: (back: CanvasRenderingContext2D, front: CanvasRenderingContext2D) => void | boolean
     refract: number
     magnify: number
+    capsuleOptics?: boolean
     dispersion: number
     blurCenter: number
     blurEdge: number
@@ -981,7 +982,7 @@ uniform float uBorderWidth, uBorderAlpha;
 uniform vec4 uOutline;
 uniform float uOutlineWidth;
 uniform sampler2D uBack, uFront;
-uniform float uTextured, uRefract, uMag, uDisp, uBlurCenter, uBlurEdge, uBlurShift, uFrost, uFrostBlur, uFrostMix;
+uniform float uCapsuleOptics, uTextured, uRefract, uMag, uDisp, uBlurCenter, uBlurEdge, uBlurShift, uFrost, uFrostBlur, uFrostMix;
 uniform float uFrostEdge, uSaturation, uBendCurve, uEdgeBand;
 uniform vec2 uRadial;
 uniform vec4 uBezel;
@@ -1496,6 +1497,14 @@ void main() {
     vec2 magnified = local / (uMag * h + 1.0);
     vec2 bend = -bendDir * refract * pow(bendEdge, bendCurve);
     float split = uDisp * 0.35 * (1.0 - own);
+    if (uCapsuleOptics > 0.5) {
+      // The straight edges are nearly flat. Concentrate dispersion in the two end caps.
+      float cap = smoothstep(0.10, 0.94, abs(bendDir.x));
+      float rim = 1.0 - smoothstep(0.0, uHalf.y * 0.32, -dist);
+      magnified = local / (1.0 + uMag * (1.0 - 0.16 * rim));
+      bend = -bendDir * vec2(1.0, 0.64) * refract * rim * rim * mix(0.045, 1.0, cap);
+      split *= cap * rim;
+    }
     float lod = max(mix(uBlurCenter, uBlurEdge, pow(bendEdge, 1.3)) + blurShift, 0.0);
     vec2 at = uCenter + magnified;
     if (frostBlur > 0.0 && dist < frostReach) {
@@ -2865,6 +2874,7 @@ function createEngine(): GlassEngine | null {
     }
     set('uTextured', r ? 1 : 0)
     set('uRefract', r?.refract ?? 0)
+    set('uCapsuleOptics', r?.capsuleOptics ? 1 : 0)
     set('uMag', r?.magnify ?? 0)
     set('uDisp', r?.dispersion ?? 0)
     set('uBlurCenter', r?.blurCenter ?? 0)
