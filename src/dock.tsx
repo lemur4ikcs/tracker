@@ -127,6 +127,21 @@ function edgeAt(row,side,time){
  const a=at(frame-1),b=at(frame),c=at(frame+1),d=at(frame+2)
  return (b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a))))/100
 }
+// Short taps, sampled at the 30 Hz reference cadence. Horizontal stretch
+// precedes the vertical opening; the two rims stay centred about the rail.
+const slide=[0,.092,.259,.445,.623,.77,.875,.946,.985,1]
+const spread=[0,.042,.101,.144,.158,.17,.18,.166,.101,.023,0]
+const rise=[0,.012,.048,.128,.235,.312,.35,.34,.277,.163,.067,.017,0]
+function profile(values:number[],time:number){
+ const i=Math.floor(time),u=time-i
+ const at=j=>values[clamp(j,0,values.length-1)]
+ const a=at(i),b=at(i+1)
+ const slope=j=>{
+  const l=at(j)-at(j-1),r=at(j+1)-at(j)
+  return l*r>0 ? 2*l*r/(l+r) : 0
+ }
+ return a+(b-a)*u*u*(3-2*u)+u*(1-u)*((1-u)*slope(i)-u*slope(i+1))
+}
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
  const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
@@ -135,13 +150,14 @@ function install(root,index){
  const x={x:index,v:0},lift={x:0,v:0}
  const widthMemory={x:0,v:0}
  let travel=0,elapsed=0,offset=0,narrow=0,viewport=0,previousLift=-1
- let tail=null,ramp=75
+ let tail=null,ramp=75,tap=false
  function cancelTail(){
   if(!tail)return
   tail.cancel()
   tail=null
  }
  function interrupt(){
+  tap=false
   if(tail && tail.playState==='running'){
    // Only read layout on a new touch, never in the animation loop.
    const rect=pill.getBoundingClientRect()
@@ -195,7 +211,8 @@ function install(root,index){
   })
  }
  function paint(){
-  const t=clamp((lift.x-.025)/.975,0,1),stretch=Math.min(.045,Math.abs(x.v)*.002)*t
+  const t=clamp((lift.x-.025)/.975,0,1)
+  const stretch=tap ? 0 : Math.min(.045,Math.abs(x.v)*.002)*t
   const w=step*(1.105+.25*lift.x+stretch+narrow+widthMemory.x),h=height*(1+.35*lift.x-stretch*.45)
   const cx=clamp(start+step*(x.x+offset),w/2-box.left+1,viewport-box.left-w/2-1)
   pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*1.105)+','+h/height+')'
@@ -228,6 +245,7 @@ function install(root,index){
     frames.push({transform:'translate3d('+left+'px,'+(y-height/2)+'px,0) scale('+scale+',1)'})
    }
    tail=pill.animate(frames,{duration:duration*1000,easing:'linear'})
+   tap=false
    x.x=goal
    x.v=lift.x=lift.v=widthMemory.x=widthMemory.v=travel=offset=narrow=0
    paint()
@@ -255,14 +273,34 @@ function install(root,index){
   const held=open ? dt : clamp((until-now)/1000+dt,0,dt)
   if(held)advance(lift,1,39,.82,held)
   if(dt>held)advance(lift,0,29,.94,dt-held)
+  if(tap){
+   const f=(elapsed+dt)*30
+   const prev=profile(slide,elapsed*30)
+   const pos=profile(slide,f)
+   x.x=goal-travel*(1-pos)
+   x.v=travel*(pos-prev)/dt
+   const height=profile(rise,f)/.35
+   lift.v=(height-profile(rise,elapsed*30)/.35)/dt
+   lift.x=height
+  }
   settle(dt)
+  if(tap){
+   const f=elapsed*30
+   if(f<9){
+    const row=edges[Math.max(0,Math.min(2,Math.round(Math.abs(travel))-1))]
+    const end=(row[1]-row[0])*.01
+    const ratio=profile(spread,f)+(end-spread[9])*clamp((f-8),0,1)
+    narrow=1.105*ratio-.25*lift.x
+   }
+   if(f>=12)tap=false
+  }
   paint()
-  if(travel && !gesture && elapsed>=.33)handoff()
+  if(travel && !gesture && !tap && elapsed>=.33)handoff()
   if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
-   cancelTail();cancelAnimationFrame(frame);frame=0;until=0
+   tap=false;cancelTail();cancelAnimationFrame(frame);frame=0;until=0
    travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
   }
   if(!frame){ramp=gesture?.drag ? 75 : 0;last=performance.now();frame=requestAnimationFrame(tick)}
@@ -276,6 +314,7 @@ function install(root,index){
   if(i===selected)return
   interrupt()
   travel=i-x.x
+  tap=!gesture && Math.abs(travel)>.85 && Math.abs(lift.x)<.035 && Math.abs(x.v)<.1
   selected=goal=i
   until=performance.now()+178
   wake()
@@ -311,7 +350,7 @@ function install(root,index){
    ignoreClick=performance.now()+450
    const dest=Math.round(at(e))
    if(dest!==selected)buttons[dest].click()
-   until=0
+   tap=false;until=0
    const velocity=x.v+(dest-x.x)*3
    // Release from the current finger location, including residual momentum.
    travel=clamp(dest-x.x+velocity*.045,-1,1)
