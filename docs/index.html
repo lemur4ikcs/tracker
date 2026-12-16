@@ -2898,6 +2898,17 @@ body.settings-visible .tracker-v2 *::after {
 .tracker-v2 .studio .load-picker{display:block;width:100%;margin-top:5px;border-radius:16px;background:var(--flat);color:var(--ink);height:46px;font-size:15px}
 .tracker-v2 .studio .roll button .add-mark,.tracker-v2 .studio .insert-exercise{position:relative;display:grid;place-items:center;border-radius:50%;flex:none;width:36px;height:36px;min-width:36px;min-height:36px;background:var(--flat);color:var(--signal);font-size:20px;padding:0}
 .tracker-v2 .studio .roll button[aria-pressed=true] .add-mark{background:var(--signal);color:var(--page)}
+
+/* Only long workout lists need a separate horizontal scroll surface. */
+.session-rail .switcher{border-bottom:0}
+.tracker-v2 .session .pinned-picker .segment-scroll[data-section=workout]{
+ margin-block:0;padding-block:0;overflow-y:hidden;overscroll-behavior-x:contain
+}
+@media(max-width:979px){
+ .tracker-v2 .session .pinned-picker .segment-scroll:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"]){
+  overflow:visible
+ }
+}
 </style><body><script src="./cloud.js"></script><div id="app"></div><main class="tracker-offline">
   <h1>Трекер</h1>
   <noscript><p>Этот просмотрщик не запускает интерактивный режим. Ниже можно посмотреть программу тренировок.</p></noscript>
