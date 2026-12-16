@@ -114,7 +114,9 @@ function stable(x){
 }
 function update(data){
  if(json(record.data)===json(data)||stable(record.data)===stable(data))return
- record.data=data;dirty=!!user;persist()
+ const previous=record, wasDirty=dirty
+ record={...record,data};dirty=!!user
+ try{persist()}catch(error){record=previous;dirty=wasDirty;throw error}
  if(user){clearTimeout(scheduled);scheduled=setTimeout(sync,550)}
 }
 function restore(data){
@@ -146,7 +148,10 @@ async function sync(manual=false){
  const table=()=>api.from('tracker_state')
  const {data:row,error:err}=await table().select('revision,payload').eq('owner',user.id).maybeSingle()
  if(err)throw err
- if(row&&row.revision!==record.rev)receive(row)
+ // A delayed replica read must never roll back an acknowledged snapshot.
+ // Writes use the server revision for compare-and-swap, even when a newer
+ // local edit was made while the previous write was in flight.
+ if(row&&row.revision>record.rev)receive(row)
  if(conflict)return
  if(!row&&!record.rev&&!record.data){
  const g=parse(localStorage.getItem(guest)||'null')?.data
@@ -160,7 +165,7 @@ async function sync(manual=false){
  if(r.error?.code==='23505'||!r.error&&!r.data){again=true;return}
  if(r.error)throw r.error
  record.rev=r.data.revision;dirty=record.data!==payload;persist();if(dirty)again=true
- status('✓',true)
+ if(!dirty)status('✓',true)
  }else status('')
  last=new Date().toLocaleString('ru-RU')
  }catch{

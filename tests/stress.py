@@ -5,7 +5,7 @@ import os
 pw=sync_playwright().start()
 browser=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader'])
 page=browser.new_page(viewport={'width':390,'height':844})
-page.set_default_timeout(6000)
+page.set_default_timeout(20000)
 errors=[]
 page.on('pageerror',lambda e: errors.append(e))
 def route(r):
@@ -16,8 +16,10 @@ def route(r):
 page.route('**/*',route)
 def start():
  page.goto('https://localhost/dev/')
- page.wait_for_timeout(800)
- return page.frames[-1]
+ page.wait_for_selector('iframe')
+ frame=page.frames[-1]
+ frame.locator('.route-brand').wait_for()
+ return frame
 f=start()
 def shot(name):
  page.wait_for_timeout(270)

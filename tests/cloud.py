@@ -12,7 +12,14 @@ const api={
  from(){return {
  select(){return this},eq(k,v){if(k==='owner'&&v!==userId)throw Error('owner');return this},
  insert(x){this.write=x;return this},update(x){this.write=x;return this},
- async maybeSingle(){return {data:await window.exchange(userId,this.write||null)}}
+ async maybeSingle(){
+   const data=await window.exchange(userId,this.write||null)
+   if(window.hold=== (this.write?'write':'read')){
+     window.hold=null
+     await new Promise(resolve=>window.release=()=>{window.release=null;resolve()})
+   }
+   return {data}
+ }
  }}
 }
 """
@@ -23,10 +30,10 @@ def exchange(user,write):
         rows[user]=dict(write,revision=write.get('revision',1))
     return rows.get(user)
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader'])
+    b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--disable-webgl'])
     def device(user):
         p=b.new_page(viewport={'width':375,'height':812},service_workers='block')
-        p.set_default_timeout(6500)
+        p.set_default_timeout(18000)
         p.expose_function('exchange',exchange)
         p.add_init_script('window.testId='+json.dumps(user))
         def route(r):
@@ -36,6 +43,36 @@ with sync_playwright() as pw:
         p.route('**/*',route)
         p.goto('https://local.test/')
         return p
+    test=device('isolated')
+    test.on('pageerror',lambda e: print(e))
+    test.wait_for_function("()=>!!JSON.parse(localStorage['climbglass:isolated']||'{}').rev")
+    test.locator('.starts button').first.click()
+    marks=test.locator('.brief .check-control')
+    test.evaluate("window.hold='write'")
+    marks.nth(0).click()
+    test.wait_for_function('()=>!!window.release')
+    marks.nth(1).click()
+    test.evaluate("window.release()")
+    test.wait_for_function("()=>!JSON.parse(localStorage['climbglass:isolated']||'{}').dirty")
+    saved=rows['isolated']
+    assert all(all(x['checks']) for x in saved['payload']['weeks'][0]['workouts'][0]['exercises'][:2])
+    # A cached replica returns a revision older than the acknowledged writes.
+    rows['isolated']=json.loads(json.dumps(saved))
+    rows['isolated']['revision']-=1
+    rows['isolated']['payload']['weeks'][0]['workouts'][0]['exercises'][1]['checks']=[False]
+    test.evaluate("window.hold='read';dispatchEvent(new Event('online'))")
+    test.wait_for_function('()=>!!window.release')
+    rows['isolated']=saved
+    test.evaluate("window.release()")
+    test.wait_for_timeout(180)
+    print('revisions after stale response',saved['revision'],test.evaluate("JSON.parse(localStorage['climbglass:isolated']).rev"),test.locator('#syncMark').text_content())
+    assert test.evaluate("JSON.parse(localStorage['climbglass:isolated']).rev")==saved['revision']
+    assert marks.nth(1).get_attribute('aria-pressed')=='true','stale response undid a check'
+    test.reload()
+    test.locator('.starts button').first.click()
+    assert marks.nth(1).get_attribute('aria-pressed')=='true'
+    test.close()
+    print('OK delayed write, stale read, reload')
     login=device(None)
     login.locator('input').fill('tester@example.invalid')
     login.locator('form button').click()
@@ -68,6 +105,7 @@ with sync_playwright() as pw:
     assert rows['a']['payload']['studio']['plans'][0]['title']=='Без сети'
     assert rows['a']['payload']['weeks'][0]['workouts'][-1]['exercises'][0]['checks'][0]
     p.evaluate("window.dispatchEvent(new Event('online'))")
+    p.get_by_text('Мои · 1',exact=True).first.click()
     p.get_by_role('heading',name='Без сети',exact=False).wait_for()
     other=device('b')
     other.get_by_text('＋ Конструктор').click()

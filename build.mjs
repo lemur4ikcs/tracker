@@ -130,7 +130,7 @@ swap('f.default.createElement("div",{className:`apple-accordion ${U?"open":""}`}
 html = html.replaceAll('f.default.createElement(st,', 'f.default.createElement(NG.Button,');
 swap('[t,l]=(0,f.useState)(a.themeRevision===1', 'paletteRef=(0,f.useRef)(a.themeRevision===1');
 swap('(0,f.useEffect)(()=>{let saved=false;try{localStorage.setItem(Pv,JSON.stringify({theme:t,', 'const saveTracker=()=>{let saved=false;try{localStorage.setItem(Pv,JSON.stringify({theme:paletteRef.current,');
-swap('},[t,o,n,u]);let Qa=', '};(0,f.useEffect)(saveTracker,[o,n,u]);let Qa=');
+swap('},[t,o,n,u]);let Qa=', '};(0,f.useLayoutEffect)(saveTracker,[o,n,u]);let Qa=');
 swap('JSON.stringify({theme:t,template:o', 'JSON.stringify({theme:paletteRef.current,template:o');
 swap('f.default.createElement("div",{"data-theme":t,className:`tracker-v2 min-h-screen transition-colors duration-300 ${t==="dark"?"apple-dark":"apple-light"}`}', 'f.default.createElement(NG.ThemeRoot,{initial:paletteRef.current,save:next=>{paletteRef.current=next;saveTracker()}}');
 swap('f.default.createElement(ed,{"data-stable-labels":"","aria-label":"Оформление"', 'f.default.createElement(NG.ThemePicker,{"data-stable-labels":"","aria-label":"Оформление"');
@@ -205,6 +205,7 @@ swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.t
 swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
 swap('window.applyTracker=data=>{','window.applyTracker=data=>{setStudio(data.studio||NG.emptyStudio());')
 html=html.replaceAll('template:o,weeks:n,activeWeekIndex:u','studio,template:o,weeks:n,activeWeekIndex:u')
+swap('saved=true}catch{}window.dispatchEvent','saved=true}catch{qt("Не удалось сохранить изменения")}window.dispatchEvent')
 swap('(saveTracker,[o,n,u])','(saveTracker,[o,n,u,studio])')
 swap('На главную — Тренировки",onClick:()=>{c("workouts")','Главная",onClick:()=>{c("home")')
 swap('className:"brand-title font-semibold','onClick:()=>c("home"),className:"brand-title font-semibold')
