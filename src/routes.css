@@ -334,3 +334,24 @@
  --glass-tint:#28191b
 }
 .tracker-v2 .week-controls .week-trash svg{color:var(--trash-ink);stroke:currentColor}
+
+/* Only the frosted surface expands. Keep hit testing and texture coordinates fixed. */
+@media(max-width:979.98px){
+ .tracker-v2 .route-nav .main-navigation{
+  isolation:isolate;background:transparent;border:0;box-shadow:none;overflow:visible;
+  --dock-surface:rgba(245,248,255,.78);--dock-pill:#ffffffcf
+ }
+ .tracker-v2.apple-dark .route-nav .main-navigation{
+  --dock-surface:rgba(55,56,61,.73);--dock-pill:#0007;--muted:#f2f2f4;--signal:white
+ }
+ .tracker-v2 .route-nav .main-navigation::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:999px;
+  background:var(--dock-surface);-webkit-backdrop-filter:blur(19px) saturate(135%);backdrop-filter:blur(19px) saturate(135%);
+  box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fff2,0 0 0 .6px #0005,0 6px 26px #0003;
+  transform:scale(calc(1 + .032 * var(--lift,0)),calc(1 + .055 * var(--lift,0)))
+ }
+ .tracker-v2 .route-nav .main-navigation .tracker-tab-highlight{
+  background:var(--dock-pill);box-shadow:none;border-radius:999px
+ }
+ .tracker-v2.apple-dark .route-nav .main-navigation [role=radio][aria-checked=true] svg{color:white}
+}
