@@ -169,7 +169,8 @@ function install(root,index){
  }
  function interrupt(){
   tap=false
-  if(tail && tail.playState==='running'){
+  const returning=tail && tail.playState==='running'
+  if(returning){
    // Only read layout on a new touch, never in the animation loop.
    const rect=pill.getBoundingClientRect()
    x.x=(rect.left+rect.width/2-box.left-start)/step
@@ -179,6 +180,7 @@ function install(root,index){
   x.x+=offset
   widthMemory.x+=narrow
   travel=offset=narrow=elapsed=0
+  if(returning)paint()
  }
  function settle(dt){
   elapsed+=dt
@@ -263,7 +265,8 @@ function install(root,index){
    x.x=goal
    x.v=lift.x=lift.v=widthMemory.x=widthMemory.v=travel=offset=narrow=0
    paint()
-   tail.onfinish=()=>{tail=null}
+   const activeTail=tail
+   activeTail.onfinish=()=>{if(tail===activeTail)tail=null}
   }
  }
  function tick(now){
@@ -310,7 +313,7 @@ function install(root,index){
    if(f>=12)tap=false
   }
   paint()
-  if(travel && !gesture && !tap && elapsed>=.33)handoff()
+  if(travel && !gesture?.open && !tap && elapsed>=.33)handoff()
   if(!travel && root.hasAttribute('data-dock-sliding'))root.removeAttribute('data-dock-sliding')
   if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
@@ -341,21 +344,20 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
-  root.removeAttribute("data-dock-sliding")
-  interrupt()
   ignoreClick=0
   const i=buttons.indexOf(button)
   gesture={id:e.pointerId,from:e.clientX,open:i===selected,drag:false,button}
   if(e.isTrusted)button.setPointerCapture(e.pointerId)
-  if(gesture.open){goal=selected;wake()}
+  if(gesture.open){interrupt();goal=selected;wake()}
   else gesture.timer=setTimeout(()=>{
-   gesture.open=true;goal=i;wake()
+   interrupt();gesture.open=true;goal=i;wake()
   },110)
  }
  function move(e){
   if(gesture?.id!==e.pointerId)return
   if(!gesture.drag && Math.abs(e.clientX-gesture.from)<4)return
   clearTimeout(gesture.timer)
+  if(!gesture.open)interrupt()
   gesture.drag=gesture.open=true
   goal=at(e);wake()
  }
@@ -363,6 +365,8 @@ function install(root,index){
   if(!gesture || (e.pointerId!=null && gesture.id!==e.pointerId))return
   const g=gesture
   clearTimeout(g.timer);gesture=null
+  // A short tap is committed by click. Keep the current motion until then.
+  if(!g.open)return
   goal=selected
   if(g.drag && e.type==='pointerup'){
    ignoreClick=performance.now()+450

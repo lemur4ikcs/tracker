@@ -604,7 +604,6 @@
   background: #ffffff16;
   box-shadow: inset 0 0 0 1px #ededf350;
 }
-.tracker-v2.apple-dark .main-navigation [aria-checked=true] svg { color: var(--amber); }
 .tracker-v2.apple-dark .week-add-button {
   background: #ffc16d19;
   --glass-tint: #251f19;
@@ -1076,7 +1075,6 @@
   .chronos .clock-keys .run-key { font-size:14px; gap:4px; }
 }
 
-.tracker-v2.apple-dark .main-navigation [role=radio]:nth-of-type(2)[aria-checked=true] svg { color:#99d3ff; }
 .chrono-dial::before {
   content:""; position:absolute; inset:10%; border-radius:50%;
   background:linear-gradient(155deg,color-mix(in srgb,var(--phase) 8%,transparent),transparent 65%);
