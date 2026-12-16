@@ -133,6 +133,10 @@ function edgeAt(row,side,time){
 // A single envelope drives both axes. Peak expansion overlaps the first
 // lateral displacement, with vertical relaxation continuing into the return.
 const slide=[0,.092,.259,.445,.623,.77,.875,.946,.985,1]
+// Scale only expansion above the resting size, preserving the measured rebound.
+const expansion=.8
+const horizontalGain=.25*expansion
+const verticalGain=.35*expansion
 const opening=[0,.044,.166,.379,.651,.873,.978,1,.938,.75,.49,.264,.115,.032,0]
 function profile(values:number[],time:number){
  const i=Math.floor(time),u=time-i
@@ -184,8 +188,8 @@ function install(root,index){
  function settle(dt){
   elapsed+=dt
   const phase=elapsed*30-9
-  // Retain the tap's 18% horizontal expansion. Dragging uses the wider lens.
-  if(tap)narrow=(1.105*.18-.25)*lift.x
+  // Dragging uses a wider lens than a tap.
+  if(tap)narrow=(1.105*.18*expansion-horizontalGain)*lift.x
   if(!travel || phase<=-3)return
   if(phase>=21){travel=offset=narrow=0;return}
   const distance=Math.min(3,Math.abs(travel))
@@ -198,7 +202,7 @@ function install(root,index){
    const time=phase<2 ? u*u*(1+u) : phase
    const rear=edgeAt(row,0,time)*strength,front=edgeAt(row,1,time)*strength
    offset=blend*(goal-x.x+Math.sign(travel)*1.105*(rear+front)/2)
-   narrow=narrow*(1-blend)+blend*(1.105*(front-rear)-.25*lift.x)
+   narrow=narrow*(1-blend)+blend*(1.105*(front-rear)-horizontalGain*lift.x)
    return
   }
   const back=edgeAt(row,0,Math.max(0,phase))*strength
@@ -206,7 +210,7 @@ function install(root,index){
   const u=clamp(1+phase/3,0,1),blend=u*u*(3-2*u)
   // Reconstruct the centre and width from the two measured boundaries.
   offset=blend*(goal-x.x+Math.sign(travel)*1.105*(back+front)/2)
-  narrow=blend*(1.105*(front-back)-.25*lift.x)
+  narrow=blend*(1.105*(front-back)-horizontalGain*lift.x)
  }
  let optical=false,warmFrame=0
  let selected=index,goal=index,frame=0,last=0,until=0,gesture=null,ignoreClick=0
@@ -231,13 +235,13 @@ function install(root,index){
    if(!dirty || !box.width)return
    renderer.refresh()
    dirty=false
-   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*1.355,height*1.35,1)
+   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*(1.105+horizontalGain),height*(1+verticalGain),1)
   })
  }
  function paint(){
   const t=clamp((lift.x-.025)/.975,0,1)
-  const stretch=tap ? 0 : Math.min(.045,Math.abs(x.v)*.002)*t
-  const w=step*(1.105+.25*lift.x+stretch+narrow+widthMemory.x),h=height*(1+.35*lift.x-stretch*.45)
+  const stretch=tap ? 0 : Math.min(.045,Math.abs(x.v)*.002)*t*expansion
+  const w=step*(1.105+horizontalGain*lift.x+stretch+narrow+widthMemory.x),h=height*(1+verticalGain*lift.x-stretch*.45)
   const cx=clamp(start+step*(x.x+offset),w/2-box.left+1,viewport-box.left-w/2-1)
   pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*1.105)+','+h/height+')'
   if(t!==previousLift){
