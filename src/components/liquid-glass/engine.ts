@@ -3144,6 +3144,15 @@ function createEngine(): GlassEngine | null {
   const frame = (now: number) => {
     raf = 0
     if (dead) return
+    // Route content mounts immediately. Postpone decorative glass only while
+    // the dock is sliding. A direct interaction on the page takes priority.
+    const dock = document.querySelector<HTMLElement>('[data-dock-sliding]')
+    if (dock && !reduced.matches && now < Number(dock.dataset.dockSliding)) {
+      if (drivers.size) stepDrivers(last ? Math.min((now-last)/1000,1/30) : 1/60)
+      last = now
+      raf = requestAnimationFrame(frame)
+      return
+    }
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
     const still = reduced.matches
@@ -3323,6 +3332,12 @@ function createEngine(): GlassEngine | null {
   )
 
   // The mobile dock draws its own optics. Do not wake the page lighting pass.
+  const resumeGlass = (e: Event) => {
+    if (!(e.target instanceof Element) || !e.target.closest('.main-navigation.dock'))
+      document.querySelector('[data-dock-sliding]')?.removeAttribute('data-dock-sliding')
+  }
+  window.addEventListener('pointerdown',resumeGlass,true)
+  window.addEventListener('keydown',resumeGlass,true)
   const inDock = (e: PointerEvent) => e.target instanceof Element && !!e.target.closest('.main-navigation.dock')
   window.addEventListener(
     'pointermove',

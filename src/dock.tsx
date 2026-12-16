@@ -142,6 +142,14 @@ function profile(values:number[],time:number){
  }
  return a+(b-a)*u*u*(3-2*u)+u*(1-u)*((1-u)*slope(i)-u*slope(i+1))
 }
+// Traverse the original 75 ms run-up at 1.2x, then blend back to 1x
+// without a velocity step. The release curve runs at its recorded speed.
+function motionClock(ms){
+ const t=ms*1.2
+ if(t<=75)return t*(.2+.8*(t/75)**2*(1-t/150))
+ const u=clamp((ms-62.5)/40,0,1)
+ return 45+ms-62.5+8*(u-u*u*u+.5*u*u*u*u)
+}
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
  const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
@@ -236,7 +244,7 @@ function install(root,index){
    const strength=Math.min(1,Math.abs(travel))
    const frames=[{transform:pill.style.transform}]
    const duration=1-elapsed
-   const count=Math.ceil(duration*60)
+   const count=Math.ceil(duration*120)
    for(let j=1;j<=count;j++){
     const phase=(elapsed+duration*j/count)*30-9
     const a=edgeAt(row,0,phase)*strength,b=edgeAt(row,1,phase)*strength
@@ -254,13 +262,11 @@ function install(root,index){
  }
  function tick(now){
   frame=0
-  // Ease the motion clock into real time for the first 75 ms only.
+  // Integrate using elapsed frame time on both 60 and 120 Hz screens.
   const interval=now-last
   if(interval<=0){frame=requestAnimationFrame(tick);return}
   const ms=Math.min(interval,ramp===0 ? 16.67 : 34)
-  // Integral of smoothstep from 20% to full speed.
-  const speed=t=>t>=75?t-30:t*(.2+.8*(t/75)**2*(1-t/150))
-  const dt=(speed(ramp+ms)-speed(ramp))/1000
+  const dt=(motionClock(ramp+ms)-motionClock(ramp))/1000
   ramp+=ms
   if(until>last)until+=interval-dt*1000
   last=now
@@ -296,14 +302,15 @@ function install(root,index){
   }
   paint()
   if(travel && !gesture && !tap && elapsed>=.33)handoff()
+  if(!travel || gesture)root.removeAttribute('data-dock-sliding')
   if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
-   tap=false;cancelTail();cancelAnimationFrame(frame);frame=0;until=0
+   root.removeAttribute("data-dock-sliding");tap=false;cancelTail();cancelAnimationFrame(frame);frame=0;until=0
    travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
   }
-  if(!frame){ramp=gesture?.drag ? 75 : 0;last=performance.now();frame=requestAnimationFrame(tick)}
+  if(!frame){ramp=gesture?.drag ? 103 : 0;last=performance.now();frame=requestAnimationFrame(tick)}
  }
  function request(i,commit){
   if(i===selected)return
@@ -315,6 +322,7 @@ function install(root,index){
   interrupt()
   travel=i-x.x
   tap=!gesture && Math.abs(travel)>.85 && Math.abs(lift.x)<.035 && Math.abs(x.v)<.1
+  if(!reduced.matches)root.dataset.dockSliding=String(performance.now()+550)
   selected=goal=i
   until=performance.now()+178
   wake()
@@ -324,6 +332,7 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
+  root.removeAttribute("data-dock-sliding")
   interrupt()
   ignoreClick=0
   const i=buttons.indexOf(button)
