@@ -15,19 +15,20 @@ void main(){
   vec2 q = p - center;
   float r = min(halfBox.x,halfBox.y);
   vec2 v = q - clamp(q,vec2(r)-halfBox,halfBox-vec2(r));
-  float d = r-length(v);
+  float radial = length(v);
+  float d = r-radial;
   vec3 mask;
   if (d < 0. || lift < .001) {
     mask=vec3(sampleMask(p));
   } else {
-    vec2 n=v/max(length(v),.001);
+    vec2 n=v/max(radial,.001);
     float cap=smoothstep(.12,.95,abs(n.x));
     float edge=1.-smoothstep(0.,r*.33,d);
     float lens=edge*edge*lift;
     vec2 src=center+q/(1.+.19*lift);
     vec2 bend=n*vec2(1.,.62)*r*lens*mix(.018,.40,cap);
     vec2 split=bend*.082*cap;
-    mask=vec3(sampleMask(src-bend-split),sampleMask(src-bend),sampleMask(src-bend+split));
+    mask=cap < .001 || edge < .001 ? vec3(sampleMask(src-bend)) : vec3(sampleMask(src-bend-split),sampleMask(src-bend),sampleMask(src-bend+split));
   }
   float a=max(mask.r,max(mask.g,mask.b));
   gl_FragColor=vec4(ink*mask,a);
@@ -132,12 +133,18 @@ function edgeAt(row,side,time){
 }
 // A single envelope drives both axes. Peak expansion overlaps the first
 // lateral displacement, with vertical relaxation continuing into the return.
-const slide=[0,.092,.259,.445,.623,.77,.875,.946,.985,1]
+// Position in tab intervals, width and height in resting-lens units.
+// Estimates from the adjacent and multi-tab runs, sampled every 1/30 s.
+const slide=[0,.12,.286,.477,.656,.786,.888,.954,.988,1]
+const farSlide=[0,.15,.322,.49,.665,.8,.891,.947,.982,1]
+const reach=[0,.058,.107,.147,.162,.174,.18,.166,.11,.047,0]
+const farReach=[0,.068,.168,.224,.24,.247,.233,.185,.115,.042,0]
 // Scale only expansion above the resting size, preserving the measured rebound.
 const expansion=.8
 const horizontalGain=.25*expansion
 const verticalGain=.35*expansion
-const opening=[0,.044,.166,.379,.651,.873,.978,1,.938,.75,.49,.264,.115,.032,0]
+const opening=[0,.039,.127,.317,.625,.81,.89,.87,.691,.42,.218,.101,.038,.009,0]
+const farOpening=[0,.034,.084,.173,.329,.51,.646,.675,.568,.39,.2,.08,.029,.008,0]
 function profile(values:number[],time:number){
  const i=Math.floor(time),u=time-i
  const at=j=>values[clamp(j,0,values.length-1)]
@@ -188,8 +195,8 @@ function install(root,index){
  function settle(dt){
   elapsed+=dt
   const phase=elapsed*30-9
-  // Dragging uses a wider lens than a tap.
-  if(tap)narrow=(1.105*.18*expansion-horizontalGain)*lift.x
+
+  if(tap)narrow=1.105*profile(Math.abs(travel)>1.5 ? farReach : reach,elapsed*30)-horizontalGain*lift.x
   if(!travel || phase<=-3)return
   if(phase>=21){travel=offset=narrow=0;return}
   const distance=Math.min(3,Math.abs(travel))
@@ -240,6 +247,7 @@ function install(root,index){
  }
  function paint(){
   const t=clamp((lift.x-.025)/.975,0,1)
+  const clarity=tap ? Math.min(1,t*(Math.abs(travel)>1.5 ? 1.48 : 1.12)) : t
   const stretch=tap ? 0 : Math.min(.045,Math.abs(x.v)*.002)*t*expansion
   const w=step*(1.105+horizontalGain*lift.x+stretch+narrow+widthMemory.x),h=height*(1+verticalGain*lift.x-stretch*.45)
   const cx=clamp(start+step*(x.x+offset),w/2-box.left+1,viewport-box.left-w/2-1)
@@ -253,7 +261,7 @@ function install(root,index){
   let drawn=false
   if(t>.026 && renderer){
    if(dirty){renderer.refresh();dirty=false}
-   drawn=renderer.draw(cx,y,w,h,t)
+   drawn=renderer.draw(cx,y,w,h,clarity)
   }
   if(drawn!==optical){
    optical=drawn
@@ -290,7 +298,8 @@ function install(root,index){
   const interval=now-last
   if(interval<=0){frame=requestAnimationFrame(tick);return}
   const ms=Math.min(interval,ramp===0 ? 16.67 : 34)
-  const dt=(motionClock(ramp+ms)-motionClock(ramp))/1000
+  // The tap samples include their own ease-in. Do not slow them a second time.
+  const dt=(tap ? ms : motionClock(ramp+ms)-motionClock(ramp))/1000
   ramp+=ms
   if(until>last)until+=interval-dt*1000
   last=now
@@ -300,12 +309,14 @@ function install(root,index){
   advance(widthMemory,0,32,.96,dt)
   if(tap){
    const f=(elapsed+dt)*30
-   const prev=profile(slide,elapsed*30)
-   const pos=profile(slide,f)
+   const far=Math.abs(travel)>1.5
+   const path=far ? farSlide : slide, liftPath=far ? farOpening : opening
+   const pos=profile(path,f)
+   const previousX=x.x
    x.x=goal-travel*(1-pos)
-   x.v=travel*(pos-prev)/dt
-   const height=profile(opening,f)
-   lift.v=(height-profile(opening,elapsed*30))/dt
+   x.v=(x.x-previousX)/dt
+   const height=profile(liftPath,f)
+   lift.v=(height-lift.x)/dt
    lift.x=height
   }else{
    advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
