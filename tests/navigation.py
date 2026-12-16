@@ -16,6 +16,8 @@ def route(r):
 page.route('**/*',route)
 def start():
  page.goto('https://localhost/dev/')
+ page.wait_for_selector('iframe')
+ page.frames[-1].locator('.route-brand').wait_for()
  page.wait_for_timeout(800)
  return page.frames[-1]
 f=start()

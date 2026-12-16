@@ -38,6 +38,7 @@ def configure(label,val):
  field.fill(str(val))
  field.blur()
 def tones():return f.evaluate('()=>tones.filter(t=>!t.cancel)')
+assert f.locator('.clock-count b').all_inner_texts()==['1','1']
 assert f.locator('.interval-strip span').count()==20
 assert f.locator('.interval-strip').get_attribute('aria-valuemax')=='279'
 configure('Подготовка',2)

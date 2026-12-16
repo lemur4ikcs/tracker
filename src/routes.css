@@ -417,8 +417,8 @@
 .tracker-v2 .week-context .week-index>.sr-only{padding-inline:1px}
 .tracker-v2 .route-title .week-context,.tracker-v2 .studio .line>.week-context,.tracker-v2 .log-head .week-context{min-width:min(100%,324px);max-width:390px}
 @media(max-width:540px){.tracker-v2 :is(.route-title,.studio .line,.log-head)>.week-context{flex-basis:100%;max-width:none}}
-@media(max-width:370px),(min-width:980px) and (max-width:1160px){
- .tracker-v2 .week-context{--week-diameter:38px;gap:4px}
+@media(max-width:370px){
+ .tracker-v2 .week-context{--week-diameter:40px;gap:4px}
  .tracker-v2 .week-context .week-controls{gap:3px}
  .tracker-v2 .week-context .week-controls .week-index{font-size:12px}
 }
@@ -476,7 +476,21 @@
 }
 .tracker-v2 .log-head .journal-week-context{width:100%;max-width:390px;min-width:0}
 .tracker-v2 .log-head .week-context{padding-right:0}
-.tracker-v2 .week-context .week-controls .week-index{--glass-tint:var(--flat)}
+/* A desktop session rail can be narrower than a phone. */
+.session .switcher{container-type:inline-size}
+@container(max-width:335px){
+ .tracker-v2 .switcher .week-context{--week-diameter:40px;gap:4px}
+ .tracker-v2 .switcher .week-controls{gap:3px}
+ .tracker-v2 .switcher .week-index{font-size:12px}
+}
+.tracker-v2 .week-context .week-index[data-long-week]{letter-spacing:-.03em}
+.tracker-v2 .clock-face .chrono-dial>svg{contain:paint}
+.tracker-v2 .chronos .timer-arc{filter:none}
+.tracker-v2 .chrono-dial:before{content:"";position:absolute;inset:6.7%;border-radius:50%;box-shadow:0 0 7px color-mix(in srgb,var(--phase) 19%,transparent);pointer-events:none}
+.tracker-v2 .session .meter [data-ok=true]{background:var(--mint)}
+.tracker-v2 .chronos .interval-step .quiet-key{min-height:40px}
+.tracker-v2.apple-light .chrono-read strong{color:var(--ink)}
+.tracker-v2.apple-light .training-context .workout-picker [role=radio]:nth-of-type(3){--accent:#00763b}
 .tracker-v2 .program-choices .quiet-key.tracker-control{padding:0 12px;line-height:1.2;font-size:14px;min-width:98px;height:48px}
 .tracker-v2 .program-choices .tracker-control-primary{flex:1.25}
 .tracker-v2.apple-light .session .brief .check-control[aria-pressed=true]{color:#041c11;--glass-tint:#41d989;background:#41d989}

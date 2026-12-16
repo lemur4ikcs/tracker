@@ -419,6 +419,17 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
   }
   const q=term.trim().toLowerCase()
   const matches=(t)=>[t.title,t.description,...t.exercises.map(e=>e.name)].join(' ').toLowerCase().includes(q)
+  function showSession(w){
+    open(w.id)
+    if(w.status==='done'){
+      requestAnimationFrame(()=>document.getElementById('workout-summary')?.scrollIntoView({block:'start'}))
+    }else if(stats(w).done){
+      requestAnimationFrame(()=>{
+        const next=document.querySelector<HTMLElement>('.session-content')?.dataset.next
+        if(next&&Number(next)>=0)document.querySelectorAll<HTMLButtonElement>('.compact .reveal')[Number(next)]?.scrollIntoView({block:'center'})
+      })
+    }
+  }
   function workoutCard(t) {
     const current=week.workouts.find(w=>w.planId===t.id||w.id===t.id)
     const progress=current&&stats(current)
@@ -431,7 +442,7 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
         {t.exercises.map((e,i)=><div key={e.id}>{i+1}. {e.name}<small>{dose(e)}</small></div>)}
       </details>
       <div className="program-choices">
-        <Button variant="filled" onClick={()=>current?open(current.id):add(t)}>{action}</Button>
+        <Button variant="filled" onClick={()=>current?showSession(current):add(t)}>{action}</Button>
         <Button onClick={()=>begin(copy(t))}>Создать копию</Button>
       </div>
     </article>
@@ -447,7 +458,7 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
         {!week.workouts.length&&<p>Выбери тренировку ниже, чтобы добавить её в неделю {week.number}.</p>}
         {week.workouts.map(w=>{
           const p=stats(w)
-          return <button key={w.id} className="weekly-session" onClick={()=>open(w.id)}>
+          return <button key={w.id} className="weekly-session" onClick={()=>showSession(w)}>
             <span>{head(w.title)}<small>{w.exercises.length} упр.{p.started?' · '+p.done+' из '+p.total:''}</small></span>
             <b>{w.status==='done'?'Итоги':p.started?'Продолжить':p.excluded?'Открыть':'Начать'} ›</b>
           </button>

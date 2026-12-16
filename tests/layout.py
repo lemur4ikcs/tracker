@@ -46,7 +46,12 @@ for w in (1280,320,390,768):
  click('Прогресс')
  check('stat'+str(w))
  nav(2)
- f.locator('.workout-picker [role=radio]').nth(2).click()
+ tabs=f.locator('.workout-picker [role=radio]')
+ for i in [0,1,3,2]:
+  tabs.nth(i).click()
+  page.wait_for_timeout(430)
+  tops=tabs.evaluate_all("els=>els.map(e=>[e.querySelector('svg').getBoundingClientRect().top,e.lastElementChild.getBoundingClientRect().top])")
+  assert all(max(col)-min(col)<1 for col in zip(*tops)),(w,i,tops)
  check('homeWorkout'+str(w))
  f.locator('#workout-summary').scroll_into_view_if_needed()
  check('summary'+str(w))
