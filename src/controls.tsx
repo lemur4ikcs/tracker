@@ -102,7 +102,7 @@ export function Button({ className = '', children, icon, variant, destructive, s
   }
   return (
     <GlassButton {...props} icon={controlIcon} iconPosition="start" size={diameter} material="tinted"
-      pull={!pressed || filled} tempo="quick"
+      pull tempo="quick"
       className={sharedClass}>
       {children}
     </GlassButton>
@@ -592,7 +592,7 @@ export function WeekButton({number,weeks,choose,children,label}: TrackerProps) {
     const index = weeks.findIndex((week:TrackerProps)=>String(week.number)===value)
     if(index>=0) choose(index)
   }}>
-    <SelectTrigger data-glass-host="" data-glass-fill={label?"":undefined} data-long-week={number >= 100 ? "" : undefined} className={label?"load-picker tracker-control":"week-index tracker-control cursor-pointer"}
+    <SelectTrigger data-glass-host="" data-glass-fill="" data-long-week={number >= 100 ? "" : undefined} className={label?"load-picker tracker-control":"week-index tracker-control cursor-pointer"}
       aria-label={label||'Неделя '+number+'. Выбрать неделю'} title={label||'Выбрать неделю'}>
       <GlassPopupAnchor popup={popup}/>
       {children}

@@ -345,7 +345,7 @@
   --dock-surface:rgba(245,248,255,.78);--dock-pill:#ffffffcf
  }
  .tracker-v2.apple-dark .route-nav .main-navigation{
-  --dock-surface:rgba(55,56,61,.73);--dock-pill:#0007;--muted:#f2f2f4;--signal:white
+  --dock-surface:rgba(53,53,55,.73);--dock-pill:#0007;--muted:#f2f2f4;--signal:white
  }
  /* Keep the backdrop sample fixed while the tinted shell moves above it. */
  .tracker-v2 .route-nav .main-navigation.dock::before{
@@ -365,9 +365,9 @@
  }
  @media(prefers-reduced-motion:no-preference){
   .dock-surface{will-change:transform;transition:transform 270ms cubic-bezier(.3,0,.2,1)}
-  .dock-surface[data-pressed]{transform:scale(1.022);transition:transform 135ms cubic-bezier(.32,0,.35,1)}
+  .dock-surface[data-pressed]{transform:scale(1.022);transition:transform 135ms cubic-bezier(.43,0,.30,1)}
   .dock-surface::after{will-change:opacity;transition:opacity 255ms cubic-bezier(.3,0,.3,1)}
-  .dock-surface[data-pressed]::after{opacity:1;transition:opacity 135ms cubic-bezier(.32,0,.35,1)}
+  .dock-surface[data-pressed]::after{opacity:1;transition:opacity 135ms cubic-bezier(.43,0,.30,1)}
  }
  .dock{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
  .tracker-v2 .route-nav .dock [role=radio],.tracker-v2 .route-nav .dock [role=radio] svg{
@@ -461,3 +461,24 @@
 .series .interval-strip span[data-current=true]{outline:1.5px solid var(--ink);outline-offset:1px;z-index:1}
 .series .interval-strip i{position:absolute;top:-4px;bottom:-4px;width:3px;transform:translateX(-50%);background:var(--ink);box-shadow:0 0 0 1px var(--page);border-radius:3px;z-index:2}
 @media(max-height:760px){.tracker-v2 .chronos:not([data-focus=true]) .chrono-dial{width:min(72%,29svh)}}
+
+.tracker-v2 .quiet-key,.tracker-v2 .home-row,.tracker-v2 .weekly-session{touch-action:manipulation}
+.tracker-v2 .check-control>*{pointer-events:none}
+.tracker-v2 .session .brief .check-control{position:relative;isolation:isolate}
+@media(prefers-reduced-motion:no-preference){
+ .studio .weekly-session,.studio .preview-plan summary,.session .spread button,.launch .start-next{transition:transform 180ms ease-out,color 160ms ease-out}
+ .studio .weekly-session:active,.studio .preview-plan summary:active,.session .spread button:active{transform:scale(.982)}
+ .starts .home-row:active .start-next{transform:translateX(2px)}
+ .studio .preview-plan[open]>div,.tracker-settings-pane .preference-block[open]>small{animation:viewEnter 200ms ease-out both}
+}
+@media(prefers-reduced-motion:reduce){
+ .tracker-v2 .animate-springPop,.tracker-v2 .animate-viewEnter{animation:none}
+}
+.tracker-v2 .log-head .journal-week-context{width:100%;max-width:390px;min-width:0}
+.tracker-v2 .log-head .week-context{padding-right:0}
+.tracker-v2 .week-context .week-controls .week-index{--glass-tint:var(--flat)}
+.tracker-v2 .program-choices .quiet-key.tracker-control{padding:0 12px;line-height:1.2;font-size:14px;min-width:98px;height:48px}
+.tracker-v2 .program-choices .tracker-control-primary{flex:1.25}
+.tracker-v2.apple-light .session .brief .check-control[aria-pressed=true]{color:#041c11;--glass-tint:#41d989;background:#41d989}
+.tracker-v2.apple-light .starts .start-icon[data-sport=w2]{color:#6941ab}
+.tracker-v2.apple-light .starts .start-icon[data-sport=w1]{color:#924b00}

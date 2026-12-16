@@ -159,7 +159,7 @@ export function useSeries(clock:any,arc:any,paint:any,plan:Stage[],sound:boolean
    rows.filter(s=>s.set===1&&s.phase==='hang').length,rows.at(-1)?.set??1
  ],[rows])
  return {...state,rows,configuration,start,reset,next,toggle,phase:state.index<0?'idle':stage?.phase??'done',
-  set:stage?.set??rows.at(-1)?.set??1,rep:stage?.rep??rows.at(-1)?.rep??1}
+  set:state.index<0?1:stage?.set??rows.at(-1)?.set??1,rep:state.index<0?1:stage?.rep??rows.at(-1)?.rep??1}
 }
 
 const names={prep:'Подготовка',hang:'Вис',pause:'Пауза',rest:'Отдых'}
