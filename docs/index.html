@@ -3012,6 +3012,8 @@ body.settings-visible .tracker-v2 *::after {
 @media(max-width:979.98px){
  .tracker-v2 .route-nav .main-navigation{
   isolation:isolate;background:transparent;border:0;box-shadow:none;overflow:visible;
+  /* Reserve the resting lens overhang on both sides of the five equal cells. */
+  padding-inline:calc(5px + (100% - 10px) * .0525 / 5.105);
   --dock-surface:rgba(245,248,255,.78);--dock-pill:#ffffffcf
  }
  .tracker-v2.apple-dark .route-nav .main-navigation{
