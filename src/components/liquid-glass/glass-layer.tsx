@@ -76,6 +76,8 @@ export type GlassDroplet = 'none' | 'apart' | 'merged'
  * rebuilding it, so it can follow a slider. Colours and frost apply to clear glass.
  */
 export type GlassOptics = {
+  /** Playback rate of the tinted surface cross-fade, independent of the press spring. */
+  colorSpeed?: number
   /** Tint colour, any CSS colour. Default: white on a light page, black on a dark one. */
   tintColor?: string
   /** A line just inside the rim: its colour, opacity (0–1, default 0: none) and width in px (default 1). */
@@ -749,7 +751,11 @@ export function GlassLayer({
         // The engine writes the host's scale: this, times the stretch of a pull.
         view.grow = scale.x
         const fading = 1 - colorT > 0.004
-        colorT = fading ? colorT + (1 - colorT) * Math.min(1, dt * 14) : 1
+        if (fading) {
+          const speed = tuneRef.current.optics?.colorSpeed ?? 1
+          const step = Math.min(1, dt * 14)
+          colorT += (1 - colorT) * (speed === 1 ? step : 1 - (1 - step) ** speed)
+        } else colorT = 1
         return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && live && view.visible)
       },
       lens: (refresh) => {

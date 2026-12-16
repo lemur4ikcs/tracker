@@ -232,3 +232,12 @@
   overflow:visible
  }
 }
+.tracker-v2 .session-summary .status-row{gap:9px}
+.tracker-v2 .session-summary .status-row button[data-status]{
+ height:50px;border-radius:22px;transition:color .15s ease;line-height:1.15
+}
+.tracker-v2.apple-light .session-summary .status-row button[data-status]{
+ --glass-tint:#d8e2f1;background:var(--glass-tint);color:#152339;min-width:0;padding-inline:4px
+}
+.tracker-v2.apple-light .session-summary .status-row button[data-status][aria-pressed=true]{--glass-tint:#2549b5;color:white}
+.tracker-v2.apple-light .session-summary .status-row button[data-status=done][aria-pressed=true]{--glass-tint:#126345}
