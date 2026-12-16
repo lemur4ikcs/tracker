@@ -1868,52 +1868,6 @@ function collectJournalEntries(weeks, search) {
 }
 
 function VI(e){if(e.status==="skipped"||e.status==="rescheduled")return{done:0,total:0,isComplete:!1,excluded:!0};let a=usesSingleExerciseCheck(e)?[completeExerciseCheck(e)]:Array.isArray(e.checks)?e.checks:[!1],t=a.filter(Boolean).length,l=a.length||1;return{done:t,total:l,isComplete:t===l,excluded:!1}}function td(e){if(e.status==="skipped"||e.status==="rescheduled")return{percent:0,done:0,total:0,excluded:!0,started:!1};let a=0,t=0,l=!1;e.exercises.forEach(r=>{let n=VI(e.status==="done"?displayCompletedExercise(r):r);n.excluded||(a+=n.done,t+=n.total,n.done>0&&(l=!0))});let o=t>0?Math.round(a/t*100):e.status==="done"?100:0;return{percent:e.status==="done"?100:o,done:a,total:t,excluded:!1,started:l||e.status==="done"||!!e.date}}function Hv(e){let a=0,t=0,l=0,o=0;return e.workouts.forEach(n=>{let s=td(n);n.optional||(o+=1,!s.excluded&&(n.status==="done"&&(l+=1),a+=s.done,t+=s.total))}),{percent:t>0?Math.round(a/t*100):0,done:a,total:t,closedWorkouts:l,totalRequiredWorkouts:o}}
-let timerAudioContext;
-let timerAudioResume;
-
-function unlockTimerAudio() {
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return;
-  try {
-    if (!timerAudioContext || timerAudioContext.state === "closed") {
-      timerAudioContext = new AudioContext();
-      timerAudioResume = undefined;
-    }
-    if (timerAudioContext.state !== "running" && !timerAudioResume) {
-      timerAudioResume = timerAudioContext.resume().catch(() => {}).finally(() => {
-        timerAudioResume = undefined;
-      });
-    }
-  } catch {}
-}
-
-function zt(frequency, duration, waveform, volume, delay = 0) {
-  const context = timerAudioContext;
-  if (!context) return;
-  const requestedAt = performance.now();
-
-  function play() {
-    if (context.state !== "running" || performance.now() - requestedAt > 450) return;
-    try {
-      const start = context.currentTime + delay;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = waveform;
-      oscillator.frequency.setValueAtTime(frequency, start);
-      gain.gain.setValueAtTime(.001, start);
-      gain.gain.exponentialRampToValueAtTime(volume, start + .008);
-      gain.gain.exponentialRampToValueAtTime(.001, start + duration);
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-      oscillator.start(start);
-      oscillator.stop(start + duration);
-    } catch {}
-  }
-
-  if (context.state === "running") play();
-  else timerAudioResume?.then(play);
-}
 var Pv="climbglass_apple_v2";function Ma({className:e="",interactive:a=!1,...t}){return f.default.createElement(YL,{variant:"regular",interactive:a,className:"journal-panel "+e,...t})}
 function TrackerTabIcon({kind}) {
   const el = f.default.createElement;
@@ -2135,32 +2089,19 @@ function paintTrackerTimerArc(arc, remaining, duration) {
 }
 
 function _v(){
-let e=()=>{try{let B=localStorage.getItem(Pv);if(B){let U=JSON.parse(B);if(U&&Array.isArray(U.weeks)&&U.weeks.length>0)return normalizeHomeLabels(U)}}catch{}let v=[];try{v=GI()}catch{}return{theme:"dark",template:Us,weeks:v.length?v:[od(Us,1)],activeWeekIndex:Math.max(0,v.length-1)}},a=(0,f.useMemo)(()=>e(),[]),[t,l]=(0,f.useState)(a.themeRevision===1&&a.theme==="light"?"light":"dark"),[o,r]=(0,f.useState)(a.template||Us),[n,s]=(0,f.useState)(a.weeks),[u,i]=(0,f.useState)(Math.min(a.activeWeekIndex||0,a.weeks.length-1)),[p,m]=(0,f.useState)(a.weeks[0]?.workouts[0]?.id||"w1"),[d,c]=(0,f.useState)("workouts");(0,f.useEffect)(()=>{window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]=(0,f.useState)({}),[w,g]=(0,f.useState)(null),[h,L]=(0,f.useState)(!1);(0,f.useEffect)(()=>{if(!h)return;let v=B=>{B.key==="Escape"&&L(!1)};return document.addEventListener("keydown",v),()=>document.removeEventListener("keydown",v)},[h]);let[x,I]=(0,f.useState)("current"),[C,y]=(0,f.useState)("w1"),[A,E]=(0,f.useState)(null),[k,H]=(0,f.useState)("\u041F\u043E\u0434\u0442\u044F\u0433\u0438\u0432\u0430\u043D\u0438\u044F \u0441 \u0432\u0435\u0441\u043E\u043C"),[R,V]=(0,f.useState)(null),[W,G]=(0,f.useState)(""),[ne,O]=(0,f.useState)(null),J=(0,f.useRef)(null),[N,Q]=(0,f.useState)("repeaters"),[me,Ie]=(0,f.useState)(""),[$,Le]=(0,f.useState)(()=>{try{let v=localStorage.getItem("vertical-custom-timers");return v?JSON.parse(v):(JSON.parse(localStorage.getItem("vertical-v1")||"{}").presets||[]).map(([U,q,F,Me,Ne,de])=>({name:U,prep:3,hang:q,pause:F,reps:Me,sets:Ne,rest:de}))}catch{return[]}}),Y=v=>{v.preventDefault();let B=me.trim();if(!B)return;let U=[...$,{name:B,prep:X,hang:ce,pause:Ve,rest:ge,reps:T,sets:oe}];localStorage.setItem("vertical-custom-timers",JSON.stringify(U)),Le(U),Ie(""),qt("\u041F\u0440\u0435\u0441\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D")},[X,le]=(0,f.useState)(5),[ce,fe]=(0,f.useState)(7),[Ve,pa]=(0,f.useState)(3),[ge,Te]=(0,f.useState)(180),[T,P]=(0,f.useState)(5),[oe,Ae]=(0,f.useState)(2),[He,Za]=(0,f.useState)(!0),[he,te]=(0,f.useState)(!1),[K,Pe]=(0,f.useState)("idle"),[qa,setTimerRemaining]=(0,f.useState)(5e3),timerRemaining=(0,f.useRef)(5e3),timerArc=(0,f.useRef)(null),Xe=value=>{jl.current=null;timerRemaining.current=value;setTimerRemaining(value)},[Gl,ma]=(0,f.useState)(5e3),[ut,Vl]=(0,f.useState)(1),[ko,Xl]=(0,f.useState)(1),jl=(0,f.useRef)(null),Gr=(0,f.useRef)(null),To=(0,f.useCallback)(v=>{te(!1),Pe("idle"),Q(v),Vl(1),Xl(1);let B=$[v];B?(le(B.prep),fe(B.hang),pa(B.pause),Te(B.rest),P(B.reps),Ae(B.sets),Xe(B.prep*1e3),ma(B.prep*1e3)):v==="repeaters"?(le(5),fe(7),pa(3),Te(180),P(5),Ae(2),Xe(5e3),ma(5e3)):(le(5),fe(10),pa(0),Te(180),P(1),Ae(3),Xe(5e3),ma(5e3))},[$]),Eo=(0,f.useCallback)(()=>{if(Gr.current=null,K==="idle"||K==="prep"){Pe("hang"),Xe(ce*1e3),ma(ce*1e3),He&&zt(1046,.22,"triangle",.28);return}if(K==="hang"){ko<T&&Ve>0?(Pe("pause"),Xe(Ve*1e3),ma(Ve*1e3),He&&zt(523,.16,"sine",.22)):ut<oe?(Pe("rest"),Xe(ge*1e3),ma(ge*1e3),He&&zt(440,.25,"sine",.22)):(Pe("done"),te(!1),Xe(0),He&&(zt(659,.14,"triangle",.24),zt(880,.14,"triangle",.24,.16),zt(1174,.32,"triangle",.28,.32)));return}if(K==="pause"){Xl(v=>v+1),Pe("hang"),Xe(ce*1e3),ma(ce*1e3),He&&zt(1046,.22,"triangle",.28);return}K==="rest"&&(Vl(v=>v+1),Xl(1),Pe("hang"),Xe(ce*1e3),ma(ce*1e3),He&&zt(1046,.24,"triangle",.28))},[K,ko,T,Ve,ut,oe,ce,ge,He]);
-f.default.useLayoutEffect(() => {
-  const idle = K === "idle";
-  paintTrackerTimerArc(timerArc.current, idle ? 1 : timerRemaining.current, idle ? 1 : Gl);
-}, [d,K,Gl]);
-(0,f.useEffect)(()=>{if(!he){jl.current=null;return}let v,lastDigit;const B=U=>{
-    const elapsed=U-(jl.current??U);
-    jl.current=U;
-    const remaining=Math.max(0,timerRemaining.current-elapsed);
-    const digit=Math.ceil(remaining/1e3);
-    timerRemaining.current=remaining;
-    paintTrackerTimerArc(timerArc.current, remaining, Gl);
-    if(He&&digit<=3&&digit>=1&&Gr.current!==digit){
-      Gr.current=digit;zt(660,.07,"sine",.16);
-    }
-    if (digit !== lastDigit) {
-      lastDigit = digit;
-      setTimerRemaining(remaining);
-    }
-    if (remaining === 0) {
-      // Let the empty ring paint once before starting the next phase.
-      v = requestAnimationFrame(() => { if (timerRemaining.current === 0) Eo(); });
-      return;
-    }
-    v=requestAnimationFrame(B);
-  };return v=requestAnimationFrame(B),()=>cancelAnimationFrame(v)},[he,Eo,He,Gl]);let lm=()=>{if(He && !he)unlockTimerAudio();K==="idle"||K==="done"?(Vl(1),Xl(1),Pe("prep"),Xe(X*1e3),ma(X*1e3),te(!0),He&&zt(660,.1,"sine",.18)):te(v=>!v)},Gv=()=>{te(!1),Pe("idle"),Vl(1),Xl(1),Xe(X*1e3),ma(X*1e3)},Vv=v=>{To(v||"maxhang"),c("timer")},qt=v=>{O(v),setTimeout(()=>O(B=>B===v?null:B),3e3)};(0,f.useEffect)(()=>{let saved=false;try{localStorage.setItem(Pv,JSON.stringify({theme:t,themeRevision:1,template:o,weeks:n,activeWeekIndex:u}));saved=true}catch{}window.dispatchEvent(new CustomEvent("tracker-storage-result",{detail:saved}))},[t,o,n,u]);let Qa=n[u]||n[0],nd=u>0?n[u-1]:null,Ze=Qa?.workouts.find(v=>v.id===p)||Qa?.workouts[0],Rs=(0,f.useMemo)(()=>Hv(Qa),[Qa]),Hs=(0,f.useMemo)(()=>Ze?td(Ze):{percent:0},[Ze]),Xv=(v,B)=>{if(!nd)return null;let U=nd.workouts.find(F=>F.id===v);if(!U)return null;let q=U.exercises.find(F=>F.name===B);return!q||!q.weight&&!q.edge&&!q.reps&&!q.note?null:q},jv=event=>{let v=n.length>0?Math.max(...n.map(U=>U.number))+1:1,B=od(o,v);s(U=>[...U,B]),i(n.length),m(B.workouts[0]?.id||"w1"),NG.animateWeekCreation(event.currentTarget)},el=v=>{s(B=>B.map((U,q)=>q!==u?U:{...U,workouts:U.workouts.map(F=>F.id===Ze.id?v(F):F)}))},
+let e=()=>{try{let B=localStorage.getItem(Pv);if(B){let U=JSON.parse(B);if(U&&Array.isArray(U.weeks)&&U.weeks.length>0)return normalizeHomeLabels(U)}}catch{}let v=[];try{v=GI()}catch{}return{theme:"dark",template:Us,weeks:v.length?v:[od(Us,1)],activeWeekIndex:Math.max(0,v.length-1)}},a=(0,f.useMemo)(()=>e(),[]),[t,l]=(0,f.useState)(a.themeRevision===1&&a.theme==="light"?"light":"dark"),[o,r]=(0,f.useState)(a.template||Us),[n,s]=(0,f.useState)(a.weeks),[u,i]=(0,f.useState)(Math.min(a.activeWeekIndex||0,a.weeks.length-1)),[p,m]=(0,f.useState)(a.weeks[0]?.workouts[0]?.id||"w1"),[d,c]=(0,f.useState)("workouts");(0,f.useEffect)(()=>{window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]=(0,f.useState)({}),[w,g]=(0,f.useState)(null),[h,L]=(0,f.useState)(!1);(0,f.useEffect)(()=>{if(!h)return;let v=B=>{B.key==="Escape"&&L(!1)};return document.addEventListener("keydown",v),()=>document.removeEventListener("keydown",v)},[h]);let[x,I]=(0,f.useState)("current"),[C,y]=(0,f.useState)("w1"),[A,E]=(0,f.useState)(null),[k,H]=(0,f.useState)("\u041F\u043E\u0434\u0442\u044F\u0433\u0438\u0432\u0430\u043D\u0438\u044F \u0441 \u0432\u0435\u0441\u043E\u043C"),[R,V]=(0,f.useState)(null),[W,G]=(0,f.useState)(""),[ne,O]=(0,f.useState)(null),J=(0,f.useRef)(null),[N,Q]=(0,f.useState)("repeaters"),[me,Ie]=(0,f.useState)(""),[$,Le]=(0,f.useState)(()=>{try{let v=localStorage.getItem("vertical-custom-timers");return v?JSON.parse(v):(JSON.parse(localStorage.getItem("vertical-v1")||"{}").presets||[]).map(([U,q,F,Me,Ne,de])=>({name:U,prep:3,hang:q,pause:F,reps:Me,sets:Ne,rest:de}))}catch{return[]}}),Y=v=>{v.preventDefault();let B=me.trim();if(!B)return;let U=[...$,{name:B,prep:X,hang:ce,pause:Ve,rest:ge,reps:T,sets:oe}];localStorage.setItem("vertical-custom-timers",JSON.stringify(U)),Le(U),Ie(""),qt("\u041F\u0440\u0435\u0441\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D")},[X,le]=(0,f.useState)(5),[ce,fe]=(0,f.useState)(7),[Ve,pa]=(0,f.useState)(3),[ge,Te]=(0,f.useState)(180),[T,P]=(0,f.useState)(5),[oe,Ae]=(0,f.useState)(2),[He,Za]=(0,f.useState)(!0),
+[qa]=f.default.useState(NG.makeClock),timerArc=f.default.useRef(null),
+plan=f.default.useMemo(()=>NG.sequence(X,ce,Ve,ge,T,oe),[X,ce,Ve,ge,T,oe]),
+series=NG.useSeries(qa,timerArc,paintTrackerTimerArc,plan,He),
+{phase:K,running:he,set:ut,rep:ko,start:lm,reset:Gv}=series,
+To=f.default.useCallback(v=>{
+  Gv();Q(v);
+  const preset=$[v]||(v==="repeaters"
+    ? {prep:5,hang:7,pause:3,rest:180,reps:5,sets:2}
+    : {prep:5,hang:10,pause:0,rest:180,reps:1,sets:3});
+  le(preset.prep);fe(preset.hang);pa(preset.pause);Te(preset.rest);P(preset.reps);Ae(preset.sets);
+},[$,Gv]),
+Vv=v=>{To(v||"maxhang"),c("timer")},qt=v=>{O(v),setTimeout(()=>O(B=>B===v?null:B),3e3)};(0,f.useEffect)(()=>{let saved=false;try{localStorage.setItem(Pv,JSON.stringify({theme:t,themeRevision:1,template:o,weeks:n,activeWeekIndex:u}));saved=true}catch{}window.dispatchEvent(new CustomEvent("tracker-storage-result",{detail:saved}))},[t,o,n,u]);let Qa=n[u]||n[0],nd=u>0?n[u-1]:null,Ze=Qa?.workouts.find(v=>v.id===p)||Qa?.workouts[0],Rs=(0,f.useMemo)(()=>Hv(Qa),[Qa]),Hs=(0,f.useMemo)(()=>Ze?td(Ze):{percent:0},[Ze]),Xv=(v,B)=>{if(!nd)return null;let U=nd.workouts.find(F=>F.id===v);if(!U)return null;let q=U.exercises.find(F=>F.name===B);return!q||!q.weight&&!q.edge&&!q.reps&&!q.note?null:q},jv=event=>{let v=n.length>0?Math.max(...n.map(U=>U.number))+1:1,B=od(o,v);s(U=>[...U,B]),i(n.length),m(B.workouts[0]?.id||"w1"),NG.animateWeekCreation(event.currentTarget)},el=v=>{s(B=>B.map((U,q)=>q!==u?U:{...U,workouts:U.workouts.map(F=>F.id===Ze.id?v(F):F)}))},
   markWorkoutStatus=status=>{
     if(Ze.status===status)return;
     el(workout=>({...workout,status}));

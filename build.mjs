@@ -49,14 +49,11 @@ function changeBlock(start, end, replacement) {
 }
 swap('<title>Трекер</title>', `<title>Tracker · New Liquid Glass</title><style>${kitStyles}</style>`);
 swap('</style><body><div id="app">', `</style><style>${trackerStyles}</style><body><div id="app">`);
-// A zero-length pause advances to the next hang in the same set.
-swap('if(K==="hang"){ko<T&&Ve>0?', 'if(K==="hang"){if(ko<T&&Ve===0){Xl(v=>v+1);Xe(ce*1e3);ma(ce*1e3);He&&zt(1046,.22,"triangle",.28);return}ko<T&&Ve>0?');
-swap('}, [d,K,Gl]);','}, [d,K,Gl,ko]);');
 swap('localStorage.setItem("vertical-custom-timers",JSON.stringify(U)),Le(U)', 'try{localStorage.setItem("vertical-custom-timers",JSON.stringify(U))}catch{qt("Не удалось сохранить пресет");return}Le(U)');
 changeBlock('d==="timer"&&f.default.createElement("div",{className:"timer-view', 'd==="progress"&&f.default.createElement("div",{className:"journal-view', `
 d==="timer"&&f.default.createElement(NG.TimerView,{
-  phase:K,label:Xr.label,running:he,sound:He,toggleSound:()=>{if(!He){unlockTimerAudio();zt(660,.1,"sine",.18)}Za(!He)},
-  start:lm,next:()=>{if(He)unlockTimerAudio();Eo()},reset:Gv,arc:timerArc,circ:trackerTimerCircumference,
+  phase:K,label:Xr.label,running:he,sound:He,series,toggleSound:()=>{series.toggle();Za(!He)},
+  start:lm,next:series.next,reset:Gv,arc:timerArc,circ:trackerTimerCircumference,
   clock:qa,format:sm,set:ut,rep:ko,mode:N,choose:To,saved:$,save:Y,name:me,rename:Ie,
   remove:item=>{
     const index=$.indexOf(item);
@@ -71,7 +68,6 @@ d==="timer"&&f.default.createElement(NG.TimerView,{
     ["Пауза","stop",Ve,pa,0,60,true,1],["Отдых","rest",ge,Te,5,600,true,5],
     ["Висов в серии","repeat",T,P,1,12,false,1],["Серий","sets",oe,Ae,1,10,false,1]]
 }),`);
-swap('[qa,setTimerRemaining]=(0,f.useState)(5e3)', '[qa]=(0,f.useState)(NG.makeClock),setTimerRemaining=qa.write');
 swap('sm(qa)', 'f.default.createElement(NG.ClockText,{clock:qa,format:sm})');
 changeBlock('function jI({value:', 'function Re(', `
 function jI({value,onValueChange}) {

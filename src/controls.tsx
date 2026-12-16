@@ -4,6 +4,8 @@ import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "./components
 import React from 'react'
 import { flushSync } from 'react-dom'
 import { GlassSwap } from './components/liquid-glass/glass-layer'
+import {SeriesStrip} from './series'
+export {sequence,useSeries} from './series'
 export { Home, Navigation, Session } from "./routes"
 export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
@@ -666,11 +668,12 @@ function DialReading({clock,format,phase,prep,running,idle,label}:TrackerProps) 
     <span>{digits.includes(':')?'мин : сек':unit}</span>
   </div>
 }
-export function TimerView({phase,label,running,sound,toggleSound,start,next,reset,arc,circ,clock,format,set,rep,settings,mode,choose,saved,save,remove,name,rename}:TrackerProps) {
+export function TimerView({series,phase,label,running,sound,toggleSound,start,next,reset,arc,circ,clock,format,set,rep,settings,mode,choose,saved,save,remove,name,rename}:TrackerProps) {
   const [focus,setFocus]=React.useState(false)
   const [pane,showPane]=React.useState('setup')
-  const [prep,hang,pause,rest,reps,sets]=settings.map((s:any[])=>s[2])
-  const total=prep+sets*(reps*hang+(reps-1)*pause)+(sets-1)*rest
+  const [prep,...values]=settings.map((s:any[])=>s[2])
+  const [hang,pause,rest,reps,sets]=series.index<0?values:series.configuration
+
   const idle=phase==='idle'||phase==='done'
   const title=mode==='repeaters'?'Серийные висы':mode==='maxhang'?'Тяжёлые висы':saved[mode]?.name ?? 'Свои интервалы'
   return <div className="timer-view chronos animate-viewEnter" data-phase={phase} data-focus={focus}>
@@ -696,10 +699,11 @@ export function TimerView({phase,label,running,sound,toggleSound,start,next,rese
         {reps>1&&<span>Пауза <b>{pause} с</b></span>}
         {sets>1&&<span>Отдых <b>{rest} с</b></span>}
       </div>
+      <SeriesStrip series={series} clock={clock}/>
       <div className="clock-keys">
-        <Button title="Сбросить" onClick={reset} icon={<TimerIcon name="reset"/>}/>
+        <Button aria-label="Сбросить таймер" title="Сбросить" onClick={reset} icon={<TimerIcon name="reset"/>}/>
         <Button className="run-key" onClick={start} icon={<TimerIcon name={running?'stop':'start'}/>}>{running?'Пауза':idle?'Старт':'Продолжить'}</Button>
-        <Button title="Следующая фаза" disabled={idle} onClick={next} icon={<TimerIcon name="skip"/>}/>
+        <Button aria-label="Пропустить этап" title="Следующая фаза" disabled={idle} onClick={next} icon={<TimerIcon name="skip"/>}/>
       </div>
     </section>
     <div className="clock-desk" data-pane={pane}>
@@ -709,10 +713,7 @@ export function TimerView({phase,label,running,sound,toggleSound,start,next,rese
         items={[{value:'repeaters',label:'Серийные висы'},{value:'maxhang',label:'Тяжёлые висы'}]}/>
     </div>
     <section className="interval-panel">
-      <header><h2>Вся серия</h2><span title="Общее время"><TimerIcon name="clock"/>{Math.floor(total/60)}:{String(total%60).padStart(2,'0')}</span></header>
-      <div className="interval-strip" aria-label="Распределение времени">
-       {[prep,sets*reps*hang,sets*(reps-1)*pause,(sets-1)*rest].map((n,i)=>n>0?<span key={i} style={{flex:n}}/>:null)}
-      </div>
+      {!idle&&<p className="tip">Изменения интервалов применятся при следующем запуске.</p>}
       <div className="interval-groups">{[[0,1,2,3],[4,5]].map((ids,index)=><div key={index}><h3>{index?'Повторы':'Время'}</h3>{ids.map(id=><IntervalRow key={id} item={settings[id]}/>)}</div>)}</div>
     </section>
     <form className="clock-save" onSubmit={save}>
