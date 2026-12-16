@@ -12,30 +12,30 @@ style.textContent=`
 #access h2{font:650 26px system-ui;letter-spacing:-.8px;margin:12px 0}
 #access p,#access small{color:#acb5c3;font-size:14px;overflow-wrap:anywhere;display:block;margin:8px 0}
 #access input,#access button{display:block;box-sizing:border-box;width:100%;margin:10px 0 0;padding:14px 12px;border:1px solid #ffffff1a;border-radius:15px;background:#ffffff0b;font:500 16px system-ui;color:inherit;transition:transform .18s}
-#access input{background:#0003;text-align:center}#access input:focus{outline:2px solid #b6caff88}
+#access input{background:#0003;text-align:center}#access input:focus{outline:2px solid #00a8ff88}
 #access button:active{transform:scale(.97)}#access button:disabled{opacity:.5}
-#access .primary{background:#b6caff;color:#101827}#access .low{background:none;border:none;color:#b1bfce;font-size:14px}
+#access .primary{background:#00a8ff;color:#101827}#access .low{background:none;border:none;color:#b1bfce;font-size:14px}
 #access .danger,#access [role=alert]{color:#ff9999;font-size:14px}
 #access img{margin:0;width:44px;border-radius:13px}
-#access{background:#14171e;border-radius:24px;text-align:left;color:#f3f5fa;padding:clamp(20px,5vw,32px)}
+#access{background:#19191b;border-radius:24px;text-align:left;color:#f3f5fa;padding:clamp(20px,5vw,32px)}
 #access h2{font-size:30px;line-height:1.1;letter-spacing:-1px;margin-block:20px 10px}
-#access .primary{background:#b6caff;color:#101525;font-weight:640}
-#access input{background:#20232b;text-align:left}
+#access .primary{background:#00a8ff;color:#101525;font-weight:640}
+#access input{background:#28282b;text-align:left}
 #access .otp span{text-align:center}
 #access p{font-size:15px;line-height:1.55}
 #access p[role=alert]{color:#ffb6ad}
 #access #auth{margin-top:22px}
 #access form{margin-top:22px}
 #access p:empty{margin:0}
-#access .otp:focus-within span.next{box-shadow:0 0 0 2px #b6caff4a}
-#access #sync,#access #backup,#access #name{border:0;background:#282c32}
-#access button:focus-visible{outline:2px solid #b6caff;outline-offset:2px}
+#access .otp:focus-within span.next{box-shadow:0 0 0 2px #00a8ff4a}
+#access #sync,#access #backup,#access #name{border:0;background:#28282b}
+#access button:focus-visible{outline:2px solid #00a8ff;outline-offset:2px}
 @media(max-height:540px){#access img{display:none}#access{padding:16px}}
 #access .otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:20px 0}
 #access .otp span{border-radius:13px;border:1px solid #ffffff26;background:#fff1;font:500 24px/54px system-ui;height:54px}
-#access .otp span.next{border-color:#b6caff}
+#access .otp span.next{border-color:#00a8ff}
 #access .otp input{position:absolute;inset:0;opacity:.01;height:100%;margin:0;color:transparent}
-#syncMark{position:fixed;top:calc(65px + env(safe-area-inset-top));right:10px;z-index:9999;pointer-events:none;border-radius:30px;background:#171b23ed;padding:6px 10px;color:#72efad;font:13px system-ui;transition:opacity .25s}
+#syncMark{position:fixed;top:calc(65px + env(safe-area-inset-top));right:10px;z-index:9999;pointer-events:none;border-radius:30px;background:#19191bed;padding:6px 10px;color:#72efad;font:13px system-ui;transition:opacity .25s}
 #syncMark:empty{opacity:0}
 @keyframes enterGlass{from{opacity:0;transform:translateY(12px) scale(.96)}}
 `

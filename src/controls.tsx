@@ -100,7 +100,7 @@ export function Button({ className = '', children, icon, variant, destructive, s
   }
   return (
     <GlassButton {...props} icon={controlIcon} iconPosition="start" size={diameter} material="tinted"
-      pull={!pressed || className.includes('check-control')} tempo="quick"
+      pull={!pressed || filled} tempo="quick"
       className={sharedClass}>
       {children}
     </GlassButton>
@@ -354,9 +354,9 @@ export const Settings = Object.assign(function Settings({open,onOpenChange,child
   Body: ({children,className}: TrackerProps) => {
     const [account,theme,backup]=React.Children.toArray(children)
     return <div className={`tracker-settings-scroll ${className ?? ''}`}>
-      <section className="preference-block">{account}<small>Вход, профиль и состояние синхронизации</small></section>
+      <section className="preference-block"><h3>Профиль</h3>{account}</section>
       <section className="preference-block">{theme}</section>
-      <details className="preference-block"><summary>Управление данными</summary><small>В копию входят недели, свои тренировки, черновик и таймеры.</small>{backup}</details>
+      <details className="preference-block"><summary>Управление данными</summary><small>Экспорт и восстановление недель, тренировок, черновика и таймеров.</small>{backup}</details>
     </div>
   },
 })

@@ -24,7 +24,7 @@ const glyphs={
  studio:'m2 8 10-5 10 5-10 5z M3 12l9 5 9-5M3 16l9 5 9-5',
  timer:'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4m-2 4V2m0 12 3-4m3-2 2-2',
  progress:'M3 3v18h18M7 16v-5m5 5V6m5 10V9',
- settings:'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+ settings:'M9.6 2h4.8l.6 2.7 2 .98 2.6-.84 2.35 4.1-2.05 1.91v2.3l2.05 1.91-2.35 4.1-2.6-.84-2 .98-.6 2.7H9.6L9 19.3l-2-.98-2.6.84-2.35-4.1 2.05-1.91v-2.3L2.05 8.94l2.35-4.1 2.6.84 2-.98ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z',
  logo:'M2 19 10 4l4 7 3-4 5 12H2Zm5 0 5-9m-1 9 4-6'
 }
 export function Sign({name}){
@@ -34,7 +34,7 @@ const destinations=[['home','Главная'],['studio','Программы'],['
 export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
-  <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Трекер</button>
+  <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Tracker</button>
   <nav aria-label="Навигация" onClickCapture={event=>{
     if(!event.target.closest('[role=radio][aria-checked=true]'))return
     reset()

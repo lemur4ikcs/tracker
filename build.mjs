@@ -47,7 +47,7 @@ function changeBlock(start, end, replacement) {
   assert.ok(first > 0 && last > first, start);
   html = html.slice(0, first) + replacement + html.slice(last);
 }
-swap('<title>Трекер</title>', `<title>Трекер · New Liquid Glass</title><style>${kitStyles}</style>`);
+swap('<title>Трекер</title>', `<title>Tracker · New Liquid Glass</title><style>${kitStyles}</style>`);
 swap('</style><body><div id="app">', `</style><style>${trackerStyles}</style><body><div id="app">`);
 // A zero-length pause advances to the next hang in the same set.
 swap('if(K==="hang"){ko<T&&Ve>0?', 'if(K==="hang"){if(ko<T&&Ve===0){Xl(v=>v+1);Xe(ce*1e3);ma(ce*1e3);He&&zt(1046,.22,"triangle",.28);return}ko<T&&Ve>0?');
@@ -199,7 +199,7 @@ swap('NG.validBackup(F)?(F=normalizeHomeLabels(F)', 'NG.validBackup(F)&&window.v
 swap('let F=JSON.parse(q.target.result);','let F=JSON.parse(q.target.result);if(NG.validBackup(F)&&window.vault.check(F)){window.vault.restore(F);return}')
 swap('(0,Fv.createRoot)(document.querySelector("#app")).render(f.default.createElement(_v,null));',`window.vault.start(NG.validBackup,()=>{const root=(0,Fv.createRoot)(document.querySelector("#app"));root.render(f.default.createElement(_v,null));});`)
 swap('<body>', '<body><script src="./cloud.js"></script>')
-swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090b0f"><meta name="apple-mobile-web-app-capable" content="yes">')
+swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090909"><meta name="apple-mobile-web-app-capable" content="yes">')
 swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.template||Us);i(data.weeks[data.activeWeekIndex]?data.activeWeekIndex:0);Le(data.timers||[]);if(data.theme!==paletteRef.current)location.reload()};const saveTracker=()=>`)
 // Adapt the bundled legacy tracker at stable, asserted anchors.
 swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
