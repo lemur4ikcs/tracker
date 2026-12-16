@@ -61,7 +61,7 @@ function optics(canvas,root,buttons){
  const center=loc('center'),half=loc('halfBox'),lift=loc('lift')
  return {
   refresh(){
-   const box=root.getBoundingClientRect(),scale=Math.min(devicePixelRatio,3)
+   const box=root.getBoundingClientRect(),scale=Math.min(devicePixelRatio,2)
    const source=document.createElement('canvas')
    canvas.width=source.width=Math.round(box.width*scale)
    canvas.height=source.height=Math.round(box.height*scale)
@@ -115,8 +115,13 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
  const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
+ const surface=root.querySelector('.dock-surface'),rim=pill.firstElementChild,fill=pill.lastElementChild
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const x={x:index,v:0},lift={x:0,v:0}
+ // A separate horizontal spring carries the release through the destination.
+ const sway={x:0,v:0}
+ let impulse=0,viewport=0,previousLift=-1
+ let warmFrame=0
  let selected=index,goal=index,frame=0,last=0,until=0,gesture=null,ignoreClick=0
  let start=0,step=1,y=0,height=0,box,dirty=true,renderer
  function measure(){
@@ -126,14 +131,33 @@ function install(root,index){
   step=b.left-a.left
   y=a.top-box.top+a.height/2
   height=a.height
+  viewport=innerWidth
+  pill.style.width=step*1.105+'px'
+  pill.style.height=height+'px'
   dirty=true
+ }
+ // Prepare the texture after layout, before the next navigation event.
+ function prepare(){
+  if(!renderer || warmFrame || reduced.matches)return
+  warmFrame=requestAnimationFrame(()=>{
+   warmFrame=0
+   if(!dirty || !box.width)return
+   renderer.refresh()
+   dirty=false
+   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step,height,0)
+  })
  }
  function paint(){
   const t=clamp((lift.x-.025)/.975,0,1),stretch=Math.min(.045,Math.abs(x.v)*.002)*t
   const w=step*(1.105+.25*lift.x+stretch),h=height*(1+.35*lift.x-stretch*.45)
-  const cx=clamp(start+step*x.x,w/2-box.left+1,innerWidth-box.left-w/2-1)
-  pill.style.cssText='width:'+w+'px;height:'+h+'px;transform:translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0)'
-  root.style.setProperty('--lift',String(t))
+  const cx=clamp(start+step*(x.x+sway.x),w/2-box.left+1,viewport-box.left-w/2-1)
+  pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*1.105)+','+h/height+')'
+  if(t!==previousLift){
+   previousLift=t
+   surface.style.transform='scale('+(1+.032*t)+','+(1+.055*t)+')'
+   rim.style.opacity=String(t)
+   fill.style.opacity=String(1-t)
+  }
   let drawn=false
   if(t>.026 && renderer){
    if(dirty){renderer.refresh();dirty=false}
@@ -144,23 +168,33 @@ function install(root,index){
  function tick(now){
   frame=0
   const dt=Math.max(0,Math.min(.064,(now-last)/1000))
+  if(!dt){frame=requestAnimationFrame(tick);return}
   last=now
   const drag=gesture?.drag
   advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
   const open=gesture?.open || now<until || Math.abs(goal-x.x)>.19
-  advance(lift,open?1:0,open ? 39 : 25,open ? .82 : .61,dt)
+  if(!open && impulse){
+   sway.v+=impulse
+   impulse=0
+  }
+  advance(sway,0,drag ? 42 : 10.8,drag ? .93 : .49,dt)
+  if(Math.abs(sway.x)*step<.08 && Math.abs(sway.v)*step<1)sway.x=sway.v=0
+  advance(lift,open?1:0,open ? 39 : 29,open ? .82 : .94,dt)
   paint()
-  if(x.v || lift.v || now<until)frame=requestAnimationFrame(tick)
+  if(x.v || sway.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
    cancelAnimationFrame(frame);frame=0;until=0
-   x.x=goal;x.v=lift.v=lift.x=0;paint();return
+   sway.x=sway.v=impulse=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
   }
   if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
  }
  function select(i){
   if(i===selected)return
+  const travel=i-selected
+  // Bound the overshoot for long jumps, preserving direction across interruptions.
+  impulse=Math.sign(travel)*Math.min(2.42,1.08+.45*Math.abs(travel))
   selected=goal=i
   until=performance.now()+178
   wake()
@@ -170,6 +204,8 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
+  x.x+=sway.x;x.v+=sway.v
+  sway.x=sway.v=impulse=0
   ignoreClick=0
   const i=buttons.indexOf(button)
   gesture={id:e.pointerId,from:e.clientX,open:i===selected,drag:false,button}
@@ -195,17 +231,20 @@ function install(root,index){
    ignoreClick=performance.now()+450
    const dest=Math.round(at(e))
    if(dest!==selected)buttons[dest].click()
+   until=0
+   const velocity=x.v+(dest-x.x)*3
+   if(Math.abs(velocity)>.15)impulse=clamp(velocity*.65,-1.85,1.85)
   }
   wake()
  }
  function click(e){
   if(e.detail && performance.now()<ignoreClick){e.stopPropagation();e.preventDefault()}
  }
- function resize(){measure();paint()}
+ function resize(){measure();prepare();paint()}
  function lost(e){e.preventDefault();root.removeAttribute('data-optical')}
- function restore(){renderer=optics(canvas,root,buttons);dirty=true;paint()}
+ function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}
  const observer=new ResizeObserver(resize)
- const theme=new MutationObserver(()=>{dirty=true;paint()})
+ const theme=new MutationObserver(()=>{dirty=true;prepare();paint()})
  const host=root.closest('.tracker-v2')
  if(host)theme.observe(host,{attributes:true,attributeFilter:['class']})
  measure();paint()
@@ -219,6 +258,7 @@ function install(root,index){
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
  return {select,dispose(){
+  cancelAnimationFrame(warmFrame)
   abort.abort();observer.disconnect();theme.disconnect()
   cancelAnimationFrame(frame);clearTimeout(gesture?.timer);renderer?.dispose()
  }}
@@ -232,7 +272,7 @@ export function Dock({items,value,onValueChange}){
  },[])
  React.useLayoutEffect(()=>engine.current.select(index),[index])
  return <div ref={ref} className="main-navigation dock" role="radiogroup" aria-label="Разделы" aria-orientation="horizontal">
-  <i aria-hidden="true"/><canvas aria-hidden="true"/>
+  <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
   {items.map(({label,icon,value:key},i)=><button type="button" key={key} role="radio" aria-label={label} aria-checked={i===index} tabIndex={i===index?0:-1}
    onClick={()=>{if(index!==i)onValueChange(key)}}
    onKeyDown={e=>{

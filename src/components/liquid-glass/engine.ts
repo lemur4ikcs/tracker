@@ -3322,10 +3322,12 @@ function createEngine(): GlassEngine | null {
     { passive: true, capture: true },
   )
 
+  // The mobile dock draws its own optics. Do not wake the page lighting pass.
+  const inDock = (e: PointerEvent) => e.target instanceof Element && !!e.target.closest('.main-navigation.dock')
   window.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType !== 'mouse') return
+      if (e.pointerType !== 'mouse' || inDock(e)) return
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.active = true
@@ -3344,6 +3346,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
+      if (inDock(e)) return
       if (!PULL.on || e.button !== 0 || reduced.matches || !(e.target instanceof Node) || HANDED_ON.has(e)) return
       let held: GlassView | null = null
       let heldHost: HTMLElement | null = null
@@ -3413,6 +3416,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
+      if (inDock(e)) return
       if (!LIGHT.on || e.button !== 0 || HANDED_ON.has(e)) return
       beam.x = e.clientX
       beam.y = e.clientY
@@ -3435,6 +3439,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
+      if (inDock(e)) return
       if (e.button !== 0 || HANDED_ON.has(e) || !(e.target instanceof Node)) return
       // A choice pressed inside a surface lights that surface around it.
       const choice = e.target instanceof Element ? e.target.closest<HTMLElement>(CHOICES) : null
