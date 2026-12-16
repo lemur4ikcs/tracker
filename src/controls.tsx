@@ -362,10 +362,10 @@ export function Notifications() {
 export function animateWeekCreation(button: HTMLButtonElement) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
+  // Capture the tap before React inserts the trash button or replaces the picker.
+  const { left, top, width, height } = button.getBoundingClientRect()
+  const point = { x: left + width / 2, y: top + height / 2 }
   requestAnimationFrame(() => {
-    if (!button.isConnected) return
-    const { left, top, width, height } = button.getBoundingClientRect()
-    const point = { x: left + width / 2, y: top + height / 2 }
     const radius = Math.hypot(Math.max(point.x, innerWidth - point.x),
       Math.max(point.y, innerHeight - point.y))
     const span = Math.max(GATHER.span, radius * 1.35 / GATHER.reach)

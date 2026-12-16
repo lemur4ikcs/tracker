@@ -55,6 +55,12 @@ export const Ridge=React.memo(function Ridge(){
 const record=e=>[e.weight&&e.weight+' кг',e.edge&&e.edge+' мм',e.reps&&'Повторы: '+e.reps,e.note].filter(Boolean).join(' · ')
 const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
 export function Home({week,weeks,picker,open,go,stats,studio}){
+ return <div className="launch animate-viewEnter">
+  <div className="route-title"><h1>Главная</h1>{picker}</div>
+  <HomeContent key={week.id} {...{week,weeks,open,go,stats,studio}}/>
+ </div>
+}
+function HomeContent({week,weeks,open,go,stats,studio}){
  const [query,search]=React.useState('')
  const rows=week.workouts
  const history=React.useMemo(()=>{
@@ -90,18 +96,16 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
   </HomeRow>
  }
  const saved=entries.filter(x=>x.last)
- return <div className="launch animate-viewEnter">
-  <div className="route-title"><h1>Главная</h1>{picker}</div>
-  <div className="launch-grid">
+ return <div className="launch-grid">
    <section>
     <h2>{active.length?'Продолжить':'Выбери тренировку'}</h2>
-    <div className="hero roll starts">
+    <div className="starts">
      {[...active,...rows.filter(t=>!active.includes(t))].map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
       return <HomeRow key={t.id} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
        {resume&&<Ridge/>}
        <span className="start-icon" data-sport={t.id}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
-       <span><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
+       <span className="start-copy"><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
        <span aria-hidden="true">↗</span>
       </HomeRow>
      })}
@@ -113,7 +117,7 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
    </section>
    <section className="finder">
     <h2>К упражнению</h2>
-    <Input type="search" aria-label="Найти упражнение недели" placeholder="Поиск по тренировкам недели" value={query} onValueChange={search} onKeyDown={ev=>{
+    <Input type="search" aria-label="Найти упражнение недели" placeholder="Поиск по неделе" value={query} onValueChange={search} onKeyDown={ev=>{
      if(ev.key==='Escape')search('')
      if(ev.key==='Enter'&&term&&matches.length)visit(matches[0].t,matches[0].i)
     }}/>
@@ -123,7 +127,6 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
      <Button onClick={()=>go('progress')}>Открыть дневник →</Button>
     </>}</div>
    </section>
-  </div>
  </div>
 }
 export function Session({week,item,stats,picker,tabs,go,children}){
