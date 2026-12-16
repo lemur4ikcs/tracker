@@ -112,15 +112,49 @@ function advance(state,target,frequency,damping,dt){
  if(Math.abs(delta)<.0006 && Math.abs(state.v)<.012){state.x=target;state.v=0}
 }
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+// Medians of 17 taps, mirrored into the direction of travel. Every pair
+// is [trailing, leading] in percent of resting width at 30 Hz, starting
+// at frame 9. The 4-step route uses the longest observed (3-step) curve.
+const edges=[
+ [-0.15,2.44, 4.65,1.44, 6.58,0.73, 6.99,0.25, 6.91,0.02, 6.20,-0.32, 5.31,-0.33, 4.31,-0.57, 3.38,-0.67, 2.28,-0.67, 1.71,-0.64, 1.03,-0.61, 0.36,-0.51, 0.07,-0.49, -0.01,-0.49, -0.23,-0.54, -0.05,-0.66, -0.05,-0.66, -0.04,-0.67, -0.05,-0.64, -0.02,-0.11, 0,0],
+ [2.18,1.83, 8.40,1.64, 12.83,0.98, 13.51,0.69, 13.36,0.42, 11.79,0.40, 10.50,0.40, 8.46,0.15, 6.33,-0.30, 4.50,-0.25, 2.59,-0.08, 1.82,0.09, 1.03,0.25, 0.62,0.25, 0.45,0.25, 0.22,0.06, 0.22,-0.01, 0.27,-0.01, 0.34,-0.02, 0.41,-0.02, -0.08,-0.02, 0,0],
+ [2.35,1.62, 9.46,2.30, 14.99,1.61, 17.66,1.00, 17.78,0.25, 16.42,-0.03, 13.85,-0.09, 11.30,-0.25, 9.13,-0.27, 6.33,-0.27, 4.13,0.02, 2.39,0.25, 1.23,0.42, 0.57,0.42, 0.12,0.30, -0.15,0.08, -0.07,0.05, -0.07,-0.18, -0.00,-0.26, 0.09,-0.26, -0.05,-0.26, 0,0]
+]
+// Cubic interpolation in elapsed time, independent of display refresh rate.
+function edgeAt(row,side,time){
+ const frame=Math.floor(time),u=time-frame
+ const at=i=>row[2*clamp(i,0,row.length/2-1)+side]
+ const a=at(frame-1),b=at(frame),c=at(frame+1),d=at(frame+2)
+ return (b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a))))/100
+}
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
  const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
  const surface=root.querySelector('.dock-surface'),rim=pill.firstElementChild,fill=pill.lastElementChild
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const x={x:index,v:0},lift={x:0,v:0}
- // A separate horizontal spring carries the release through the destination.
- const sway={x:0,v:0}
- let impulse=0,viewport=0,previousLift=-1
+ const widthMemory={x:0,v:0}
+ let travel=0,elapsed=0,offset=0,narrow=0,viewport=0,previousLift=-1
+ function interrupt(){
+  x.x+=offset
+  widthMemory.x+=narrow
+  travel=offset=narrow=elapsed=0
+ }
+ function settle(dt){
+  elapsed+=dt
+  const phase=elapsed*30-9
+  if(!travel || phase<=-3)return
+  if(phase>=21){travel=offset=narrow=0;return}
+  const distance=Math.min(3,Math.abs(travel))
+  const row=edges[Math.max(0,Math.round(distance)-1)]
+  const strength=Math.min(distance,1)
+  const back=edgeAt(row,0,Math.max(0,phase))*strength
+  const front=edgeAt(row,1,Math.max(0,phase))*strength
+  const u=clamp(1+phase/3,0,1),blend=u*u*(3-2*u)
+  // Reconstruct the centre and width from the two measured boundaries.
+  offset=blend*(goal-x.x+Math.sign(travel)*1.105*(back+front)/2)
+  narrow=blend*(1.105*(front-back)-.25*lift.x)
+ }
  let warmFrame=0
  let selected=index,goal=index,frame=0,last=0,until=0,gesture=null,ignoreClick=0
  let start=0,step=1,y=0,height=0,box,dirty=true,renderer
@@ -149,8 +183,8 @@ function install(root,index){
  }
  function paint(){
   const t=clamp((lift.x-.025)/.975,0,1),stretch=Math.min(.045,Math.abs(x.v)*.002)*t
-  const w=step*(1.105+.25*lift.x+stretch),h=height*(1+.35*lift.x-stretch*.45)
-  const cx=clamp(start+step*(x.x+sway.x),w/2-box.left+1,viewport-box.left-w/2-1)
+  const w=step*(1.105+.25*lift.x+stretch+narrow+widthMemory.x),h=height*(1+.35*lift.x-stretch*.45)
+  const cx=clamp(start+step*(x.x+offset),w/2-box.left+1,viewport-box.left-w/2-1)
   pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*1.105)+','+h/height+')'
   if(t!==previousLift){
    previousLift=t
@@ -167,34 +201,36 @@ function install(root,index){
  }
  function tick(now){
   frame=0
-  const dt=Math.max(0,Math.min(.064,(now-last)/1000))
+  // A slow route mount must not consume the entire rebound in a single frame.
+  const interval=Math.max(0,now-last)
+  const dt=Math.min(interval,64)/1000
+  if(interval>64 && until>last)until+=interval-64
   if(!dt){frame=requestAnimationFrame(tick);return}
   last=now
   const drag=gesture?.drag
   advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
   const open=gesture?.open || now<until || Math.abs(goal-x.x)>.19
-  if(!open && impulse){
-   sway.v+=impulse
-   impulse=0
-  }
-  advance(sway,0,drag ? 42 : 10.8,drag ? .93 : .49,dt)
-  if(Math.abs(sway.x)*step<.08 && Math.abs(sway.v)*step<1)sway.x=sway.v=0
-  advance(lift,open?1:0,open ? 39 : 29,open ? .82 : .94,dt)
+  advance(widthMemory,0,32,.96,dt)
+  // Split a late frame at the release time so a stalled render cannot
+  // stretch the measured tail or skip the expansion.
+  const held=open ? dt : clamp((until-now)/1000+dt,0,dt)
+  if(held)advance(lift,1,39,.82,held)
+  if(dt>held)advance(lift,0,29,.94,dt-held)
+  settle(dt)
   paint()
-  if(x.v || sway.v || lift.v || now<until)frame=requestAnimationFrame(tick)
+  if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
    cancelAnimationFrame(frame);frame=0;until=0
-   sway.x=sway.v=impulse=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
+   travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
   }
   if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
  }
  function select(i){
   if(i===selected)return
-  const travel=i-selected
-  // Bound the overshoot for long jumps, preserving direction across interruptions.
-  impulse=Math.sign(travel)*Math.min(2.42,1.08+.45*Math.abs(travel))
+  interrupt()
+  travel=i-x.x
   selected=goal=i
   until=performance.now()+178
   wake()
@@ -204,8 +240,7 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
-  x.x+=sway.x;x.v+=sway.v
-  sway.x=sway.v=impulse=0
+  interrupt()
   ignoreClick=0
   const i=buttons.indexOf(button)
   gesture={id:e.pointerId,from:e.clientX,open:i===selected,drag:false,button}
@@ -233,7 +268,9 @@ function install(root,index){
    if(dest!==selected)buttons[dest].click()
    until=0
    const velocity=x.v+(dest-x.x)*3
-   if(Math.abs(velocity)>.15)impulse=clamp(velocity*.65,-1.85,1.85)
+   // Release from the current finger location, including residual momentum.
+   travel=clamp(dest-x.x+velocity*.045,-1,1)
+   elapsed=.075
   }
   wake()
  }
