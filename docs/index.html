@@ -2996,6 +2996,17 @@ body.settings-visible .tracker-v2 *::after {
 @media(min-width:980px) and (max-width:1160px){
  .tracker-v2 .training-context .workout-picker [role=radio]{font-size:clamp(10px,1.02vw,12px)}
 }
+.tracker-v2 .week-controls .week-trash{
+ --trash-ink:#a32e29;
+ --glass-tint:#ffe8e5;
+ color:var(--trash-ink);
+ background-color:var(--glass-tint)
+}
+.tracker-v2.apple-dark .week-controls .week-trash{
+ --trash-ink:#ff9587;
+ --glass-tint:#28191b
+}
+.tracker-v2 .week-controls .week-trash svg{color:var(--trash-ink);stroke:currentColor}
 </style><body><script src="./cloud.js"></script><div id="app"></div><main class="tracker-offline">
   <h1>Трекер</h1>
   <noscript><p>Этот просмотрщик не запускает интерактивный режим. Ниже можно посмотреть программу тренировок.</p></noscript>
