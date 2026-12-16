@@ -1,4 +1,4 @@
-const prefix='climbglass-'+self.registration.scope, version=prefix+'3e2cdb0b8cc5f670', assets=["index.html","cloud.js","app.webmanifest","180.png","192.png","512.png"]
+const prefix='climbglass-'+self.registration.scope, version=prefix+'75b5ec80d38252d7', assets=["index.html","cloud.js","app.webmanifest","180.png","192.png","512.png"]
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(assets.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==version)await caches.delete(k);await clients.claim()})())
 self.onfetch=e=>{

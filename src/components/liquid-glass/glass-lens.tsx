@@ -338,7 +338,6 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     }
 
     // The moving lens samples the same label textures until the rail changes.
-    const workoutRail = root.classList.contains('workout-picker')
     const cacheLabels = root.matches('.workout-picker,.main-navigation,.timer-modes,.wellbeing-control')
     let paintedState = ''
     const view: GlassView = {
@@ -450,7 +449,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
                 engine.wake()
               })
             },
-            refract: lerp(6, workoutRail ? 6 : 37, pc) * OPTICS * lerp(0.06, 1, pc),
+            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,
             dispersion: 0,
             blurCenter: 0,
