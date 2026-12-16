@@ -130,11 +130,10 @@ function edgeAt(row,side,time){
  const a=at(frame-1),b=at(frame),c=at(frame+1),d=at(frame+2)
  return (b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a))))/100
 }
-// Short taps, sampled at the 30 Hz reference cadence. Horizontal stretch
-// precedes the vertical opening; the two rims stay centred about the rail.
+// A single envelope drives both axes. Peak expansion overlaps the first
+// lateral displacement, with vertical relaxation continuing into the return.
 const slide=[0,.092,.259,.445,.623,.77,.875,.946,.985,1]
-const spread=[0,.042,.101,.144,.158,.17,.18,.166,.101,.023,0]
-const rise=[0,.012,.048,.128,.235,.312,.35,.34,.277,.163,.067,.017,0]
+const opening=[0,.044,.166,.379,.651,.873,.978,1,.938,.75,.49,.264,.115,.032,0]
 function profile(values:number[],time:number){
  const i=Math.floor(time),u=time-i
  const at=j=>values[clamp(j,0,values.length-1)]
@@ -185,11 +184,23 @@ function install(root,index){
  function settle(dt){
   elapsed+=dt
   const phase=elapsed*30-9
+  // Retain the tap's 18% horizontal expansion. Dragging uses the wider lens.
+  if(tap)narrow=(1.105*.18-.25)*lift.x
   if(!travel || phase<=-3)return
   if(phase>=21){travel=offset=narrow=0;return}
   const distance=Math.min(3,Math.abs(travel))
   const row=edges[Math.max(0,Math.round(distance)-1)]
   const strength=Math.min(distance,1)
+  if(tap){
+   // Join the measured edge paths while the lens is still travelling.
+   // The time mapping reaches the original curve with matching velocity.
+   const u=clamp((phase+3)/5,0,1),blend=u*u*(3-2*u)
+   const time=phase<2 ? u*u*(1+u) : phase
+   const rear=edgeAt(row,0,time)*strength,front=edgeAt(row,1,time)*strength
+   offset=blend*(goal-x.x+Math.sign(travel)*1.105*(rear+front)/2)
+   narrow=narrow*(1-blend)+blend*(1.105*(front-rear)-.25*lift.x)
+   return
+  }
   const back=edgeAt(row,0,Math.max(0,phase))*strength
   const front=edgeAt(row,1,Math.max(0,phase))*strength
   const u=clamp(1+phase/3,0,1),blend=u*u*(3-2*u)
@@ -289,8 +300,8 @@ function install(root,index){
    const pos=profile(slide,f)
    x.x=goal-travel*(1-pos)
    x.v=travel*(pos-prev)/dt
-   const height=profile(rise,f)/.35
-   lift.v=(height-profile(rise,elapsed*30)/.35)/dt
+   const height=profile(opening,f)
+   lift.v=(height-profile(opening,elapsed*30))/dt
    lift.x=height
   }else{
    advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
@@ -302,16 +313,7 @@ function install(root,index){
    if(dt>held)advance(lift,0,29,.94,dt-held)
   }
   settle(dt)
-  if(tap){
-   const f=elapsed*30
-   if(f<9){
-    const row=edges[Math.max(0,Math.min(2,Math.round(Math.abs(travel))-1))]
-    const end=(row[1]-row[0])*.01
-    const ratio=profile(spread,f)+(end-spread[9])*clamp((f-8),0,1)
-    narrow=1.105*ratio-.25*lift.x
-   }
-   if(f>=12)tap=false
-  }
+  if(tap && elapsed*30>=opening.length-1)tap=false
   paint()
   if(travel && !gesture?.open && !tap && elapsed>=.33)handoff()
   if(!travel && root.hasAttribute('data-dock-sliding'))root.removeAttribute('data-dock-sliding')
