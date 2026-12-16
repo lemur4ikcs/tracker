@@ -217,8 +217,9 @@
  .tracker-v2 .route-nav .main-navigation [role=radio]>span:last-child{font-size:clamp(8px,2.4vw,11px);letter-spacing:-.02em}
 }
 @media(prefers-reduced-motion:no-preference){
- .tracker-v2 .compact .check-control{--glass-swap-time:192.31ms;--glass-letter-time:192.31ms}
- .tracker-v2 .compact .check-control.animate-springPop{animation-duration:118.46ms;--glass-letter-time:236.92ms}
+ .tracker-v2 :is(.compact .check-control,.status-row button[data-status]){--glass-swap-time:192.31ms;--glass-letter-time:192.31ms}
+ .tracker-v2 .status-row button[data-status].animate-springPop svg{animation:glass-letter 236.92ms cubic-bezier(.23,1,.32,1) both}
+ .tracker-v2 :is(.compact .check-control,.status-row button[data-status]).animate-springPop{animation-duration:118.46ms;--glass-letter-time:236.92ms}
 }
 .tracker-v2.apple-dark .session-summary .status-row button[data-status]{
  --glass-tint:#303745;background:var(--glass-tint);border:1px solid #536073;color:#f5f8ff;opacity:1;padding-inline:4px;gap:4px;min-width:0;font-size:clamp(11px,3vw,14px)
