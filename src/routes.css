@@ -192,7 +192,10 @@
 .tracker-v2 .studio .week-add-button{width:36px;height:36px;padding:0}
 .tracker-v2 .studio .filters{grid-template-columns:1fr 1fr}
 .studio .filters label{min-width:0}
-.tracker-v2 .studio .filters select{padding-inline:7px}
+.studio .filters .load-field{min-width:0}
+.tracker-v2 .studio .filters .load-picker{padding-inline:7px;height:48px;margin-top:6px}
+.studio .filters .load-picker>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.load-menu [role=option]{overflow-wrap:anywhere;white-space:normal}
 .tracker-v2 .studio .compose-actions .tracker-control-primary{height:48px}
 .tracker-v2 .studio .line>.link{min-height:44px}
 .studio .mini button{min-height:44px}

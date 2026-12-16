@@ -173,10 +173,10 @@ function Field({ label, value, on, type = 'text', max = 180, min = 1 }: any) {
   )
 }
 function Pick({ label, value, options, on }: any) {
-  if(options===types){
-    const choices=Object.entries(types).map(([id,label])=>({id,number:id,label}))
+  if(options===types || label==='Фильтр'){
+    const choices=Object.entries(options).map(([id,label])=>({id,number:'option-'+id,label}))
     return <div className="load-field">{label}
-      <WeekButton label={label} number={value} weeks={choices} choose={i=>on(choices[i].id)}>{types[value]} ▾</WeekButton>
+      <WeekButton label={label} number={'option-'+value} weeks={choices} choose={i=>on(choices[i].id)}><span>{options[value]} ▾</span></WeekButton>
     </div>
   }
   return (
