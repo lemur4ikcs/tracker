@@ -255,3 +255,30 @@
 }
 .tracker-v2.apple-light .session-summary .status-row button[data-status][aria-pressed=true]{--glass-tint:#2549b5;color:white}
 .tracker-v2.apple-light .session-summary .status-row button[data-status=done][aria-pressed=true]{--glass-tint:#126345}
+.launch-grid{display:grid;gap:30px}
+.launch-grid section{min-width:0}
+.launch h2{font-size:21px;font-weight:650;letter-spacing:-.03em;margin-bottom:12px}
+.launch .starts button,.finder button:not(.quiet-key){position:relative;isolation:isolate;text-align:left;width:100%;overflow-wrap:anywhere;line-height:1.28}
+.launch .starts button{padding:14px 0;gap:13px}
+.starts strong,.finder strong{display:block;font-weight:590;font-size:16px}
+.launch small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.starts button>span:last-child{margin-left:auto;color:var(--signal);font-size:19px}
+.launch .starts button[data-resume=true]{padding:18px 14px;background:var(--map);border-radius:20px;overflow:hidden;margin-bottom:8px}
+.starts [data-resume=true] .ridge{opacity:.34}
+.starts [data-resume=true] small{color:var(--ink)}
+.launch .start-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;color:#ffbd66;background:color-mix(in srgb,currentColor 12%,transparent)}
+.starts .start-icon[data-sport=w2]{color:#b297fa}
+.starts .start-icon[data-sport=w3]{color:#42c892}
+.starts .start-icon[data-sport=w4]{color:var(--signal)}
+.apple-light .starts .start-icon{color:var(--signal)}
+.launch-tools{display:flex;gap:10px;margin-top:15px;flex-wrap:wrap}
+.launch-tools button{flex:1}
+.tracker-v2 .launch .quiet-key{min-height:46px;color:var(--signal);background:var(--flat);padding-inline:12px}
+.finder input{background:var(--flat);color:var(--ink);border:1px solid var(--stroke);border-radius:16px;width:100%;padding:14px;font-size:16px}
+.finder h3{margin-top:24px;color:var(--signal);font-size:14px;font-weight:600}
+.finder button:not(.quiet-key){display:block;padding:14px 28px 14px 0;border-bottom:1px solid var(--stroke)}
+.finder button:not(.quiet-key):after{content:'›';position:absolute;right:5px;top:15px;color:var(--muted);font-size:22px}
+.finder button:not(.quiet-key) span{display:block;margin-top:7px;color:var(--signal);font-size:14px}
+.finder .quiet-key,.finder p{margin-top:18px;width:100%}
+.launch button:not(.quiet-key):active{opacity:.7}
+@media(min-width:740px){.launch-grid{grid-template-columns:1.12fr 1fr;gap:6%}.finder{border-left:1px solid var(--stroke);padding-left:9%}}

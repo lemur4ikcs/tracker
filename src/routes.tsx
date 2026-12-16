@@ -3,8 +3,13 @@ import {Button,Tabs} from './controls'
 
 const desktop=matchMedia('(min-width: 980px)')
 const listen=fn=>{desktop.addEventListener('change',fn);return ()=>desktop.removeEventListener('change',fn)}
+const sports={w1:'bolt',w2:'board',w3:'home',w4:'extra'}
 const glyphs={
- home:'M3 9 10 3l5 4 6-3v15l-6 2-6-4-6 3z M9 5v12m6-10v14',
+ home:'M3 10 12 3l9 7v11h-6v-8H9v8H3Z',
+ bolt:'M14 2 4 14h7l-1 8 10-13h-7z',
+ done:'M4 12l5 5L20 6',
+ board:'M3 20 9 4h6l6 16z M9 4l6 16 M12 9h2 M8 15h1',
+ extra:'M4 12h16 M4 8v8 M8 5v14 M16 5v14 M20 8v8',
  workouts:'M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10',
  studio:'m2 8 10-5 10 5-10 5z M3 12l9 5 9-5M3 16l9 5 9-5',
  timer:'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4m-2 4V2m0 12 3-4m3-2 2-2',
@@ -15,7 +20,7 @@ const glyphs={
 export function Sign({name}){
  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" aria-hidden="true"><path d={glyphs[name]}/></svg>
 }
-const destinations=[['home','План'],['studio','Программы'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
+const destinations=[['home','Главная'],['studio','Программы'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
 export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
@@ -38,32 +43,76 @@ export const Ridge=React.memo(function Ridge(){
  {[[287,289],[347,217],[297,148],[331,108]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i===3?8:5} fill="currentColor" stroke="var(--map)" strokeWidth="3"/>)}
  </svg>
 })
-export function Home({week,picker,open,go,stats,studio}){
- const rows=week.workouts, scores=rows.map(stats)
- const current=rows.find(t=>t.status==='in_progress'&&stats(t).started)||rows.find(t=>t.status==='in_progress')
- const done=rows.filter(t=>t.status==='done').length
- const remaining=current?.exercises.find(e=>e.status==='active'&&!e.checks?.every(Boolean))
- return <div className="atlas animate-viewEnter">
-  <div className="route-title"><h1>План недели</h1>{picker}</div>
-  <div className="atlas-grid">
-   <div className="atlas-lead">
-   <section className="hero summit">
-    <Ridge/>
-    <span className="eyebrow">{current?stats(current).started?'В процессе':'Дальше по плану':'Итоги недели'}</span>
-    <h2>{current?title(current):'Неделя завершена'}</h2>
-    <p>{current?(stats(current).started&&remaining?'Далее · '+remaining.name:current.exercises.length+' упр. · '+stats(current).total+' отметок'):'Выполнено '+done+' из '+rows.length}</p>
-    <Button onClick={()=>current?open(current.id):go('progress')}>{current?stats(current).started?'Продолжить':'Начать занятие':'В дневник'}　↗</Button>
+const record=e=>[e.weight&&e.weight+' кг',e.edge&&e.edge+' мм',e.reps&&'Повторы: '+e.reps,e.note].filter(Boolean).join(' · ')
+const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
+export function Home({week,weeks,picker,open,go,stats,studio}){
+ const [query,search]=React.useState('')
+ const rows=week.workouts
+ const history=React.useMemo(()=>{
+  const map=new Map()
+  for(const w of weeks.slice(0,weeks.indexOf(week)).reverse()){
+   for(const t of w.workouts)for(const e of t.exercises){
+    const key=JSON.stringify([title(t),normalize(e.name)]), text=record(e)
+    if(text&&!map.has(key))map.set(key,{text,number:w.number})
+   }
+  }
+  return map
+ },[weeks,week])
+ const entries=rows.flatMap(t=>t.exercises.map((e,i)=>({t,e,i,last:history.get(JSON.stringify([title(t),normalize(e.name)]))})))
+ const term=normalize(query)
+ const matches=entries.filter(({e,t})=>normalize(e.name+' '+title(t)).includes(term))
+ const next=t=>t.exercises.findIndex(e=>!['skipped','rescheduled'].includes(e.status)&&!e.checks?.every(Boolean))
+ const active=rows.filter(t=>t.status==='in_progress'&&stats(t).done>0&&next(t)>=0)
+ function visit(t,i){
+  open(t.id)
+  if(i==null||i<0)return
+  requestAnimationFrame(()=>{
+   const row=document.querySelectorAll('.compact .reveal')[i]
+   if(!row)return
+   if(row.getAttribute('aria-expanded')!=='true')row.click()
+   row.focus({preventScroll:true})
+   requestAnimationFrame(()=>row.scrollIntoView({block:'center',behavior:'instant'}))
+  })
+ }
+ function result({t,e,i,last}){
+  return <button key={t.id+'-'+i} onClick={()=>visit(t,i)}>
+   <strong>{e.name}</strong><small>{title(t)}</small>
+   {last&&<span>Неделя {last.number} · {last.text}</span>}
+  </button>
+ }
+ const saved=entries.filter(x=>x.last)
+ return <div className="launch animate-viewEnter">
+  <div className="route-title"><h1>Главная</h1>{picker}</div>
+  <div className="launch-grid">
+   <section>
+    <h2>{active.length?'Продолжить':'Выбери тренировку'}</h2>
+    <div className="hero roll starts">
+     {[...active,...rows.filter(t=>!active.includes(t))].map(t=>{
+      const s=stats(t),resume=active.includes(t),i=next(t)
+      return <button key={t.id} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
+       {resume&&<Ridge/>}
+       <span className="start-icon" data-sport={t.id}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
+       <span><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
+       <span aria-hidden="true">↗</span>
+      </button>
+     })}
+    </div>
+    <div className="launch-tools">
+     <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</Button>
+     <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
+    </div>
    </section>
-   <div className="track-numbers">{[['Занятия',done+' / '+rows.length],['Отметки',scores.reduce((a,x)=>a+x.done,0)],['Упражнения',rows.reduce((n,t)=>n+t.exercises.length,0)]].map(([s,v])=><div key={s}><b>{v}</b><span>{s}</span></div>)}</div>
-   </div>
-   <section className="schedule">
-    <div className="spread"><h2>Занятия</h2><button className="create-plan" onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</button></div>
-    <div className="roll">{rows.map((t,i)=><button key={t.id} onClick={()=>open(t.id)} data-current={current===t}>
-     <span className="route-dot">{t.status==='done'?'✓':t.icon||String(i+1).padStart(2,'0')}</span>
-     <span>{title(t)}<small>{label(t,scores[i])} · {t.exercises.length} упр.</small></span>
-     <span className="route-score">{scores[i].started?scores[i].percent+'%':'↗'}</span>
-    </button>)}</div>
-    <button className="new-session" onClick={()=>go('studio')}>＋ Добавить из программ</button>
+   <section className="finder">
+    <h2>К упражнению</h2>
+    <input type="search" aria-label="Найти упражнение недели" placeholder="Поиск по тренировкам недели" value={query} onChange={ev=>search(ev.target.value)} onKeyDown={ev=>{
+     if(ev.key==='Escape')search('')
+     if(ev.key==='Enter'&&term&&matches.length)visit(matches[0].t,matches[0].i)
+    }}/>
+    {term?<div>{matches.map(result)}{!matches.length&&<p role="status">В этой неделе ничего не найдено</p>}</div>:<>
+     {saved.length>0&&<><h3>Прошлые результаты и заметки</h3>{saved.map(result)}</>}
+     {!saved.length&&<><h3>Быстрый доступ</h3>{entries.filter(({e})=>['strength','hang','repeater'].includes(e.type)||/висы|подтягивания|пресс/i.test(e.name)).slice(0,4).map(result)}</>}
+     <Button onClick={()=>go('progress')}>Открыть дневник →</Button>
+    </>}
    </section>
   </div>
  </div>

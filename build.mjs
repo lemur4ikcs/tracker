@@ -211,7 +211,7 @@ swap('className:"brand-title font-semibold','onClick:()=>c("home"),className:"br
 swap('d==="builder"?null:d','["home","studio","builder"].includes(d)?null:d')
 swap('onClick:()=>c("builder")','onClick:()=>c("studio")')
 swap('d==="workouts"&&f.default.createElement("div",{className:"workout-view',`
-d==="home"&&f.default.createElement(NG.Home,{picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
+d==="home"&&f.default.createElement(NG.Home,{key:Qa.id,weeks:n,picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
 d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,picker:weekPicker(),go:c,add:plan=>{
  const item=od([structuredClone(plan)],Qa.number).workouts[0];
  item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;

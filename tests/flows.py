@@ -86,7 +86,7 @@ assert state()['weeks'][0]['workouts'][-1]['status']=='in_progress'
 done.click()
 assert state()['weeks'][0]['workouts'][-1]['status']=='done'
 print('OK custom, group rename, completion')
-nav('План')
+nav('Главная')
 f.locator('.roll button').first.click()
 click('Найти упражнение')
 fill('Поиск упражнения','коврике')
