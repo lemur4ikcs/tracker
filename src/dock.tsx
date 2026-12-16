@@ -135,7 +135,20 @@ function install(root,index){
  const x={x:index,v:0},lift={x:0,v:0}
  const widthMemory={x:0,v:0}
  let travel=0,elapsed=0,offset=0,narrow=0,viewport=0,previousLift=-1
+ let pending=null,tail=null,ramp=75
+ function cancelTail(){
+  if(!tail)return
+  tail.cancel()
+  tail=null
+ }
  function interrupt(){
+  if(tail && tail.playState==='running'){
+   // Only read layout on a new touch, never in the animation loop.
+   const rect=pill.getBoundingClientRect()
+   x.x=(rect.left+rect.width/2-box.left-start)/step
+   widthMemory.x=rect.width/step-1.105
+  }
+  cancelTail()
   x.x+=offset
   widthMemory.x+=narrow
   travel=offset=narrow=elapsed=0
@@ -199,13 +212,43 @@ function install(root,index){
   }
   root.toggleAttribute('data-optical',drawn)
  }
+ // Composite the measured horizontal return while React mounts the route.
+
+ function handoff(){
+  const commit=pending
+  pending=null
+  if(travel && elapsed>=.3 && elapsed<.98 && !reduced.matches && pill.animate){
+   const row=edges[Math.max(0,Math.round(Math.min(3,Math.abs(travel)))-1)]
+   const strength=Math.min(1,Math.abs(travel))
+   const frames=[{transform:pill.style.transform}]
+   const duration=1-elapsed
+   const count=Math.ceil(duration*60)
+   for(let j=1;j<=count;j++){
+    const phase=(elapsed+duration*j/count)*30-9
+    const a=edgeAt(row,0,phase)*strength,b=edgeAt(row,1,phase)*strength
+    const scale=1+b-a
+    const left=start+step*goal+step*1.105*(Math.sign(travel)*(a+b)-scale)/2
+    frames.push({transform:'translate3d('+left+'px,'+(y-height/2)+'px,0) scale('+scale+',1)'})
+   }
+   tail=pill.animate(frames,{duration:duration*1000,easing:'linear'})
+   x.x=goal
+   x.v=lift.x=lift.v=widthMemory.x=widthMemory.v=travel=offset=narrow=0
+   paint()
+   tail.onfinish=()=>{tail=null}
+  }
+  commit?.()
+ }
  function tick(now){
   frame=0
-  // A slow route mount must not consume the entire rebound in a single frame.
-  const interval=Math.max(0,now-last)
-  const dt=Math.min(interval,64)/1000
-  if(interval>64 && until>last)until+=interval-64
-  if(!dt){frame=requestAnimationFrame(tick);return}
+  // Ease the motion clock into real time for the first 75 ms only.
+  const interval=now-last
+  if(interval<=0){frame=requestAnimationFrame(tick);return}
+  const ms=Math.min(interval,ramp===0 ? 16.67 : 34)
+  // Integral of smoothstep from 20% to full speed.
+  const speed=t=>t>=75?t-30:t*(.2+.8*(t/75)**2*(1-t/150))
+  const dt=(speed(ramp+ms)-speed(ramp))/1000
+  ramp+=ms
+  if(until>last)until+=interval-dt*1000
   last=now
   const drag=gesture?.drag
   advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
@@ -218,14 +261,20 @@ function install(root,index){
   if(dt>held)advance(lift,0,29,.94,dt-held)
   settle(dt)
   paint()
-  if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
+  if(pending && !gesture && (elapsed>=.33 || !travel && !lift.v))handoff()
+  if((pending && !gesture) || x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
-   cancelAnimationFrame(frame);frame=0;until=0
-   travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
+   cancelTail();cancelAnimationFrame(frame);frame=0;until=0
+   travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();if(pending)handoff();return
   }
-  if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
+  if(!frame){ramp=gesture?.drag ? 75 : 0;last=performance.now();frame=requestAnimationFrame(tick)}
+ }
+ function request(i,commit){
+  if(i===selected)return
+  pending=commit
+  select(i)
  }
  function select(i){
   if(i===selected)return
@@ -277,7 +326,7 @@ function install(root,index){
  function click(e){
   if(e.detail && performance.now()<ignoreClick){e.stopPropagation();e.preventDefault()}
  }
- function resize(){measure();prepare();paint()}
+ function resize(){cancelTail();measure();prepare();paint()}
  function lost(e){e.preventDefault();root.removeAttribute('data-optical')}
  function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}
  const observer=new ResizeObserver(resize)
@@ -294,7 +343,8 @@ function install(root,index){
  on(window,'blur',finish);on(root.parentElement,'click',click,true)
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
- return {select,dispose(){
+ return {request,select,dispose(){
+  cancelTail()
   cancelAnimationFrame(warmFrame)
   abort.abort();observer.disconnect();theme.disconnect()
   cancelAnimationFrame(frame);clearTimeout(gesture?.timer);renderer?.dispose()
@@ -311,14 +361,14 @@ export function Dock({items,value,onValueChange}){
  return <div ref={ref} className="main-navigation dock" role="radiogroup" aria-label="Разделы" aria-orientation="horizontal">
   <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
   {items.map(({label,icon,value:key},i)=><button type="button" key={key} role="radio" aria-label={label} aria-checked={i===index} tabIndex={i===index?0:-1}
-   onClick={()=>{if(index!==i)onValueChange(key)}}
+   onClick={()=>engine.current.request(i,()=>{if(index!==i)onValueChange(key)})}
    onKeyDown={e=>{
     const j=({ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:items.length-1})[e.key]
     if(j==null)return
     e.preventDefault()
     const next=(j+items.length)%items.length
     ref.current.querySelectorAll('button')[next].focus()
-    onValueChange(items[next].value)
+    engine.current.request(next,()=>onValueChange(items[next].value))
    }}>{icon}<span>{label}</span></button>)}
  </div>
 }
