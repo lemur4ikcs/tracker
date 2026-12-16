@@ -52,7 +52,7 @@
 .session .brief{gap:14px}
 .session .brief .check-control{border-radius:15px;background:var(--flat);--glass-tint:var(--flat)}
 .tracker-v2 .session .brief .check-control[aria-pressed=true]{
- background:#126544;--glass-tint:#126544;color:#83ffc4
+ background:var(--mint);--glass-tint:var(--mint);color:white
 }
 .tracker-v2.apple-dark .session .brief .check-control[aria-pressed=true]{
  background:#12583c;--glass-tint:#12583c;color:#67ffac
@@ -254,7 +254,7 @@
  --glass-tint:#d8e2f1;background:var(--glass-tint);color:#152339;min-width:0;padding-inline:4px
 }
 .tracker-v2.apple-light .session-summary .status-row button[data-status][aria-pressed=true]{--glass-tint:#2549b5;color:white}
-.tracker-v2.apple-light .session-summary .status-row button[data-status=done][aria-pressed=true]{--glass-tint:#126345}
+.tracker-v2.apple-light .session-summary .status-row button[data-status=done][aria-pressed=true]{--glass-tint:var(--mint)}
 .launch-grid{display:grid;gap:30px}
 .launch-grid section{min-width:0}
 .launch h2{font-size:21px;font-weight:650;letter-spacing:-.03em;margin-bottom:12px}
@@ -299,3 +299,17 @@
  .launch .home-row>.start-copy,.launch .home-row>strong,.launch .home-row>small{transition:scale 160ms ease}
 }
 @media(min-width:740px){.launch-grid{grid-template-columns:1.12fr 1fr;gap:6%}.finder{border-left:1px solid var(--stroke);padding-left:9%}}
+
+.tracker-v2.apple-light{
+ --mint:#008c46;
+ --tracker-success:var(--mint);
+ --control-success:var(--mint);
+ --journal-positive:var(--mint);
+ --lg-on:var(--mint);
+ --positive-wash:color-mix(in srgb,var(--mint) 15%,transparent)
+}
+.tracker-v2.apple-light .meter [data-ok=true],
+.tracker-v2.apple-light .apple-check-done{background:var(--mint)}
+.tracker-v2.apple-light .tracker-control-success,
+.tracker-v2.apple-light .check-control[aria-pressed=true]{--lg-fill:var(--mint);color:white}
+.tracker-v2.apple-light .starts .start-icon[data-sport=w3]{color:var(--mint)}

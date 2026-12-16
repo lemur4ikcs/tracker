@@ -945,7 +945,7 @@
 }
 .workout-picker [role=radio]:nth-of-type(1) { --accent:var(--amber,#ad5900); }
 .workout-picker [role=radio]:nth-of-type(2) { --accent:var(--lilac,#6b51bc); }
-.workout-picker [role=radio]:nth-of-type(3) { --accent:var(--mint,#008c46); }
+.workout-picker [role=radio]:nth-of-type(3) { --accent:var(--mint); }
 .workout-picker [role=radio]:nth-of-type(4) { --accent:#669fea; }
 .tracker-v2 .training-context .workout-picker [role=radio] > span:has(> svg) { width:20px; height:20px; justify-content:center; }
 .tracker-v2 .training-context .workout-picker [role=radio] svg {
@@ -984,7 +984,7 @@
   color:var(--tracker-text);
 }
 .apple-dark .chronos { --timer-accent:#99d3ff; }
-.chronos[data-phase=hang],.chronos[data-phase=done] { --phase:var(--mint,#10845f); }
+.chronos[data-phase=hang],.chronos[data-phase=done] { --phase:var(--mint); }
 .chronos[data-phase=pause] { --phase:var(--lilac,#7357b9); }
 .chronos[data-phase=rest] { --phase:#78afff; }
 .chronos :is(.clock-face,.interval-panel,.clock-save) {
@@ -1038,7 +1038,7 @@
 .interval-row+.interval-row { border-top:1px solid var(--tracker-line); }
 .interval-row>span svg { color:var(--apple-text-secondary); width:18px; }
 .interval-row:nth-child(2)>span svg { color:var(--timer-accent); }
-.interval-row:nth-child(3)>span svg { color:var(--mint,#10845f); }
+.interval-row:nth-child(3)>span svg { color:var(--mint); }
 .interval-row:nth-child(4)>span svg { color:var(--lilac,#7357b9); }
 .interval-row:nth-child(5)>span svg { color:#78afff; }
 .interval-step { display:grid; grid-template-columns:34px 74px 34px; align-items:center; }
