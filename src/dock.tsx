@@ -388,10 +388,23 @@ function install(root,index){
   wake()
  }
  const at=e=>clamp((e.clientX-box.left-start)/step,0,buttons.length-1)
+ const surface=root.querySelector('.dock-surface')
+ let pressStart=0,releaseTimer=0
+ function pressSurface(){
+  clearTimeout(releaseTimer)
+  pressStart=performance.now()
+  surface.setAttribute('data-pressed','')
+ }
+ function releaseSurface(cancelled=false){
+  clearTimeout(releaseTimer)
+  const wait=cancelled ? 0 : Math.max(0,84-(performance.now()-pressStart))
+  releaseTimer=window.setTimeout(()=>surface.removeAttribute('data-pressed'),wait)
+ }
  function down(e){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
+  pressSurface()
   ignoreClick=0
   const i=buttons.indexOf(button)
   gesture={id:e.pointerId,from:e.clientX,open:i===selected,drag:false,button}
@@ -412,6 +425,7 @@ function install(root,index){
  function finish(e){
   if(!gesture || (e.pointerId!=null && gesture.id!==e.pointerId))return
   const g=gesture
+  releaseSurface(e.type!=='pointerup')
   clearTimeout(g.timer);gesture=null
   // A short tap is committed by click. Keep the current motion until then.
   if(!g.open)return
@@ -429,7 +443,10 @@ function install(root,index){
   wake()
  }
  function click(e){
-  if(e.detail && performance.now()<ignoreClick){e.stopPropagation();e.preventDefault()}
+  if(e.detail && performance.now()<ignoreClick){e.stopPropagation();e.preventDefault();return}
+  if(!e.detail && !root.matches(':active') && !surface.hasAttribute('data-pressed')){
+   pressSurface();releaseSurface()
+  }
  }
  function resize(){cancelTail();measure();prepare();paint()}
  function lost(e){
@@ -458,6 +475,8 @@ function install(root,index){
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
  return {request,select,dispose(){
+  clearTimeout(releaseTimer)
+  surface.removeAttribute('data-pressed')
   cancelTail()
   cancelAnimationFrame(warmFrame)
   abort.abort();observer.disconnect();theme.disconnect()

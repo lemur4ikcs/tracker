@@ -353,6 +353,17 @@
   box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fff2,0 0 0 .6px #0005,0 6px 26px #0003;
   transform-origin:center
  }
+ .dock-surface::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;
+  background:linear-gradient(180deg,#ffffff10,#ffffff0b);
+  box-shadow:inset 0 1px 1px #ffffff20,inset 0 -1px 1px #ffffff0e
+ }
+ @media(prefers-reduced-motion:no-preference){
+  .dock-surface{transition:transform 245ms cubic-bezier(.16,.76,.28,1)}
+  .dock-surface[data-pressed]{transform:scale(1.022);transition:transform 84ms cubic-bezier(.22,.64,.34,1)}
+  .dock-surface::after{transition:opacity 250ms ease-out 60ms}
+  .dock-surface[data-pressed]::after{opacity:1;transition:opacity 84ms ease-out}
+ }
  .dock{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
  .tracker-v2 .route-nav .dock [role=radio],.tracker-v2 .route-nav .dock [role=radio] svg{
   color:var(--ink);background:none;align-items:center;justify-content:center;cursor:pointer;border:none;font-weight:600
