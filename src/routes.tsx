@@ -15,12 +15,16 @@ const glyphs={
 export function Sign({name}){
  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" aria-hidden="true"><path d={glyphs[name]}/></svg>
 }
-const destinations=[['home','План'],['workouts','Занятие'],['studio','Программы'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
-export function Navigation({view,go,settings}){
+const destinations=[['home','План'],['studio','Программы'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
+export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
   <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Трекер</button>
-  <nav aria-label="Навигация"><Tabs key={String(wide)} orientation={wide?'vertical':'horizontal'} items={destinations} className="main-navigation" aria-label="Разделы" value={view==='builder'?'studio':view} onValueChange={go}/></nav>
+  <nav aria-label="Навигация" onClickCapture={event=>{
+    if(!event.target.closest('[role=radio][aria-checked=true]'))return
+    reset()
+    window.scrollTo({top:0,behavior:'instant'})
+  }}><Tabs key={String(wide)} orientation={wide?'vertical':'horizontal'} items={destinations} className="main-navigation" aria-label="Разделы" value={view==='builder'?'studio':view} onValueChange={go}/></nav>
   <Button className="tracker-settings-button" aria-label="Настройки" onClick={settings} icon={<Sign name="settings"/>}>{wide?'Настройки':null}</Button>
  </header>
 }
@@ -65,14 +69,13 @@ export function Home({week,picker,open,go,stats,studio}){
  </div>
 }
 export function Session({week,item,stats,picker,tabs,go,children}){
- const [switching,setSwitch]=React.useState(false)
+
  const [rows,summary]=React.Children.toArray(children)
  const next=item.exercises.findIndex(e=>!['skipped','rescheduled'].includes(e.status)&&!e.checks?.every(Boolean))
  return <div className="session animate-viewEnter">
   <aside className="session-rail">
-   <div className="spread"><button className="back-plan" onClick={()=>go('home')}>‹　Неделя {week.number}</button>
-   <button className="change-session" aria-expanded={switching} onClick={()=>setSwitch(!switching)}>{switching?'Скрыть':'Сменить'} {switching?'−':'＋'}</button></div>
-   <div className="training-context switcher" hidden={!switching}>{switching&&<div className="animate-viewEnter">{picker}{tabs}<button className="builder-shortcut" onClick={()=>go('studio')}>Открыть программы →</button></div>}</div>
+   <div className="training-context switcher">{picker}</div>
+   <div className="training-context pinned-picker">{tabs}</div>
    <div className="workout-overview" key={item.id}>
     <h1>{title(item)}</h1>{item.description&&<p>{item.description}</p>}
     <div className="meter">{item.exercises.map(e=><span key={e.id} data-ok={item.status==='done'||e.checks?.every(Boolean)} data-part={e.checks?.some(Boolean)}/>)}</div>

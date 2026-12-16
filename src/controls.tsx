@@ -489,7 +489,7 @@ function LogRow({entry:e}: TrackerProps) {
 }
 
 export function Logbook({entries,query,search,week,visit}: TrackerProps) {
-  const [scope,setScope] = React.useState('all')
+  const [scope,setScope] = React.useState('week')
   const groups = new Map<string,TrackerProps[]>()
   for (const e of entries) {
     if (scope==='week' && e.weekNumber!==week) continue
@@ -498,18 +498,18 @@ export function Logbook({entries,query,search,week,visit}: TrackerProps) {
     if (!groups.has(key)) groups.set(key,[])
     groups.get(key)!.push(e)
   }
-  const filtered = !!query.trim() || scope!=='all'
+  const filtered = !!query.trim() || scope!=='week'
   return <section className="journal-panel journal-notes log-book">
     <div className="log-title"><h2>История</h2><span role="status">{groups.size}</span>
-     {filtered&&<button className="clear-log" onClick={()=>{setScope('all');search('')}}>Сбросить</button>}</div>
+     {filtered&&<button className="clear-log" onClick={()=>{setScope('week');search('')}}>Сбросить</button>}</div>
     <Input size="lg" type="search" className="journal-search" aria-label="Поиск по дневнику" placeholder="Поиск по дневнику" value={query} onValueChange={search}/>
     <div className="log-filters" role="group" aria-label="Фильтр записей">
-      {Object.entries({all:'Все',week:'Неделя '+week,notes:'С заметками'}).map(([id,label])=>
+      {Object.entries({week:'Неделя '+week,all:'Все',notes:'С заметками'}).map(([id,label])=>
         <GlassButton type="button" key={id} material="tinted" size="sm" tempo="quick" aria-pressed={scope===id} onClick={()=>setScope(id)}>{label}</GlassButton>)}
     </div>
     {!groups.size && <div className="log-empty">
       <strong>{filtered?'Нет подходящих записей':'Здесь появятся тренировки'}</strong>
-      {filtered?<button onClick={()=>{setScope('all');search('')}}>Сбросить фильтры</button>:<p>Отметь упражнение или добавь заметку. Дневник обновится автоматически.</p>}
+      {filtered?<button onClick={()=>{setScope('week');search('')}}>Сбросить фильтры</button>:<p>Отметь упражнение или добавь заметку. Дневник обновится автоматически.</p>}
     </div>}
     {[...groups].map(([key,rows],index)=>{
       const e=rows[0]
@@ -533,10 +533,10 @@ export function DeleteWeek({number,onDelete}: {number:number; onDelete:()=>void}
   return <DeleteControl number={number} onDelete={onDelete}/>
 }
 
-function DeleteControl({number,onDelete,preset}: {number:number; onDelete:()=>void; preset?:string}) {
-  const subject = preset === undefined ? 'неделю '+number : 'пресет «'+preset+'»'
+export function DeleteControl({number,onDelete,preset,plan}: {number:number|string; onDelete:()=>void; preset?:string; plan?:string}) {
+  const subject = plan!==undefined ? 'шаблон «'+plan+'»' : preset === undefined ? 'неделю '+number : 'пресет «'+preset+'»'
   const popup = useGlassPopup({tempo:'quick'})
-  const confirmed = React.useRef<number|null>(null)
+  const confirmed = React.useRef<string|number|null>(null)
   return <Popover modal="trap-focus" onOpenChangeComplete={open=>{
     if (open || confirmed.current === null) return
     const target = confirmed.current
@@ -544,7 +544,7 @@ function DeleteControl({number,onDelete,preset}: {number:number; onDelete:()=>vo
     if (target === number) onDelete()
   }}>
     <PopoverTrigger data-glass-host="" className="week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer"
-      aria-label={'Удалить '+subject} title={preset===undefined?'Удалить неделю':'Удалить пресет'}>
+      aria-label={'Удалить '+subject} title={plan!==undefined?"Удалить шаблон":preset===undefined?'Удалить неделю':'Удалить пресет'}>
       <GlassPopupAnchor popup={popup}/>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path className="trash-lid" style={{transformOrigin:'5px 6px'}} d="M4 6h16M9 6V3h6v3"/>
@@ -557,7 +557,7 @@ function DeleteControl({number,onDelete,preset}: {number:number; onDelete:()=>vo
       <div data-glass-list="">
         <PopoverTitle data-glass-item="">Удалить {subject}?</PopoverTitle>
         <PopoverDescription data-glass-item="" style={{'--glass-i':1} as React.CSSProperties}>
-          {preset === undefined ? 'Все тренировки, результаты и заметки этой недели исчезнут из трекера и дневника. Отменить удаление нельзя.' : 'Пресет исчезнет из списка. Текущие интервалы и отсчёт сохранятся.'}
+          {plan!==undefined ? 'Тренировки в неделях сохранятся.' : preset === undefined ? 'Все тренировки, результаты и заметки этой недели исчезнут из трекера и дневника. Отменить удаление нельзя.' : 'Пресет исчезнет из списка. Текущие интервалы и отсчёт сохранятся.'}
         </PopoverDescription>
         <div className="week-confirm-actions" data-glass-item="" style={{'--glass-i':2} as React.CSSProperties}>
           <PopoverClose data-glass-pick="">Отмена</PopoverClose>
@@ -568,26 +568,30 @@ function DeleteControl({number,onDelete,preset}: {number:number; onDelete:()=>vo
   </Popover>
 }
 
-export function WeekButton({number,weeks,choose,children}: TrackerProps) {
+export function AddMark({selected=false}){
+ return <b className="add-mark" data-glass-host="" aria-hidden="true"><GlassLayer material="tinted" optics={quietOptics} pull={false}/><GlassSwap>{selected?'✓':'＋'}</GlassSwap></b>
+}
+
+export function WeekButton({number,weeks,choose,children,label}: TrackerProps) {
   const popup = useGlassPopup({tempo:'quick'})
   return <WeekSelect value={String(number)} onValueChange={(value: unknown)=>{
     const index = weeks.findIndex((week:TrackerProps)=>String(week.number)===value)
     if(index>=0) choose(index)
   }}>
-    <SelectTrigger data-glass-host="" data-long-week={number >= 100 ? "" : undefined} className="week-index tracker-control cursor-pointer"
-      aria-label={'Неделя '+number+'. Выбрать неделю'} title="Выбрать неделю">
+    <SelectTrigger data-glass-host="" data-long-week={number >= 100 ? "" : undefined} className={label?"load-picker tracker-control":"week-index tracker-control cursor-pointer"}
+      aria-label={label||'Неделя '+number+'. Выбрать неделю'} title={label||'Выбрать неделю'}>
       <GlassPopupAnchor popup={popup}/>
       {children}
     </SelectTrigger>
     <SelectContent data-glass-popup="" data-glass-skip="" align="center" sideOffset={12}
       className="week-menu rounded-3xl p-1.5 outline-none">
       <GlassPopupSurface popup={popup}/>
-      <SelectList className="overflow-y-auto rounded-[18px] outline-none" aria-label="Выбрать неделю">
+      <SelectList className="overflow-y-auto rounded-[18px] outline-none" aria-label={label||"Выбрать неделю"}>
         {weeks.map((week:TrackerProps,index:number)=>
           <SelectItem key={week.id} value={String(week.number)}
             style={{'--glass-i':Math.min(index,4)} as React.CSSProperties}
             className="flex items-center cursor-pointer rounded-2xl px-3.5 font-medium outline-none select-none">
-            Неделя {week.number}
+            {week.label??('Неделя '+week.number)}
           </SelectItem>)}
       </SelectList>
     </SelectContent>

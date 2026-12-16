@@ -123,7 +123,7 @@ changeBlock('f.default.createElement(Ma,{className:"journal-notes rounded-', 'f.
       i(index);m(workoutId);c("workouts")
     }}),`);
 swap('f.default.createElement(JL,{"aria-label":', 'f.default.createElement(NG.Select,{"aria-label":');
-swap('f.default.createElement(Re,{"aria-expanded":Me,onClick:', 'f.default.createElement(Re,{"aria-expanded":F,"aria-controls":"exercise-details-"+v.id,onClick:');
+changeBlock('f.default.createElement("div",{className:"exercise-heading-actions flex',',!wholeExercise&&','null)')
 swap('f.default.createElement("div",{className:`apple-accordion ${F?"open":""}`},', 'f.default.createElement(NG.Details,{open:F,id:"exercise-details-"+v.id},');
 swap('"aria-expanded":U,onClick:()=>E(U?null:v.id)', '"aria-expanded":U,"aria-controls":"builder-details-"+v.id,onClick:()=>E(U?null:v.id)');
 swap('f.default.createElement("div",{className:`apple-accordion ${U?"open":""}`},', 'f.default.createElement(NG.Details,{open:U,id:"builder-details-"+v.id},');
@@ -176,7 +176,7 @@ assert.ok(rowSource.startsWith('const v=Ze.status'));
 const rowBody = rowSource.replace('Ze.status','status').replace('q=Xv(Ze.id,v.name),F=!!b[v.id],','');
 changeBlock(rowStart,rowEnd,`Ze?.exercises.map((entry,B)=>{
   return f.default.createElement(ExerciseRow,{key:entry.id,entry,B,status:Ze.status,
-    q:Xv(Ze.id,entry.name),nd,F:!!b[entry.id],actions:rowActions,
+    q:Xv(Ze.id,entry.name),nd,F:true,actions:rowActions,
     w:typeof w==="string"&&w.startsWith(entry.id+"-")?w:null})`);
 swap('Wv=Qa.workouts.map(workout=>', 'rowActions=f.default.useMemo(()=>({sd,Do,S,Vv}),[u,Ze?.id,To]),Wv=Qa.workouts.map(workout=>');
 swap('function _v(){', `const ExerciseRow=f.default.memo(function ExerciseRow({entry,B,status,q,nd,F,w,actions}){
@@ -202,7 +202,7 @@ swap('<body>', '<body><script src="./cloud.js"></script>')
 swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090b0f"><meta name="apple-mobile-web-app-capable" content="yes">')
 swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.template||Us);i(data.weeks[data.activeWeekIndex]?data.activeWeekIndex:0);Le(data.timers||[]);if(data.theme!==paletteRef.current)location.reload()};const saveTracker=()=>`)
 // Adapt the bundled legacy tracker at stable, asserted anchors.
-swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
+swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
 swap('window.applyTracker=data=>{','window.applyTracker=data=>{setStudio(data.studio||NG.emptyStudio());')
 html=html.replaceAll('template:o,weeks:n,activeWeekIndex:u','studio,template:o,weeks:n,activeWeekIndex:u')
 swap('(saveTracker,[o,n,u])','(saveTracker,[o,n,u,studio])')
@@ -212,7 +212,7 @@ swap('d==="builder"?null:d','["home","studio","builder"].includes(d)?null:d')
 swap('onClick:()=>c("builder")','onClick:()=>c("studio")')
 swap('d==="workouts"&&f.default.createElement("div",{className:"workout-view',`
 d==="home"&&f.default.createElement(NG.Home,{picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
-d==="studio"&&f.default.createElement(NG.Studio,{data:studio,set:setStudio,standard:o,week:Qa,picker:weekPicker(),go:c,add:plan=>{
+d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,picker:weekPicker(),go:c,add:plan=>{
  const item=od([structuredClone(plan)],Qa.number).workouts[0];
  item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;
  if(Qa.workouts.some(t=>t.id===plan.id))item.id="w-"+ld();
@@ -239,10 +239,13 @@ swap('f.default.createElement("section",{className:"apple-track rounded-2xl p-4 
 swap('f.default.createElement(NG.Journal,null,','f.default.createElement(NG.Journal,{week:Qa,stats:td,open:id=>{m(id);c("workouts")}},')
 swap('className:"exercise-list"},Ze?.exercises.map', 'className:"exercise-list"},f.default.createElement(NG.Jump,{rows:Ze.exercises,status:Ze.status}),Ze?.exercises.map')
 
-swap('window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]', 'window.scrollTo({top:0,behavior:"instant"})},[d]);NG.useReturnPosition(d,n[u]?.id+"-"+p);let[b,S]')
+swap('window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]', 'window.scrollTo({top:0,behavior:"instant"})},[d]);f.default.useEffect(()=>{studioMenu.current=false;if(d!=="progress")G("")},[d,rootVisit]);NG.useReturnPosition(d,n[u]?.id+"-"+p);let[b,S]')
 // The model, timers and original row editors stay mounted in the tracker runtime.
 changeBlock('f.default.createElement("header",{className:"site-header"}','f.default.createElement("main",{"data-lightweight-glass"',`
-f.default.createElement(NG.Navigation,{view:d,go:c,settings:()=>L(true)}),`)
+f.default.createElement(NG.Navigation,{view:d,go:c,settings:()=>L(true),reset:()=>{
+ if(d==="builder"||d==="studio"){studioMenu.current=true;c("studio");resetRoot(x=>x+1)}
+ else if(d!=="home"){G("");resetRoot(x=>x+1)}
+}}),`)
 const element='f.default.createElement('
 const cut=(start,end)=>{
  const i=html.indexOf(start,html.indexOf('d==="workouts"&&'+element))
@@ -256,6 +259,7 @@ const statuses=cut(element+'"div",{className:"status-row',','+element+'"div",{cl
 changeBlock('d==="workouts"&&'+element,element+'"div",{className:"exercise-list"',`
 d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
 swap('id:"workout-summary",className:"rounded-[24px] p-5 sm:p-6 space-y-4"},','id:"workout-summary",className:"session-summary space-y-4"},'+dateRow+','+statuses+',')
+swap('f.default.createElement("main",{"data-lightweight-glass"', 'f.default.createElement("main",{key:rootVisit,"data-lightweight-glass"')
 for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)
 await build({entryPoints:['src/cloud.js'],bundle:true,minify:true,outfile:'docs/cloud.js',target:'es2020'})
 await writeFile('docs/index.html',html)

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Button, notify, Tabs } from './controls'
+import { Button, notify, Tabs, WeekButton, DeleteControl, AddMark } from './controls'
 
 const uid = () =>
   crypto.randomUUID?.() ||
@@ -173,6 +173,12 @@ function Field({ label, value, on, type = 'text', max = 180, min = 1 }: any) {
   )
 }
 function Pick({ label, value, options, on }: any) {
+  if(options===types){
+    const choices=Object.entries(types).map(([id,label])=>({id,number:id,label}))
+    return <div className="load-field">{label}
+      <WeekButton label={label} number={value} weeks={choices} choose={i=>on(choices[i].id)}>{types[value]} ▾</WeekButton>
+    </div>
+  }
   return (
     <label>
       {label}
@@ -281,11 +287,11 @@ function Exercise({ e, save, cancel, update }) {
     </form>
   )
 }
-export function Studio({ data, set, standard, week, picker, add, go }) {
+export function Studio({ rootVisit, data, set, standard, week, picker, add, go }) {
   const { plans, library, draft: d } = data
   const [section,sectionTo]=useState('mine')
   const [term,searchPlans]=useState('')
-  const [mode, view] = useState(d ? 'edit' : 'list'),
+  const [mode, view] = useState(d && !rootVisit ? 'edit' : 'list'),
     [query, find] = useState(''),
     [category, filter] = useState(''),
     [chosen, select] = useState<any[]>([]),
@@ -452,15 +458,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
           <div className="mini">
             {arrows(plans, i, (plans) => patch({ plans }))}
             <button onClick={() => begin(copy(t))}>Копия</button>
-            <button
-              className="danger"
-              onClick={() =>
-                confirm('Удалить шаблон? Тренировки в неделях сохранятся.') &&
-                patch({ plans: plans.filter((x) => x !== t) })
-              }
-            >
-              Удалить
-            </button>
+            <DeleteControl number={t.id} plan={t.title} onDelete={()=>patch({plans:plans.filter(x=>x.id!==t.id)})}/>
           </div>
         </section>
       ))}
@@ -471,7 +469,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
               {head(t.title)}
               <small>Создать копию · {t.exercises.length} упр.</small>
             </span>
-            <b>＋</b>
+            <AddMark/>
           </button>
         ))}
       </section>}
@@ -541,7 +539,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
                 {e.name}
                 <small>{dose(e) || e.description || types[e.type]}</small>
               </span>
-              <b>{chosen.includes(e) ? '✓' : '＋'}</b>
+              <AddMark selected={chosen.includes(e)}/>
             </button>
           ))}
         <p className="empty">Ничего не найдено</p>
@@ -648,7 +646,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
         </div>
         <div className="arrange">
         <div className="line"><h2>Упражнения · {list.length}</h2>
-        <button className="link" onClick={()=>choose(list.length)}>＋ Добавить упражнение</button></div>
+        <Button onClick={()=>choose(list.length)}>＋ Добавить упражнение</Button></div>
         {!list.length&&<button className="empty-plan" onClick={()=>choose(0)}>Открыть библиотеку или создать своё упражнение →</button>}
         {list.map((e, i) => (
           <section className="paper item" data-place={i} key={e.id}>
@@ -712,9 +710,7 @@ export function Studio({ data, set, standard, week, picker, add, go }) {
             )}
             <div className="mini">
               {arrows(list, i, rows)}
-              <button onClick={() => choose(i + 1)} aria-label="Вставить ниже">
-                ＋
-              </button>
+              <Button className="insert-exercise" onClick={() => choose(i + 1)} aria-label="Вставить ниже">＋</Button>
               <button
                 onClick={() =>
                   rows([

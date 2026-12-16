@@ -40,7 +40,7 @@ click('＋ Добавить упражнение')
 f.get_by_label('Поиск',exact=True).fill('Статика 299')
 f.locator('.roll button').filter(has_text='Статика 299').wait_for()
 assert f.locator('.roll button').count()==1
-f.locator('.main-navigation [role=radio]').nth(1).click()
+f.locator('.main-navigation [role=radio]').nth(2).click()
 assert f.locator('.compact').count()==100
 click('Найти упражнение')
 f.get_by_label('Поиск упражнения').fill('Статика 98')
@@ -48,9 +48,9 @@ f.locator('.jump section button').first.click()
 page.wait_for_timeout(950)
 assert f.locator('.reveal').nth(98).evaluate('el=>el===document.activeElement')
 print('OK 300 exercises, 40 templates, 100 rows')
-f.evaluate("""async()=>{for(const i of [0,1,2,3,2,1,3,0,1]){document.querySelectorAll('.main-navigation [role=radio]')[i].click();await new Promise(r=>setTimeout(r,90))}}""")
+f.evaluate("""async()=>{for(const i of [0,2,1,3,1,2,3,0,2]){document.querySelectorAll('.main-navigation [role=radio]')[i].click();await new Promise(r=>setTimeout(r,90))}}""")
 page.wait_for_timeout(650)
 print(f.locator('.main-navigation [aria-checked=true]').inner_text())
 assert not errors,errors
-assert f.locator('.main-navigation [aria-checked=true]').inner_text()=='Занятие'
+assert f.locator('.main-navigation [aria-checked=true]').inner_text()=='Тренировки'
 browser.close()

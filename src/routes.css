@@ -196,3 +196,28 @@
 .tracker-v2 .clock-face header button[aria-pressed=true]:not(.sound-key){color:var(--page)}
 /* Keep the lens canvas bleed inside the page gutters. */
 .tracker-v2 .app-content{overflow-x:clip}
+
+.tracker-v2 .week-controls button:is(.week-add-button,.week-trash){
+ box-sizing:border-box;flex:0 0 34px;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;display:grid;place-items:center
+}
+.tracker-v2 .week-controls .week-add-button svg{width:18px;height:18px}
+.session .pinned-picker{min-width:0;background:var(--page);padding:4px 0 10px}
+@media(max-width:979px){
+ .session-rail{display:contents}
+ .session .pinned-picker{position:sticky;top:env(safe-area-inset-top,0px);z-index:16}
+ .session :is(.compact,.reveal,#workout-summary){scroll-margin-top:94px}
+ .tracker-v2 .route-nav .main-navigation [role=radio]>span:last-child{font-size:clamp(8px,2.4vw,11px);letter-spacing:-.02em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tracker-v2 .compact .check-control.animate-springPop{animation-duration:154ms;--glass-letter-time:308ms}
+}
+.tracker-v2.apple-dark .session-summary .status-row button[data-status]{
+ --glass-tint:#303745;background:var(--glass-tint);border:1px solid #536073;color:#f5f8ff;opacity:1;padding-inline:4px;gap:4px;min-width:0;font-size:clamp(11px,3vw,14px)
+}
+.tracker-v2.apple-dark .session-summary .status-row button[data-status][aria-pressed=true]{--glass-tint:#bfd2ff;color:#101933;border-color:transparent}
+.tracker-v2.apple-dark .session-summary .status-row button[data-status=done][aria-pressed=true]{--glass-tint:#94eac3}
+.tracker-v2.apple-dark .session-summary .status-row button[data-status] svg{color:inherit;width:16px;height:16px}
+.load-field{font-size:13px;color:var(--muted)}
+.tracker-v2 .studio .load-picker{display:block;width:100%;margin-top:5px;border-radius:16px;background:var(--flat);color:var(--ink);height:46px;font-size:15px}
+.tracker-v2 .studio .roll button .add-mark,.tracker-v2 .studio .insert-exercise{position:relative;display:grid;place-items:center;border-radius:50%;flex:none;width:36px;height:36px;min-width:36px;min-height:36px;background:var(--flat);color:var(--signal);font-size:20px;padding:0}
+.tracker-v2 .studio .roll button[aria-pressed=true] .add-mark{background:var(--signal);color:var(--page)}
