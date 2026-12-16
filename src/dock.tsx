@@ -135,7 +135,7 @@ function install(root,index){
  const x={x:index,v:0},lift={x:0,v:0}
  const widthMemory={x:0,v:0}
  let travel=0,elapsed=0,offset=0,narrow=0,viewport=0,previousLift=-1
- let pending=null,tail=null,ramp=75
+ let tail=null,ramp=75
  function cancelTail(){
   if(!tail)return
   tail.cancel()
@@ -212,11 +212,8 @@ function install(root,index){
   }
   root.toggleAttribute('data-optical',drawn)
  }
- // Composite the measured horizontal return while React mounts the route.
-
+ // Only the horizontal return is handed to the compositor.
  function handoff(){
-  const commit=pending
-  pending=null
   if(travel && elapsed>=.3 && elapsed<.98 && !reduced.matches && pill.animate){
    const row=edges[Math.max(0,Math.round(Math.min(3,Math.abs(travel)))-1)]
    const strength=Math.min(1,Math.abs(travel))
@@ -236,7 +233,6 @@ function install(root,index){
    paint()
    tail.onfinish=()=>{tail=null}
   }
-  commit?.()
  }
  function tick(now){
   frame=0
@@ -261,20 +257,20 @@ function install(root,index){
   if(dt>held)advance(lift,0,29,.94,dt-held)
   settle(dt)
   paint()
-  if(pending && !gesture && (elapsed>=.33 || !travel && !lift.v))handoff()
-  if((pending && !gesture) || x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
+  if(travel && !gesture && elapsed>=.33)handoff()
+  if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
    cancelTail();cancelAnimationFrame(frame);frame=0;until=0
-   travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();if(pending)handoff();return
+   travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
   }
   if(!frame){ramp=gesture?.drag ? 75 : 0;last=performance.now();frame=requestAnimationFrame(tick)}
  }
  function request(i,commit){
   if(i===selected)return
-  pending=commit
   select(i)
+  commit()
  }
  function select(i){
   if(i===selected)return
