@@ -218,7 +218,13 @@
 .tracker-v2.apple-dark .session-summary .status-row button[data-status=done][aria-pressed=true]{--glass-tint:#94eac3}
 .tracker-v2.apple-dark .session-summary .status-row button[data-status] svg{color:inherit;width:16px;height:16px}
 .load-field{font-size:13px;color:var(--muted)}
-.tracker-v2 .studio .load-picker{display:block;width:100%;margin-top:5px;border-radius:16px;background:var(--flat);color:var(--ink);height:46px;font-size:15px}
+.tracker-v2 .studio .load-picker{display:block;width:100%;margin-top:5px;border-radius:16px;color:var(--ink);height:46px;font-size:15px}
+.tracker-v2 .studio .load-picker,.tracker-v2 .load-menu[data-glass-popup][data-glass-off]:has([role=listbox]){
+ background:color-mix(in srgb,var(--tracker-text) 8%,var(--tracker-panel))
+}
+.tracker-v2 .load-menu.week-menu [role=option][aria-selected=true]{
+ color:var(--signal);background:color-mix(in srgb,var(--signal) 13%,transparent)
+}
 .tracker-v2 .studio .roll button .add-mark,.tracker-v2 .studio .insert-exercise{position:relative;display:grid;place-items:center;border-radius:50%;flex:none;width:36px;height:36px;min-width:36px;min-height:36px;background:var(--flat);color:var(--signal);font-size:20px;padding:0}
 .tracker-v2 .studio .roll button[aria-pressed=true] .add-mark{background:var(--signal);color:var(--page)}
 

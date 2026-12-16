@@ -584,13 +584,13 @@ export function WeekButton({number,weeks,choose,children,label}: TrackerProps) {
     const index = weeks.findIndex((week:TrackerProps)=>String(week.number)===value)
     if(index>=0) choose(index)
   }}>
-    <SelectTrigger data-glass-host="" data-long-week={number >= 100 ? "" : undefined} className={label?"load-picker tracker-control":"week-index tracker-control cursor-pointer"}
+    <SelectTrigger data-glass-host="" data-glass-fill={label?"":undefined} data-long-week={number >= 100 ? "" : undefined} className={label?"load-picker tracker-control":"week-index tracker-control cursor-pointer"}
       aria-label={label||'Неделя '+number+'. Выбрать неделю'} title={label||'Выбрать неделю'}>
       <GlassPopupAnchor popup={popup}/>
       {children}
     </SelectTrigger>
     <SelectContent data-glass-popup="" data-glass-skip="" align="center" sideOffset={12}
-      className="week-menu rounded-3xl p-1.5 outline-none">
+      className={`week-menu rounded-3xl p-1.5 outline-none${label?' load-menu':''}`}>
       <GlassPopupSurface popup={popup}/>
       <SelectList className="overflow-y-auto rounded-[18px] outline-none" aria-label={label||"Выбрать неделю"}>
         {weeks.map((week:TrackerProps,index:number)=>
