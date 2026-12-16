@@ -63,8 +63,10 @@ function optics(canvas,root,buttons){
   refresh(){
    const box=root.getBoundingClientRect(),scale=Math.min(devicePixelRatio,2)
    const source=document.createElement('canvas')
-   canvas.width=source.width=Math.round(box.width*scale)
-   canvas.height=source.height=Math.round(box.height*scale)
+   source.width=Math.round(box.width*scale)
+   source.height=Math.round(box.height*scale)
+   if(canvas.width!==source.width)canvas.width=source.width
+   if(canvas.height!==source.height)canvas.height=source.height
    const ctx=source.getContext('2d')
    ctx.scale(scale,scale)
    for(const button of buttons){
@@ -78,6 +80,7 @@ function optics(canvas,root,buttons){
     ctx.stroke(new Path2D(svg.querySelector('path').getAttribute('d')))
     ctx.restore()
     ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+    if('letterSpacing' in ctx)ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing
     ctx.textAlign='center'
     ctx.textBaseline='middle'
     ctx.fillText(label.textContent,b.x-box.x+b.width/2,b.y-box.y+b.height/2+.5,b.width)
@@ -192,7 +195,7 @@ function install(root,index){
   offset=blend*(goal-x.x+Math.sign(travel)*1.105*(back+front)/2)
   narrow=blend*(1.105*(front-back)-.25*lift.x)
  }
- let warmFrame=0
+ let optical=false,warmFrame=0
  let selected=index,goal=index,frame=0,last=0,until=0,gesture=null,ignoreClick=0
  let start=0,step=1,y=0,height=0,box,dirty=true,renderer
  function measure(){
@@ -215,7 +218,7 @@ function install(root,index){
    if(!dirty || !box.width)return
    renderer.refresh()
    dirty=false
-   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step,height,0)
+   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*1.355,height*1.35,1)
   })
  }
  function paint(){
@@ -235,7 +238,10 @@ function install(root,index){
    if(dirty){renderer.refresh();dirty=false}
    drawn=renderer.draw(cx,y,w,h,t)
   }
-  root.toggleAttribute('data-optical',drawn)
+  if(drawn!==optical){
+   optical=drawn
+   root.toggleAttribute('data-optical',drawn)
+  }
  }
  // Only the horizontal return is handed to the compositor.
  function handoff(){
@@ -271,14 +277,9 @@ function install(root,index){
   if(until>last)until+=interval-dt*1000
   last=now
   const drag=gesture?.drag
-  advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
-  const open=gesture?.open || now<until || Math.abs(goal-x.x)>.19
+  // Taps already have measured position and lift curves. Only integrate
+  // the drag springs when their results will actually be displayed.
   advance(widthMemory,0,32,.96,dt)
-  // Split a late frame at the release time so a stalled render cannot
-  // stretch the measured tail or skip the expansion.
-  const held=open ? dt : clamp((until-now)/1000+dt,0,dt)
-  if(held)advance(lift,1,39,.82,held)
-  if(dt>held)advance(lift,0,29,.94,dt-held)
   if(tap){
    const f=(elapsed+dt)*30
    const prev=profile(slide,elapsed*30)
@@ -288,6 +289,14 @@ function install(root,index){
    const height=profile(rise,f)/.35
    lift.v=(height-profile(rise,elapsed*30)/.35)/dt
    lift.x=height
+  }else{
+   advance(x,goal,drag ? 52 : 21,drag ? .975 : .91,dt)
+   const open=gesture?.open || now<until || Math.abs(goal-x.x)>.19
+   // Split a late frame at the release time so a stalled render cannot
+   // stretch the measured tail or skip the expansion.
+   const held=open ? dt : clamp((until-now)/1000+dt,0,dt)
+   if(held)advance(lift,1,39,.82,held)
+   if(dt>held)advance(lift,0,29,.94,dt-held)
   }
   settle(dt)
   if(tap){
@@ -302,7 +311,7 @@ function install(root,index){
   }
   paint()
   if(travel && !gesture && !tap && elapsed>=.33)handoff()
-  if(!travel || gesture)root.removeAttribute('data-dock-sliding')
+  if(!travel && root.hasAttribute('data-dock-sliding'))root.removeAttribute('data-dock-sliding')
   if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
@@ -371,11 +380,17 @@ function install(root,index){
   if(e.detail && performance.now()<ignoreClick){e.stopPropagation();e.preventDefault()}
  }
  function resize(){cancelTail();measure();prepare();paint()}
- function lost(e){e.preventDefault();root.removeAttribute('data-optical')}
+ function lost(e){e.preventDefault();optical=false;root.removeAttribute('data-optical')}
  function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}
  const observer=new ResizeObserver(resize)
- const theme=new MutationObserver(()=>{dirty=true;prepare();paint()})
+ const theme=new MutationObserver(()=>{
+  const next=host?.classList.contains('apple-dark')
+  if(next===dark)return
+  dark=next
+  dirty=true;prepare();paint()
+ })
  const host=root.closest('.tracker-v2')
+ let dark=host?.classList.contains('apple-dark')
  if(host)theme.observe(host,{attributes:true,attributeFilter:['class']})
  measure();paint()
  renderer=optics(canvas,root,buttons)
