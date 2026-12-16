@@ -184,6 +184,7 @@ function install(root,index){
   if(!tail)return
   tail.cancel()
   tail=null
+  root.removeAttribute('data-dock-sliding')
  }
  function interrupt(){
   if(tap)heightMemory.x+=residualHeight(elapsed*30)
@@ -287,7 +288,6 @@ function install(root,index){
   }
   if(drawn!==optical){
    optical=drawn
-   root.toggleAttribute('data-optical',drawn)
   }
  }
  // The compositor handles both axes once the optical effect has faded.
@@ -307,13 +307,18 @@ function install(root,index){
     frames.push({transform:'translate3d('+left+'px,'+(y-height*sy/2)+'px,0) scale('+scale+','+sy+')'})
    }
    tail=pill.animate(frames,{duration:duration*1000,easing:'linear'})
+   if(root.hasAttribute('data-dock-sliding'))root.dataset.dockSliding=String(performance.now()+duration*1000)
    tap=false
    heightMemory.x=heightMemory.v=0
    x.x=goal
    x.v=lift.x=lift.v=widthMemory.x=widthMemory.v=travel=offset=narrow=0
    paint()
    const activeTail=tail
-   activeTail.onfinish=()=>{if(tail===activeTail)tail=null}
+   activeTail.onfinish=()=>{
+    if(tail!==activeTail)return
+    tail=null
+    root.removeAttribute('data-dock-sliding')
+   }
   }
  }
  function tick(now){
@@ -356,7 +361,7 @@ function install(root,index){
   paint()
   if(travel && !gesture?.open && elapsed>=.33 && (!tap || elapsed*30>=opening.length-1))handoff()
   if(tap && !travel)tap=false
-  if(!travel && root.hasAttribute('data-dock-sliding'))root.removeAttribute('data-dock-sliding')
+  if(!travel && !tail && root.hasAttribute('data-dock-sliding'))root.removeAttribute('data-dock-sliding')
   if(x.v || travel || widthMemory.v || heightMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
@@ -428,7 +433,7 @@ function install(root,index){
  }
  function resize(){cancelTail();measure();prepare();paint()}
  function lost(e){
-  e.preventDefault();optical=false;root.removeAttribute('data-optical')
+  e.preventDefault();optical=false;canvas.style.opacity='0'
   for(const button of buttons)button.style.removeProperty('opacity')
  }
  function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}

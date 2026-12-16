@@ -3141,6 +3141,7 @@ function createEngine(): GlassEngine | null {
 
   let raf = 0
   let last = 0
+  let resumingDock = false
   const frame = (now: number) => {
     raf = 0
     if (dead) return
@@ -3148,6 +3149,7 @@ function createEngine(): GlassEngine | null {
     // the dock is sliding. A direct interaction on the page takes priority.
     const dock = document.querySelector<HTMLElement>('[data-dock-sliding]')
     if (dock && !reduced.matches && now < Number(dock.dataset.dockSliding)) {
+      resumingDock = true
       if (drivers.size) stepDrivers(last ? Math.min((now-last)/1000,1/30) : 1/60)
       last = now
       raf = requestAnimationFrame(frame)
@@ -3180,6 +3182,8 @@ function createEngine(): GlassEngine | null {
     /** A picture of the surroundings was asked for on this frame (`around`), and other glass waits for the next frame to ask for its own. */
     let walked = false
     let waiting = false
+    let startedGlass = false
+    let deferredGlass = false
     let regroup = meltsChanged
     meltsChanged = false
     for (const v of views) {
@@ -3197,6 +3201,15 @@ function createEngine(): GlassEngine | null {
       // Its picture of the surroundings is on its way to the next (MIRROR.fade): it is drawn on
       // this frame too, and puts itself back for as long as that lasts. (Glass out of sight is
       // not drawn: its fade is over by the time it is seen again.)
+      // Newly mounted controls still have their CSS fallback. Avoid uploading
+      // all their textures on the first frame after navigation.
+      if (resumingDock && v.visible && v.dirty && !shown.has(v) && !moving && !glowing) {
+        if (startedGlass) {
+          deferredGlass = true
+          continue
+        }
+        startedGlass = true
+      }
       let fading = turning.delete(v)
       if (!v.visible) continue
       const again = v.repaint === true
@@ -3268,7 +3281,8 @@ function createEngine(): GlassEngine | null {
     }
     // A fade of the surroundings asks for the next frame and for nothing else: it is no motion on
     // the page, and no picture waits for it to end.
-    if (turning.size || waiting) wake()
+    resumingDock = deferredGlass
+    if (turning.size || waiting || deferredGlass) wake()
   }
   const wake = () => {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
