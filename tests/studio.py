@@ -25,7 +25,7 @@ def shot(name):
  print(name,f.evaluate('''()=>[document.body.scrollWidth,document.body.scrollHeight,[...document.querySelectorAll('.exercise-panel,.compact')].filter(e=>e.getBoundingClientRect().bottom<innerHeight).length]'''))
 def click(s):f.get_by_text(s,exact=True).last.click()
 shot('first')
-f.locator('.hero button').click()
+f.locator('.starts button').first.click()
 shot('rows')
 f.locator('.reveal').first.click()
 shot('expanded')
@@ -98,7 +98,8 @@ f.get_by_title('Удалить шаблон').wait_for(state='detached')
 page.wait_for_function("()=>JSON.parse(JSON.parse(localStorage['tracker:dev:v1']).climbglass_apple_v2).studio.plans.length===0")
 assert len(state()['studio']['plans'])==0 and state()['weeks'][0]['workouts'][-1]['exercises'][0]['checks'][0]
 print('OK history')
-f.locator('.roll button').first.click()
+f.get_by_text('Готовые ·',exact=False).first.click()
+f.locator('.program-card').first.get_by_text('Создать копию').click()
 click('Сохранить')
 page.wait_for_timeout(500)
 assert len(state()['studio']['plans'][0]['exercises'])==11

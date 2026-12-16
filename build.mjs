@@ -212,7 +212,7 @@ swap('d==="builder"?null:d','["home","studio","builder"].includes(d)?null:d')
 swap('onClick:()=>c("builder")','onClick:()=>c("studio")')
 swap('d==="workouts"&&f.default.createElement("div",{className:"workout-view',`
 d==="home"&&f.default.createElement(NG.Home,{weeks:n,picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
-d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,picker:weekPicker(),go:c,add:plan=>{
+d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,stats:td,open:id=>{m(id);c("workouts")},picker:weekPicker(),go:c,add:plan=>{
  const item=od([structuredClone(plan)],Qa.number).workouts[0];
  item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;
  if(Qa.workouts.some(t=>t.id===plan.id))item.id="w-"+ld();
@@ -257,7 +257,7 @@ const choices=cut(element+'tm,{items:Wv', '),'+element+'"div",{key:`${Qa.id}-${Z
 const dateRow=cut(element+'"div",{className:"tracker-date-row"',','+element+'NG.Button,{className:"summary-shortcut"')
 const statuses=cut(element+'"div",{className:"status-row',','+element+'"div",{className:"h-1.5 rounded-full overflow-hidden apple-track"')
 changeBlock('d==="workouts"&&'+element,element+'"div",{className:"exercise-list"',`
-d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
+d==="workouts"&&!Ze&&f.default.createElement(NG.Button,{onClick:()=>c("studio")},"Выбрать программу"),d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
 swap('id:"workout-summary",className:"rounded-[24px] p-5 sm:p-6 space-y-4"},','id:"workout-summary",className:"session-summary space-y-4"},'+dateRow+','+statuses+',')
 swap('f.default.createElement("main",{"data-lightweight-glass"', 'f.default.createElement("main",{key:rootVisit,"data-lightweight-glass"')
 for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)

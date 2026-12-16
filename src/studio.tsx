@@ -287,9 +287,9 @@ function Exercise({ e, save, cancel, update }) {
     </form>
   )
 }
-export function Studio({ rootVisit, data, set, standard, week, picker, add, go }) {
+export function Studio({ rootVisit, data, set, standard, week, picker, add, go, open, stats }) {
   const { plans, library, draft: d } = data
-  const [section,sectionTo]=useState('mine')
+  const [section,sectionTo]=useState(plans.length?'mine':'base')
   const [term,searchPlans]=useState('')
   const [mode, view] = useState(d && !rootVisit ? 'edit' : 'list'),
     [query, find] = useState(''),
@@ -419,14 +419,43 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go }
   }
   const q=term.trim().toLowerCase()
   const matches=(t)=>[t.title,t.description,...t.exercises.map(e=>e.name)].join(' ').toLowerCase().includes(q)
+  function workoutCard(t) {
+    const current=week.workouts.find(w=>w.planId===t.id||w.id===t.id)
+    const progress=current&&stats(current)
+    const action=!current?'Добавить и начать':current.status==='done'?'Посмотреть итоги':progress.started?'Продолжить':'Начать'
+    return <article className="program-card" key={t.id}>
+      <h3>{head(t.title)}</h3>
+      <details className="preview-plan">
+        <summary>Упражнения · {t.exercises.length}</summary>
+        {t.description&&<p>{t.description}</p>}
+        {t.exercises.map((e,i)=><div key={e.id}>{i+1}. {e.name}<small>{dose(e)}</small></div>)}
+      </details>
+      <div className="program-choices">
+        <Button variant="filled" onClick={()=>current?open(current.id):add(t)}>{action}</Button>
+        <Button onClick={()=>begin(copy(t))}>Создать копию</Button>
+      </div>
+    </article>
+  }
   const menu = (
     <>
       <div className="line">
         <h1>Программы</h1>
         {picker}
       </div>
+      <div className="program-intro">
+        <h2>{week.workouts.length?'Тренировки недели':'Составь план недели'}</h2>
+        {!week.workouts.length&&<p>Выбери тренировку ниже, чтобы добавить её в неделю {week.number}.</p>}
+        {week.workouts.map(w=>{
+          const p=stats(w)
+          return <button key={w.id} className="weekly-session" onClick={()=>open(w.id)}>
+            <span>{head(w.title)}<small>{w.exercises.length} упр.{p.started?' · '+p.done+' из '+p.total:''}</small></span>
+            <b>{w.status==='done'?'Итоги':p.started?'Продолжить':p.excluded?'Открыть':'Начать'} ›</b>
+          </button>
+        })}
+      </div>
+      <h2>Шаблоны тренировок</h2>
       <div className="program-actions">
-       <Button variant="filled" onClick={()=>begin(fresh())}>＋ Новая тренировка</Button>
+       <Button onClick={()=>begin(fresh())}>＋ Новая тренировка</Button>
        <Button onClick={()=>{if(!d)patch({draft:fresh()});else if(d.edit){screen('edit');return}
          select([]);find('');filter('');screen('library')}}>Библиотека</Button>
       </div>
@@ -438,8 +467,8 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go }
       <Tabs className="shelf-tabs" aria-label="Источник тренировок" value={section} onValueChange={v=>{sectionTo(v);searchPlans('')}} items={[{value:'mine',label:'Мои · '+plans.length},{value:'base',label:'Готовые · '+standard.length}]}/>
       {(section==='mine'?plans:standard).length>4&&<input type="search" aria-label="Найти программу" value={term} onChange={ev=>searchPlans(ev.target.value)} placeholder="Название или упражнение"/>}
       {section==='mine'&&!plans.length&&<div className="start-plan">
-        <h2>С чего начать?</h2>
-        <p>Выбери программу ниже. Её копию можно менять под себя, сохранив оригинал.</p>
+        <h2>Пока нет своих шаблонов</h2>
+        <p>Создай тренировку или сохрани копию готовой.</p>
       </div>}
       {q&&!(section==='mine'?plans:standard).some(matches)&&<p role="status">Таких программ нет</p>}
       {section==='mine'&&plans.map((t, i) => matches(t)&&(
@@ -462,18 +491,8 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go }
           </div>
         </section>
       ))}
-      {(section==='base'||!plans.length)&&<section className="paper roll">
-        {standard.filter(matches).map((t) => (
-          <button key={t.id} onClick={() => begin(copy(t))}>
-            <span>
-              {head(t.title)}
-              <small>Создать копию · {t.exercises.length} упр.</small>
-            </span>
-            <AddMark/>
-          </button>
-        ))}
-      </section>}
-      <button className="link" onClick={()=>go('builder')}>Редактировать упражнения недели →</button>
+      {section==='base'&&<div className="program-grid">{standard.filter(matches).map(workoutCard)}</div>}
+      {week.workouts.length>0&&<button className="link" onClick={()=>go('builder')}>Редактировать упражнения недели →</button>}
     </>
   )
   const catalog = mode === 'library' && (

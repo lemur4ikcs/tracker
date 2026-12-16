@@ -24,7 +24,7 @@ def shot(name):
  if os.getenv('SHOTS'):page.screenshot(path=str(Path(os.environ['SHOTS'])/(name+'.png')))
  print(name,f.evaluate('''()=>[document.body.scrollWidth,document.body.scrollHeight,[...document.querySelectorAll('.exercise-panel,.compact')].filter(e=>e.getBoundingClientRect().bottom<innerHeight).length]'''))
 def click(s):f.get_by_text(s,exact=True).last.click()
-f.locator(".hero button").click()
+f.locator('.starts button').first.click()
 page.wait_for_timeout(900)
 print("Frames, approximate FPS, p95 frame interval (ms)")
 print(f.evaluate("""async()=>{let frames=[],last=performance.now(),start=last,n=0;

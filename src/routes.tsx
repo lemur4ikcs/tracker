@@ -97,34 +97,36 @@ function HomeContent({week,weeks,open,go,stats,studio}){
   </HomeRow>
  }
  const saved=entries.filter(x=>x.last)
+ const featured=active[0]??rows.find(t=>t.status==='in_progress'&&t.exercises.length)
  return <div className="launch-grid">
    <section>
-    <h2>{active.length?'Продолжить':'Выбери тренировку'}</h2>
+    <h2>{active.length?'Продолжить тренировку':'Выбери тренировку'}</h2>
+    {!rows.length&&<p>На этой неделе пока нет тренировок. Выбери готовую программу или создай свою.</p>}
     <div className="starts">
      {[...active,...rows.filter(t=>!active.includes(t))].map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
-      return <HomeRow key={t.id} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
-       {resume&&<Ridge/>}
+      return <HomeRow key={t.id} data-featured={t===featured} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
+       {t===featured&&<Ridge/>}
        <span className="start-icon" data-sport={t.id}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
        <span className="start-copy"><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
-       <span aria-hidden="true">↗</span>
+       <span className="start-next" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
       </HomeRow>
      })}
     </div>
     <div className="launch-tools">
-     <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</Button>
+     <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':rows.length?'＋ Конструктор':'Выбрать программу'}</Button>
      <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
     </div>
    </section>
    <section className="finder">
-    <h2>К упражнению</h2>
+    <h2>Быстрый доступ</h2>
     <Input type="search" aria-label="Найти упражнение недели" placeholder="Поиск по неделе" value={query} onValueChange={search} onKeyDown={ev=>{
      if(ev.key==='Escape')search('')
      if(ev.key==='Enter'&&term&&matches.length)visit(matches[0].t,matches[0].i)
     }}/>
     <div key={term?"results":"recent"} className="animate-viewEnter">{term?<div>{matches.map(result)}{!matches.length&&<p role="status">В этой неделе ничего не найдено</p>}</div>:<>
      {saved.length>0&&<><h3>Прошлые результаты и заметки</h3>{saved.map(result)}</>}
-     {!saved.length&&<><h3>Быстрый доступ</h3>{entries.filter(({e})=>['strength','hang','repeater'].includes(e.type)||/висы|подтягивания|пресс/i.test(e.name)).slice(0,4).map(result)}</>}
+     {!saved.length&&<>{entries.length>0&&<h3>К упражнению</h3>}{entries.filter(({e})=>['strength','hang','repeater'].includes(e.type)||/висы|подтягивания|пресс/i.test(e.name)).slice(0,4).map(result)}</>}
      <Button onClick={()=>go('progress')}>Открыть дневник →</Button>
     </>}</div>
    </section>

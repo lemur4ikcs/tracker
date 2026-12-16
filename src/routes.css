@@ -407,3 +407,41 @@
 .tracker-settings-pane details[open] summary:after{transform:rotate(225deg)}
 .tracker-settings-pane .preference-block small{display:block;font-size:14px;line-height:1.45;color:var(--muted);opacity:1}
 @media(prefers-reduced-motion:no-preference){.tracker-settings-pane summary:after{transition:transform 220ms ease-out}}
+
+/* The week selector takes the free space, leaving the actions equally spaced. */
+.tracker-v2 .week-context{--week-diameter:44px;width:100%;min-width:0;gap:8px;flex-wrap:nowrap}
+.tracker-v2 .week-context .week-controls{flex:1 1 auto;min-width:0;justify-content:space-between;gap:clamp(4px,1.3vw,8px)}
+.tracker-v2 .week-context .week-controls .week-index{flex:1 1 auto;min-inline-size:68px;--glass-tint:var(--flat);background:linear-gradient(180deg,#ffffff15,transparent 80%),var(--flat);color:var(--ink);border-radius:24px}
+.tracker-v2 .week-context .week-index:is(:active,[aria-expanded=true]){--glass-tint:var(--map);background:linear-gradient(180deg,#ffffff20,transparent 80%),var(--map);color:var(--signal)}
+.tracker-v2 .week-context .week-controls .week-add-button{--glass-tint:var(--accent-fill);background:var(--glass-tint);color:var(--on-fill)}
+.tracker-v2 .week-context .week-index>.sr-only{padding-inline:1px}
+.tracker-v2 .route-title .week-context,.tracker-v2 .studio .line>.week-context,.tracker-v2 .log-head .week-context{min-width:min(100%,324px);max-width:390px}
+@media(max-width:540px){.tracker-v2 :is(.route-title,.studio .line,.log-head)>.week-context{flex-basis:100%;max-width:none}}
+@media(max-width:370px),(min-width:980px) and (max-width:1160px){
+ .tracker-v2 .week-context{--week-diameter:38px;gap:4px}
+ .tracker-v2 .week-context .week-controls{gap:3px}
+ .tracker-v2 .week-context .week-controls .week-index{font-size:12px}
+}
+.tracker-v2 .training-context .workout-picker [role=radio]{flex-direction:column;height:62px;padding:5px 1px;gap:3px;white-space:normal;font-size:clamp(10px,2.95vw,12px);border-radius:20px}
+.tracker-v2 .training-context .workout-picker [role=radio]>span:last-child{height:2.3em;line-height:1.15;text-align:center;flex:none}
+.tracker-v2 .training-context .workout-picker [role=radio]>span:has(>svg){flex:none}
+.launch .starts{gap:8px}
+.launch .starts button[data-featured=true]{background:var(--map);border:1px solid color-mix(in srgb,var(--signal) 26%,transparent);padding-block:21px;border-radius:22px}
+.starts [data-featured=true] .ridge{opacity:.25}
+.starts [data-featured=true] strong{font-size:18px;letter-spacing:-.025em}
+.starts [data-featured=true] .start-next{border-radius:50%;background:var(--accent-fill);color:var(--on-fill);padding:5px}
+.launch .starts button{grid-template-columns:42px minmax(0,1fr) 30px}
+.launch .finder h2{font-size:18px}
+.launch .finder h3{margin:18px 0 6px;font-size:14px;color:var(--muted)}
+.launch .finder .home-row{margin:0;border-bottom:1px solid var(--stroke);border-radius:0;background:transparent;padding:12px 30px 12px 2px}
+.launch .finder strong{font-size:15px;font-weight:520}
+.launch .finder small{margin-top:2px}
+.program-intro,.program-card{border:1px solid var(--stroke);background:var(--paper);padding:16px;border-radius:22px;min-width:0;overflow-wrap:anywhere}
+.studio .weekly-session{min-height:60px;padding:10px 0;display:flex;align-items:center;text-align:left;width:100%;justify-content:space-between;gap:10px}
+.weekly-session+.weekly-session{border-top:1px solid var(--stroke)}
+.weekly-session small,.program-card small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
+.weekly-session b{color:var(--signal);font-size:14px;font-weight:600;white-space:nowrap}
+.program-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,312px),1fr));gap:12px;align-items:start}
+.program-card summary{min-height:44px}
+.program-choices{display:flex;flex-wrap:wrap;gap:8px}
+.program-choices button{flex:1;min-height:44px;font-size:13px;white-space:normal;line-height:1.25}
