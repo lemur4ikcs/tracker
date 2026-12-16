@@ -389,16 +389,29 @@ function install(root,index){
  }
  const at=e=>clamp((e.clientX-box.left-start)/step,0,buttons.length-1)
  const surface=root.querySelector('.dock-surface')
- let pressStart=0,releaseTimer=0
- function pressSurface(){
+ let expanded=false,releasePending=false,releaseTimer=0
+ function resetSurface(){
   clearTimeout(releaseTimer)
-  pressStart=performance.now()
+  expanded=releasePending=false
+  surface.removeAttribute('data-pressed')
+ }
+ function pressSurface(){
+  if(reduced.matches)return
+  clearTimeout(releaseTimer)
+  releasePending=false
   surface.setAttribute('data-pressed','')
  }
+ function surfaceExpanded(e){
+  if(e.target!==surface || e.propertyName!=='transform' || !surface.hasAttribute('data-pressed'))return
+  expanded=true
+  if(releasePending)resetSurface()
+ }
  function releaseSurface(cancelled=false){
-  clearTimeout(releaseTimer)
-  const wait=cancelled ? 0 : Math.max(0,84-(performance.now()-pressStart))
-  releaseTimer=window.setTimeout(()=>surface.removeAttribute('data-pressed'),wait)
+  if(cancelled || expanded || reduced.matches)return resetSurface()
+  // Navigation may delay the first paint. Complete the visible expansion
+  // before returning, even when pointerup arrives before that first paint.
+  releasePending=true
+  releaseTimer=window.setTimeout(resetSurface,450)
  }
  function down(e){
   if(gesture || e.button!==0 || !e.isPrimary)return
@@ -469,14 +482,15 @@ function install(root,index){
  observer.observe(root)
  const abort=new AbortController()
  const on=(el,key,fn,capture=false)=>el.addEventListener(key,fn,{signal:abort.signal,capture})
+ on(surface,'transitionend',surfaceExpanded)
+ on(reduced,'change',resetSurface)
  on(root,'pointerdown',down);on(root,'pointermove',move)
  for(const key of ['pointerup','pointercancel','lostpointercapture'])on(root,key,finish)
  on(window,'blur',finish);on(root.parentElement,'click',click,true)
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
  return {request,select,dispose(){
-  clearTimeout(releaseTimer)
-  surface.removeAttribute('data-pressed')
+  resetSurface()
   cancelTail()
   cancelAnimationFrame(warmFrame)
   abort.abort();observer.disconnect();theme.disconnect()
