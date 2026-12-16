@@ -25,9 +25,9 @@ void main(){
     float cap=smoothstep(.12,.95,abs(n.x));
     float edge=1.-smoothstep(0.,r*.33,d);
     float lens=edge*edge*lift;
-    vec2 src=center+q/(1.+.19*lift);
-    vec2 bend=n*vec2(1.,.62)*r*lens*mix(.018,.40,cap);
-    vec2 split=bend*.082*cap;
+    vec2 src=center+q/(1.+.15*lift);
+    vec2 bend=n*vec2(1.,.55)*r*lens*mix(.012,.36,cap);
+    vec2 split=bend*.068*cap;
     mask=cap < .001 || edge < .001 ? vec3(sampleMask(src-bend)) : vec3(sampleMask(src-bend-split),sampleMask(src-bend),sampleMask(src-bend+split));
   }
   float a=max(mask.r,max(mask.g,mask.b));
@@ -131,20 +131,27 @@ function edgeAt(row,side,time){
  const a=at(frame-1),b=at(frame),c=at(frame+1),d=at(frame+2)
  return (b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a))))/100
 }
-// A single envelope drives both axes. Peak expansion overlaps the first
-// lateral displacement, with vertical relaxation continuing into the return.
+// Both axes and the optical envelope share a 30 Hz timeline.
 // Position in tab intervals, width and height in resting-lens units.
 // Estimates from the adjacent and multi-tab runs, sampled every 1/30 s.
-const slide=[0,.12,.286,.477,.656,.786,.888,.954,.988,1]
-const farSlide=[0,.15,.322,.49,.665,.8,.891,.947,.982,1]
-const reach=[0,.058,.107,.147,.162,.174,.18,.166,.11,.047,0]
-const farReach=[0,.068,.168,.224,.24,.247,.233,.185,.115,.042,0]
+const restingWidth=1.13
+const slide=[0,.112,.302,.493,.666,.797,.892,.958,.99,1]
+const farSlide=[0,.151,.325,.504,.687,.819,.916,.961,.989,1]
+const reach=[0,.052,.113,.155,.171,.179,.182,.168,.126,.069,.008,-.06]
+const farReach=[0,.076,.172,.224,.248,.251,.231,.182,.114,.039,-.049,-.118]
+// Refraction peaks as the leading edge crosses the next icon.
+const refraction=[0,.09,.55,.88,.98,1,.91,.77,.43,.17,.085,.032,0]
+const farRefraction=[0,.15,.33,.62,.94,1,.94,.71,.41,.19,.12,.08,.04,0]
 // Scale only expansion above the resting size, preserving the measured rebound.
 const expansion=.8
 const horizontalGain=.25*expansion
 const verticalGain=.35*expansion
-const opening=[0,.039,.127,.317,.625,.81,.89,.87,.691,.42,.218,.101,.038,.009,0]
-const farOpening=[0,.034,.084,.173,.329,.51,.646,.675,.568,.39,.2,.08,.029,.008,0]
+const opening=[0,.044,.156,.356,.644,.808,.86,.835,.704,.484,.269,.108,.032,.006,0]
+const farOpening=[0,.04,.104,.235,.432,.604,.695,.702,.587,.401,.224,.097,.03,.006,0]
+// The dark capsule stays taller after the glass has faded. Ratios relative
+// to resting height, beginning at frame 7, shared with the compositor.
+const heightReturn=[0,.012,.038,.071,.103,.117,.11,.096,.082,.069,.056,.043,.031,.021,.012,.006,.002,0]
+const residualHeight=f=>profile(heightReturn,Math.max(0,f-7))
 function profile(values:number[],time:number){
  const i=Math.floor(time),u=time-i
  const at=j=>values[clamp(j,0,values.length-1)]
@@ -170,6 +177,7 @@ function install(root,index){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const x={x:index,v:0},lift={x:0,v:0}
  const widthMemory={x:0,v:0}
+ const heightMemory={x:0,v:0}
  let travel=0,elapsed=0,offset=0,narrow=0,viewport=0,previousLift=-1
  let tail=null,ramp=75,tap=false
  function cancelTail(){
@@ -178,13 +186,15 @@ function install(root,index){
   tail=null
  }
  function interrupt(){
+  if(tap)heightMemory.x+=residualHeight(elapsed*30)
   tap=false
   const returning=tail && tail.playState==='running'
   if(returning){
    // Only read layout on a new touch, never in the animation loop.
    const rect=pill.getBoundingClientRect()
    x.x=(rect.left+rect.width/2-box.left-start)/step
-   widthMemory.x=rect.width/step-1.105
+   widthMemory.x=rect.width/step-restingWidth
+   heightMemory.x=rect.height/height-1
   }
   cancelTail()
   x.x+=offset
@@ -196,7 +206,7 @@ function install(root,index){
   elapsed+=dt
   const phase=elapsed*30-9
 
-  if(tap)narrow=1.105*profile(Math.abs(travel)>1.5 ? farReach : reach,elapsed*30)-horizontalGain*lift.x
+  if(tap)narrow=restingWidth*profile(Math.abs(travel)>1.5 ? farReach : reach,elapsed*30)-horizontalGain*lift.x
   if(!travel || phase<=-3)return
   if(phase>=21){travel=offset=narrow=0;return}
   const distance=Math.min(3,Math.abs(travel))
@@ -208,16 +218,18 @@ function install(root,index){
    const u=clamp((phase+3)/5,0,1),blend=u*u*(3-2*u)
    const time=phase<2 ? u*u*(1+u) : phase
    const rear=edgeAt(row,0,time)*strength,front=edgeAt(row,1,time)*strength
-   offset=blend*(goal-x.x+Math.sign(travel)*1.105*(rear+front)/2)
-   narrow=narrow*(1-blend)+blend*(1.105*(front-rear)-horizontalGain*lift.x)
+   offset=blend*(goal-x.x+Math.sign(travel)*restingWidth*(rear+front)/2)
+   // Keep the full width through arrival, then join the rebound without a step.
+   const join=clamp(phase/2,0,1),mix=join*join*(3-2*join)
+   narrow+=mix*(restingWidth*(front-rear)-horizontalGain*lift.x-narrow)
    return
   }
   const back=edgeAt(row,0,Math.max(0,phase))*strength
   const front=edgeAt(row,1,Math.max(0,phase))*strength
   const u=clamp(1+phase/3,0,1),blend=u*u*(3-2*u)
   // Reconstruct the centre and width from the two measured boundaries.
-  offset=blend*(goal-x.x+Math.sign(travel)*1.105*(back+front)/2)
-  narrow=blend*(1.105*(front-back)-horizontalGain*lift.x)
+  offset=blend*(goal-x.x+Math.sign(travel)*restingWidth*(back+front)/2)
+  narrow=blend*(restingWidth*(front-back)-horizontalGain*lift.x)
  }
  let optical=false,warmFrame=0
  let selected=index,goal=index,frame=0,last=0,until=0,gesture=null,ignoreClick=0
@@ -230,7 +242,7 @@ function install(root,index){
   y=a.top-box.top+a.height/2
   height=a.height
   viewport=innerWidth
-  pill.style.width=step*1.105+'px'
+  pill.style.width=step*restingWidth+'px'
   pill.style.height=height+'px'
   dirty=true
  }
@@ -242,33 +254,43 @@ function install(root,index){
    if(!dirty || !box.width)return
    renderer.refresh()
    dirty=false
-   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*(1.105+horizontalGain),height*(1+verticalGain),1)
+   if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*(restingWidth+horizontalGain),height*(1+verticalGain),1)
   })
  }
  function paint(){
   const t=clamp((lift.x-.025)/.975,0,1)
   // The leading edge already refracts text before the lens reaches full height.
-  const clarity=tap ? Math.min(1,t*(Math.abs(travel)>1.5 ? 1.48 : 1.12)+(lift.v>0 ? 1.25*t*(1-t) : 0)) : t
+  const clarity=tap ? profile(Math.abs(travel)>1.5 ? farRefraction : refraction,elapsed*30) : t
   const stretch=tap ? 0 : Math.min(.045,Math.abs(x.v)*.002)*t*expansion
-  const w=step*(1.105+horizontalGain*lift.x+stretch+narrow+widthMemory.x),h=height*(1+verticalGain*lift.x-stretch*.45)
+  const extra=heightMemory.x+(tap ? residualHeight(elapsed*30) : 0)
+  const w=step*(restingWidth+horizontalGain*lift.x+stretch+narrow+widthMemory.x),h=height*(1+verticalGain*lift.x-stretch*.45+extra)
   const cx=clamp(start+step*(x.x+offset),w/2-box.left+1,viewport-box.left-w/2-1)
-  pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*1.105)+','+h/height+')'
+  pill.style.transform='translate3d('+(cx-w/2)+'px,'+(y-h/2)+'px,0) scale('+w/(step*restingWidth)+','+h/height+')'
   if(t!==previousLift){
    previousLift=t
    rim.style.opacity=String(.48*t)
-   fill.style.opacity=String(1-t)
+   fill.style.opacity=String(1-Math.min(1,t*1.22))
   }
   let drawn=false
-  if(t>.026 && renderer){
+  if(clarity>.026 && renderer){
    if(dirty){renderer.refresh();dirty=false}
    drawn=renderer.draw(cx,y,w,h,clarity)
+  }
+  // Fade back to native text as the glass settles, including on interruption.
+  if(drawn || optical){
+   const alpha=drawn ? Math.min(1,clarity/.16) : 0
+   if(alpha<1 || !optical || buttons[0].style.opacity!=='0'){
+    // Keep one layer opaque so two half-transparent glyphs never dim the ink.
+    canvas.style.opacity=String(Math.min(1,2*alpha))
+    for(const button of buttons)button.style.opacity=String(Math.min(1,2*(1-alpha)))
+   }
   }
   if(drawn!==optical){
    optical=drawn
    root.toggleAttribute('data-optical',drawn)
   }
  }
- // Only the horizontal return is handed to the compositor.
+ // The compositor handles both axes once the optical effect has faded.
  function handoff(){
   if(travel && elapsed>=.3 && elapsed<.98 && !reduced.matches && pill.animate){
    const row=edges[Math.max(0,Math.round(Math.min(3,Math.abs(travel)))-1)]
@@ -280,11 +302,13 @@ function install(root,index){
     const phase=(elapsed+duration*j/count)*30-9
     const a=edgeAt(row,0,phase)*strength,b=edgeAt(row,1,phase)*strength
     const scale=1+b-a
-    const left=start+step*goal+step*1.105*(Math.sign(travel)*(a+b)-scale)/2
-    frames.push({transform:'translate3d('+left+'px,'+(y-height/2)+'px,0) scale('+scale+',1)'})
+    const left=start+step*goal+step*restingWidth*(Math.sign(travel)*(a+b)-scale)/2
+    const sy=1+(tap ? residualHeight(phase+9) : 0)
+    frames.push({transform:'translate3d('+left+'px,'+(y-height*sy/2)+'px,0) scale('+scale+','+sy+')'})
    }
    tail=pill.animate(frames,{duration:duration*1000,easing:'linear'})
    tap=false
+   heightMemory.x=heightMemory.v=0
    x.x=goal
    x.v=lift.x=lift.v=widthMemory.x=widthMemory.v=travel=offset=narrow=0
    paint()
@@ -307,6 +331,7 @@ function install(root,index){
   // Taps already have measured position and lift curves. Only integrate
   // the drag springs when their results will actually be displayed.
   advance(widthMemory,0,32,.96,dt)
+  if(heightMemory.x || heightMemory.v)advance(heightMemory,0,30,.96,dt)
   if(tap){
    const f=(elapsed+dt)*30
    const far=Math.abs(travel)>1.5
@@ -328,14 +353,15 @@ function install(root,index){
    if(dt>held)advance(lift,0,29,.94,dt-held)
   }
   settle(dt)
-  if(tap && elapsed*30>=opening.length-1)tap=false
   paint()
-  if(travel && !gesture?.open && !tap && elapsed>=.33)handoff()
+  if(travel && !gesture?.open && elapsed>=.33 && (!tap || elapsed*30>=opening.length-1))handoff()
+  if(tap && !travel)tap=false
   if(!travel && root.hasAttribute('data-dock-sliding'))root.removeAttribute('data-dock-sliding')
-  if(x.v || travel || widthMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
+  if(x.v || travel || widthMemory.v || heightMemory.v || lift.v || now<until)frame=requestAnimationFrame(tick)
  }
  function wake(){
   if(reduced.matches){
+   heightMemory.x=heightMemory.v=0
    root.removeAttribute("data-dock-sliding");tap=false;cancelTail();cancelAnimationFrame(frame);frame=0;until=0
    travel=offset=narrow=widthMemory.x=widthMemory.v=0;x.x=goal;x.v=lift.v=lift.x=0;paint();return
   }
@@ -401,7 +427,10 @@ function install(root,index){
   if(e.detail && performance.now()<ignoreClick){e.stopPropagation();e.preventDefault()}
  }
  function resize(){cancelTail();measure();prepare();paint()}
- function lost(e){e.preventDefault();optical=false;root.removeAttribute('data-optical')}
+ function lost(e){
+  e.preventDefault();optical=false;root.removeAttribute('data-optical')
+  for(const button of buttons)button.style.removeProperty('opacity')
+ }
  function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}
  const observer=new ResizeObserver(resize)
  const theme=new MutationObserver(()=>{
