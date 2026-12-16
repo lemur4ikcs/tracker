@@ -1,3 +1,4 @@
+import {Dock} from './dock'
 import React from 'react'
 import {Button,Tabs,Input} from './controls'
 
@@ -38,7 +39,7 @@ export function Navigation({view,go,settings,reset}){
     if(!event.target.closest('[role=radio][aria-checked=true]'))return
     reset()
     window.scrollTo({top:0,behavior:'instant'})
-  }}><Tabs key={String(wide)} orientation={wide?'vertical':'horizontal'} items={destinations} className="main-navigation" aria-label="Разделы" value={view==='builder'?'studio':view} onValueChange={go}/></nav>
+  }}>{!wide ? <Dock items={destinations} value={view==='builder'?'studio':view} onValueChange={go}/> : <Tabs key={String(wide)} orientation={wide?'vertical':'horizontal'} items={destinations} className="main-navigation" aria-label="Разделы" value={view==='builder'?'studio':view} onValueChange={go}/>}</nav>
   <Button className="tracker-settings-button" aria-label="Настройки" onClick={settings} icon={<Sign name="settings"/>}>{wide?'Настройки':null}</Button>
  </header>
 }

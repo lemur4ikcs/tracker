@@ -197,11 +197,6 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     const ctx = canvas?.getContext('2d')
     const engine = disabled ? null : getGlassEngine()
     if (!canvas || !root || !ctx || !engine) return
-    // Mobile navigation only. Derive expansion from the same spring as refraction.
-    const dock = orientation === 'horizontal' && root.classList.contains('main-navigation')
-    const slideSpring = dock ? { omega: 26, zeta: .81 } : SLIDE_SPRING
-    const liftSpring = dock ? { omega: 36, zeta: .81 } : PRESS_SPRING
-    const settleSpring = { omega: 24, zeta: .57 }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     let target: Box | null = null
@@ -327,7 +322,6 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       if (target) place(target)
       releaseMix()
       delete root.dataset.glassMoving
-      if (dock) root.style.removeProperty('--lift')
       delete root.dataset.glassTraveling
       view.dirty = true
       clearTimeout(colorTimer)
@@ -366,7 +360,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
           const near = nearest(px, py, all)
           if (near && all.length) goal = clampGoal(px, py, all, near, target.r)
         } else if (apart) goal = { x: mx.x, y: my.x, w: mw.x, h: mh.x, r: target.r } // Let go, it stays where it appeared.
-        const spring = dragging ? SPRINGS.drag : slideSpring
+        const spring = dragging ? SPRINGS.drag : SLIDE_SPRING
         const a = stepSpring(mx, goal.x, spring, dt)
         const b = stepSpring(my, goal.y, spring, dt)
         const c = stepSpring(mw, goal.w, spring, dt)
@@ -377,7 +371,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         // Glass apart from the selection stays clear, on its way out too.
         const open = pressed || traveling || apart
         root.toggleAttribute('data-glass-traveling', open && !leaving && 'glassMoving' in root.dataset)
-        const e = stepSpring(press, open ? 1 : 0, dock && !open ? settleSpring : liftSpring, dt)
+        const e = stepSpring(press, open ? 1 : 0, PRESS_SPRING, dt)
         const g = stepSpring(bud, leaving ? 0 : 1, PRESS_SPRING, dt)
         if (leaving && bud.x < 0.02) {
           stop()
@@ -401,13 +395,9 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         // Composite only on release, using the existing optics. No independent clock.
         const releasing = !pressed && !apart && !leaving && dragX === null && dragY === null &&
           root.hasAttribute('data-glass-moving') && !root.hasAttribute('data-glass-traveling') && (press.v <= 0 || pc < .01)
-        // Hand off to the resting pill before the first undershoot. The signed
-        // spring continues to deform it, without flashing the lens back on.
-        const mix = dock && !pressed && !apart && !leaving && !root.hasAttribute('data-glass-traveling')
-          ? clamp((pc - .08) / .52)
-          : releasing ? clamp((pc - .01) / .49) : 1
+        const mix = releasing ? clamp((pc - .01) / .49) : 1
         releaseMix(mix)
-        const padX = dock ? 26 : 16
+        const padX = 16
         // Room for the larger of the lens and its target: it may travel between sizes.
         const tall = Math.max(target.h, mh.x)
         const padTop = Math.round(tall * 0.3 + 6)
@@ -415,9 +405,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         const box = root.getBoundingClientRect()
         // The optics follow the lens's own height, so they scale as it changes size.
         const unit = (mh.x / OPTION_UNITS) * s
-        if (dock) root.style.setProperty('--lift', String(Math.round(p * s * 1000) / 1000))
-        const swell = 1 + (dock ? .36 : TRAVEL_H) * p
-        const hx = (mw.x / 2) * (dock ? 1.09 + .265 * p : 1 + TRAVEL_W * p) * s
+        const swell = 1 + TRAVEL_H * p
+        const hx = (mw.x / 2) * (1 + TRAVEL_W * p) * s
         const hy = (mh.x / 2) * swell * s
         const bevel = lerp(OPTION_UNITS * 0.42, 62 * OPTICS, pc)
         const pill = target.r === null
@@ -460,15 +449,14 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
                 engine.wake()
               })
             },
-            capsuleOptics: dock,
-            refract: lerp(6, dock ? 23 : 37, pc) * OPTICS * lerp(0.06, 1, pc),
-            magnify: (dock ? .19 : .12) * pc,
-            dispersion: dock ? .13 * pc : 0,
+            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
+            magnify: 0.12 * pc,
+            dispersion: 0,
             blurCenter: 0,
             blurEdge: 0,
             frost: 0,
           },
-          tune: { rim: 0.45, fresnel: 0.35, reflection: 0, inner: 0, caustic: 0.25, mirror: dock ? .08 : .3, mirrorDim: 0 },
+          tune: { rim: 0.45, fresnel: 0.35, reflection: 0, inner: 0, caustic: 0.25, mirror: 0.3, mirrorDim: 0 },
           cursorLight: false,
           pointerLight: false,
           // What the lens's rim mirrors while it travels (clear): the page around the options.
@@ -517,9 +505,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       color = [c[0], c[1], c[2]]
       const s = engine.resolveColor(surfaceColorOf(root.parentElement))
       surface = [s[0], s[1], s[2]]
-      const t = engine.resolveColor(getComputedStyle(root, dock ? '::before' : null).backgroundColor)
+      const t = engine.resolveColor(getComputedStyle(root).backgroundColor)
       track = [lerp(s[0], t[0], t[3]), lerp(s[1], t[1], t[3]), lerp(s[2], t[2], t[3])]
-      if (dock) color = color.map((channel, i) => lerp(track[i], channel, c[3])) as [number, number, number]
       const st = getComputedStyle(el)
       if (!active) selectedColor = st.color
       // The corners the highlight shows: its own, or its option's when the option clips it.
@@ -729,7 +716,6 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       syncRef.current = null
       releaseMix()
       delete root.dataset.glassMoving
-      if (dock) root.style.removeProperty('--lift')
       delete root.dataset.glassTraveling
     }
   }, [disabled, orientation])
