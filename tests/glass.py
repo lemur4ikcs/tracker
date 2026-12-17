@@ -1,0 +1,65 @@
+"""Glass should start on the first frames of a new page, independently of dock travel."""
+import os
+from playwright.sync_api import sync_playwright, expect
+
+
+def route(request):
+    url = request.request.url
+    if url.endswith("/dev/"):
+        request.fulfill(path="docs/dev/index.html", content_type="text/html")
+    elif "raw.githubusercontent" in url:
+        request.fulfill(path="docs/index.html", content_type="text/html")
+    else:
+        request.abort()
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROME"), args=["--enable-unsafe-swiftshader"])
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.route("**/*", route)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto("https://localhost/dev/")
+    page.wait_for_selector("iframe")
+    frame = page.frames[-1]
+    frame.locator(".starts .home-row[data-glass-ready]").first.wait_for()
+    tabs = frame.locator(".main-navigation [role=radio]")
+
+    # Count paints after React mounts each target. Wall time alone is sensitive
+    # to GPU emulation and can hide a delay behind expensive initial rendering.
+    for index, selector in [(3, ".run-key"), (2, ".brief .check-control"),
+                            (4, "main .week-index"), (1, "main .week-index"),
+                            (0, ".starts .home-row")]:
+        result = frame.evaluate("""async ([index,selector]) => {
+          const tab=document.querySelectorAll('.main-navigation [role=radio]')[index]
+          const start=performance.now()
+          tab.click()
+          let frames=0,first=null
+          for (;;) {
+            await new Promise(requestAnimationFrame)
+            const elapsed=Math.round(performance.now()-start)
+            if (elapsed>6000) throw Error('Missing glass on '+selector)
+            if (tab.getAttribute('aria-checked')!=='true') continue
+            const button=document.querySelector(selector)
+            if (!button) continue
+            if (first===null && document.querySelector('main button[data-glass-ready]')) first=frames
+            if (button.hasAttribute('data-glass-ready')) return {first,frames,elapsed}
+            frames++
+          }
+        }""", [index, selector])
+        print(index, selector, result, flush=True)
+        # The engine may spread texture uploads across successive frames.
+        assert result["first"] <= 5, result
+        assert result["frames"] <= 12, result
+        page.wait_for_timeout(1200)
+
+    # Touch the first available control right after navigation.
+    tabs.nth(2).tap()
+    check = frame.locator(".brief .check-control").first
+    check.tap()
+    expect(check).to_have_attribute("aria-pressed", "true")
+    tabs.nth(3).tap()
+    frame.locator(".run-key").tap()
+    expect(frame.locator(".run-key")).to_contain_text("Пауза")
+    assert not errors, errors
+    browser.close()

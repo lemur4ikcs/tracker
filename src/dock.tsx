@@ -234,6 +234,7 @@ function install(root,index){
  }
  let optical=false,warmFrame=0
  let selected=index,goal=index,frame=0,last=0,until=0,gesture=null,ignoreClick=0
+ let lastSelection=-Infinity,rapid=false
  let start=0,step=1,y=0,height=0,box,dirty=true,renderer
  function measure(){
   box=root.getBoundingClientRect()
@@ -307,7 +308,6 @@ function install(root,index){
     frames.push({transform:'translate3d('+left+'px,'+(y-height*sy/2)+'px,0) scale('+scale+','+sy+')'})
    }
    tail=pill.animate(frames,{duration:duration*1000,easing:'linear'})
-   if(root.hasAttribute('data-dock-sliding'))root.dataset.dockSliding=String(performance.now()+duration*1000)
    tap=false
    heightMemory.x=heightMemory.v=0
    x.x=goal
@@ -381,10 +381,17 @@ function install(root,index){
  }
  function select(i){
   if(i===selected)return
+  // A slow frame can stretch the lens tail. Detect bursts by input time instead.
+  const now=performance.now()
+  rapid=now-lastSelection<500
+  lastSelection=now
   interrupt()
   travel=i-x.x
   tap=!gesture && Math.abs(travel)>.85 && Math.abs(lift.x)<.035 && Math.abs(x.v)<.1
-  if(!reduced.matches)root.dataset.dockSliding=String(performance.now()+550)
+  // Only transient pages in a burst need a longer guard. The engine
+  // cancels it immediately when a page control receives input.
+  if(!reduced.matches)root.dataset.dockSliding=String(now+(rapid ? 330 : 34))
+  else root.removeAttribute('data-dock-sliding')
   selected=goal=i
   until=performance.now()+178
   wake()
@@ -491,7 +498,16 @@ function install(root,index){
  on(window,'blur',finish);on(root.parentElement,'click',click,true)
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
- return {request,select,dispose(){
+ function mounted(i){
+  select(i)
+  // Give the first layout and intersection observers two frames at 60 Hz.
+  // This arms the engine's incremental upload path even after a slow render.
+  // Never wait for the rest of the lens animation or restore a cancelled guard.
+  if(!rapid && root.hasAttribute('data-dock-sliding')){
+   root.dataset.dockSliding=String(performance.now()+34)
+  }
+ }
+ return {request,mounted,dispose(){
   resetSurface()
   cancelTail()
   cancelAnimationFrame(warmFrame)
@@ -506,7 +522,7 @@ export function Dock({items,value,onValueChange}){
   const instance=engine.current=install(ref.current,index)
   return ()=>instance.dispose()
  },[])
- React.useLayoutEffect(()=>engine.current.select(index),[index])
+ React.useLayoutEffect(()=>engine.current.mounted(index),[index])
  return <div ref={ref} className="main-navigation dock" role="radiogroup" aria-label="Разделы" aria-orientation="horizontal">
   <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
   {items.map(({label,icon,value:key},i)=><button type="button" key={key} role="radio" aria-label={label} aria-checked={i===index} tabIndex={i===index?0:-1}
