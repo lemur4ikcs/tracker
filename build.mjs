@@ -88,7 +88,7 @@ function tm({items,activeId,onChange,className=""}) {
     }
   },[activeId,section]);
   return f.default.createElement("div",{ref:scroller,className:"segment-scroll "+className,"data-section":section,"data-tab-count":items.length},
-    f.default.createElement(NG.Tabs,{items:items.map(item=>({value:item.id,label:item.content})),value:activeId,onValueChange:onChange,
+    f.default.createElement(NG.Tabs,{items:items.map(item=>({...item,value:item.id,label:item.content})),value:activeId,onValueChange:onChange,
       className:section==="workout"?"workout-picker":"", "aria-label":section==="workout"?"Виды тренировок":"Выбор показателя",size:"md"}));
 }
 `);
@@ -107,7 +107,7 @@ swap('[ne,O]=(0,f.useState)(null),','');
 swap('qt=v=>{O(v),setTimeout(()=>O(B=>B===v?null:B),3e3)};', 'qt=NG.notify;');
 changeBlock('f.default.createElement("div",{role:"status",className:"tracker-notice"}', 'f.default.createElement("div",{className:"glass-backdrop","aria-hidden":"true"})', 'f.default.createElement(NG.Notifications),');
 changeBlock('Wv=(0,f.useMemo)(()=>Qa.workouts.map(', ',Jv=()=>', `
-  Wv=Qa.workouts.map(workout=>({id:workout.id,content:workout.shortTitle||workout.title}))`);
+  Wv=Qa.workouts.map(workout=>({id:workout.id,mark:workout.icon,tone:workout.tone,content:workout.shortTitle||workout.title}))`);
 swap('const base = {weekNumber:week.number,workoutTitle:', 'const base = {weekId:week.id,workoutId:workout.id,weekNumber:week.number,workoutTitle:');
 swap('[entry.text,entry.exerciseName,entry.workoutTitle,', '[entry.date,entry.date?.split("-").reverse().join("."),"Неделя "+entry.weekNumber,entry.text,entry.exerciseName,entry.workoutTitle,');
 swap('f.default.createElement("div",{className:"journal-view animate-viewEnter"}', 'f.default.createElement(NG.Journal,null');
@@ -198,7 +198,10 @@ swap('<body>', '<body><script src="./cloud.js"></script>')
 swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090909"><meta name="apple-mobile-web-app-capable" content="yes">')
 swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.template||Us);i(data.weeks[data.activeWeekIndex]?data.activeWeekIndex:0);Le(data.timers||[]);if(data.theme!==paletteRef.current)location.reload()};const saveTracker=()=>`)
 // Adapt the bundled legacy tracker at stable, asserted anchors.
-swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
+swap('template:Us,weeks:v.length?v:[od(Us,1)]','template:Us,studio:{...NG.emptyStudio(),blankWeeks:!v.length},weeks:v.length?v:[od([],1)]')
+swap('B=od(o,v);','B=od(studio.blankWeeks?[]:o,v);')
+swap('workouts[0].id)', 'workouts[0]?.id||"w1")')
+swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),createWorkout=()=>{studioMenu.current="create";c("studio")},[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
 swap('window.applyTracker=data=>{','window.applyTracker=data=>{setStudio(data.studio||NG.emptyStudio());')
 html=html.replaceAll('template:o,weeks:n,activeWeekIndex:u','studio,template:o,weeks:n,activeWeekIndex:u')
 swap('saved=true}catch{}window.dispatchEvent','saved=true}catch{qt("Не удалось сохранить изменения")}window.dispatchEvent')
@@ -208,10 +211,26 @@ swap('className:"brand-title font-semibold','onClick:()=>c("home"),className:"br
 swap('d==="builder"?null:d','["home","studio","builder"].includes(d)?null:d')
 swap('onClick:()=>c("builder")','onClick:()=>c("studio")')
 swap('d==="workouts"&&f.default.createElement("div",{className:"workout-view',`
-d==="home"&&f.default.createElement(NG.Home,{weeks:n,picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
-d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,stats:td,open:id=>{m(id);c("workouts")},picker:weekPicker(),go:c,add:plan=>{
+d==="home"&&f.default.createElement(NG.Home,{create:createWorkout,weeks:n,picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
+d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,weeks:n,
+ updateWeek:(id,workouts)=>s(prev=>prev.map(w=>w.id===id?{...w,workouts}:w)),
+ instantiate:plan=>od([structuredClone(plan)],Qa.number).workouts[0],
+ apply:(start,changes)=>{
+  const updated=n.slice()
+  for(const [offset,plans] of changes.entries()){
+   const idx=start+offset
+   const target=updated[idx]||od([],updated.at(-1).number+1)
+   const workouts=target.workouts.slice()
+   for(const plan of plans){
+    if(workouts.some(t=>t.id===plan.id||t.planId===plan.id))continue
+    workouts.push({...od([structuredClone(plan)],target.number).workouts[0],planId:plan.id,icon:plan.icon,tone:plan.tone,description:plan.description,groups:plan.groups})
+   }
+   updated[idx]={...target,workouts}
+  }
+  s(updated);i(start);m(updated[start].workouts[0]?.id||"w1");c("workouts")
+ },stats:td,open:id=>{m(id);c("workouts")},picker:weekPicker(),go:c,add:plan=>{
  const item=od([structuredClone(plan)],Qa.number).workouts[0];
- item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;
+ item.tone=plan.tone;item.groups=plan.groups;item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;
  if(Qa.workouts.some(t=>t.id===plan.id))item.id="w-"+ld();
  s(prev=>prev.map(t=>t.id===Qa.id?{...t,workouts:[...t.workouts,item]}:t));m(item.id);c("workouts")
 }}),
@@ -224,7 +243,7 @@ swap('Vv=v=>{To(v||"maxhang"),c("timer")}',`Vv=v=>{
  else To(v||"maxhang");c("timer")
 }`)
 swap('["Серий","sets",oe,Ae,1,10','["Серий","sets",oe,Ae,1,12')
-swap('},[activeId,section]);','},[activeId,section,items.length]);')
+swap('},[activeId,section]);','},[activeId,section,items.map(t=>t.id).join("|")]);')
 // Keep the original lens and its controls. Make all four destinations visible.
 swap(' (localStorage)"','"')
 swap('const XI = [',`const XI = [
@@ -254,7 +273,7 @@ const choices=cut(element+'tm,{items:Wv', '),'+element+'"div",{key:`${Qa.id}-${Z
 const dateRow=cut(element+'"div",{className:"tracker-date-row"',','+element+'NG.Button,{className:"summary-shortcut"')
 const statuses=cut(element+'"div",{className:"status-row',','+element+'"div",{className:"h-1.5 rounded-full overflow-hidden apple-track"')
 changeBlock('d==="workouts"&&'+element,element+'"div",{className:"exercise-list"',`
-d==="workouts"&&!Ze&&f.default.createElement(NG.Button,{onClick:()=>c("studio")},"Выбрать программу"),d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
+d==="workouts"&&!Ze&&f.default.createElement("div",{className:"studio stack"},weekPicker(),f.default.createElement("h1",null,"Неделя без тренировок"),f.default.createElement(NG.Button,{variant:"filled",onClick:createWorkout},"Создать тренировку"),f.default.createElement(NG.Button,{onClick:()=>c("studio")},"Открыть конструктор")),d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
 swap('id:"workout-summary",className:"rounded-[24px] p-5 sm:p-6 space-y-4"},','id:"workout-summary",className:"session-summary space-y-4"},'+dateRow+','+statuses+',')
 swap('f.default.createElement("main",{"data-lightweight-glass"', 'f.default.createElement("main",{key:rootVisit,"data-lightweight-glass"')
 for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)

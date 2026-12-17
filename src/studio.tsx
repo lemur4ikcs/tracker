@@ -1,20 +1,23 @@
 import React, { useState, useRef } from 'react'
 import { Button, notify, Tabs, WeekButton, DeleteControl, AddMark } from './controls'
 
+import {Planner,matchesPlan} from './planner'
+const tones=['Голубой','Зелёный','Янтарный','Фиолетовый','Розовый','Бирюзовый']
+const recorded=e=>e.checks?.some(Boolean)||e.note||e.weight||e.edge||e.reps||e.pullSets?.some(x=>Object.values(x).some(Boolean))||['skipped','rescheduled'].includes(e.status)
 const uid = () =>
   crypto.randomUUID?.() ||
   Date.now().toString(36) + Math.random().toString(36).slice(2)
 const types = {
   block: 'Отметка',
-  strength: 'Повторения',
-  hang: 'По времени',
+  strength: 'Подходы и повторения',
+  hang: 'Время',
   repeater: 'Интервалы',
 }
 const icons = ['◈', '◎', '△', '✦', '◉', '☆']
 const fresh = () => ({
   id: 'w-' + uid(),
   title: '',
-  icon: icons[0],
+  icon: icons[0],tone:0,
   description: '',
   exercises: [],
   groups: [],
@@ -24,7 +27,7 @@ const copy = (t) => ({
   ...fresh(),
   title: t.title + ' · копия',
   description: t.description || '',
-  icon: t.icon || icons[0],
+  icon: t.icon || icons[0],tone:t.tone??0,
   groups: t.groups || [],
   exercises: t.exercises.map(duplicate),
 })
@@ -287,11 +290,11 @@ function Exercise({ e, save, cancel, update }) {
     </form>
   )
 }
-export function Studio({ rootVisit, data, set, standard, week, picker, add, go, open, stats }) {
+export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data, set, standard, week, picker, add, go, open, stats }) {
   const { plans, library, draft: d } = data
-  const [section,sectionTo]=useState(plans.length?'mine':'base')
+  const [section,sectionTo]=useState('mine')
   const [term,searchPlans]=useState('')
-  const [mode, view] = useState(d && !rootVisit ? 'edit' : 'list'),
+  const [mode, view] = useState(data.programId&&!rootVisit?'program':d && !rootVisit ? 'edit' : 'list'),
     [query, find] = useState(''),
     [category, filter] = useState(''),
     [chosen, select] = useState<any[]>([]),
@@ -303,9 +306,14 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
   function begin(t) {
-    if (d && !confirm('Заменить текущий черновик?')) return
-    patch({ draft: structuredClone(t) })
+    const pending=[d,...(data.drafts||[])].filter(Boolean)
+    patch({draft:structuredClone(pending.find(x=>x.id===t.id)||t),drafts:pending.filter(x=>x.id!==t.id),programId:null})
     screen('edit')
+  }
+  React.useEffect(()=>{if(rootVisit==='create')begin(fresh())},[])
+  function oneWeek(w){
+    const existing=[d,...(data.drafts||[])].find(x=>x?.localWeek===week.id&&x.localItem===w.id)
+    begin(existing||{...structuredClone(w),id:'w-'+uid(),localWeek:week.id,localItem:w.id})
   }
   const change = (p) => patch({ draft: { ...d, ...p } })
   const list = d?.exercises || [],
@@ -367,6 +375,29 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
       shortTitle: d.title.trim(),
       edit: null,
       at: null,
+    }
+    if(d.localWeek){
+      const target=weeks.find(w=>w.id===d.localWeek)
+      const old=target?.workouts.find(t=>t.id===d.localItem)
+      if(!old)return notify('Тренировка удалена. Черновик сохранён.')
+      const next=instantiate(plan)
+      const previous=new Map(old.exercises.map(e=>[e.id,e]))
+      for(const e of old.exercises){
+        const updated=next.exercises.find(n=>n.id===e.id)
+        if((recorded(e)||old.status==='done')&&(!updated||e.type!==updated.type||updated.checks.length!==e.checks.length))
+          return notify('Сохрани отмеченные упражнения и число подходов. Для нового состава создай копию.')
+      }
+      const exercises=next.exercises.map(e=>{
+        const before=previous.get(e.id)
+        if(!before)return e
+        const result={...e,checks:e.checks.map((_,i)=>!!before.checks?.[i])}
+        for(const key of ['note','weight','edge','reps','status','pullSets'])if(key in before)result[key]=before[key]
+        return result
+      })
+      const item={...old,title:plan.title,shortTitle:plan.title,icon:d.icon,tone:d.tone,description:d.description,groups,exercises}
+      updateWeek(target.id,target.workouts.map(w=>w===old?item:w))
+      patch({draft:null});screen('list');notify('Изменена только неделя '+target.number)
+      return
     }
     patch({
       plans: plans.some((p) => p.id === d.id)
@@ -450,31 +481,34 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
   const menu = (
     <>
       <div className="line">
-        <h1>Программы</h1>
+        <h1>Конструктор</h1>
         {picker}
       </div>
-      <div className="program-intro">
-        <h2>{week.workouts.length?'Тренировки недели':'Составь план недели'}</h2>
-        {!week.workouts.length&&<p>Выбери тренировку ниже, чтобы добавить её в неделю {week.number}.</p>}
-        {week.workouts.map(w=>{
-          const p=stats(w)
-          return <button key={w.id} className="weekly-session" onClick={()=>showSession(w)}>
-            <span>{head(w.title)}<small>{w.exercises.length} упр.{p.started?' · '+p.done+' из '+p.total:''}</small></span>
-            <b>{w.status==='done'?'Итоги':p.started?'Продолжить':p.excluded?'Открыть':'Начать'} ›</b>
+      <section className="create-tools stack">
+        <Button variant="filled" onClick={()=>begin(fresh())}>Создать тренировку</Button>
+        <div className="tools">
+          <Button onClick={()=>{if(!data.exerciseDraft)patch({exerciseDraft:{id:uid(),type:'block',sets:1,name:''}});screen('standalone')}}>{data.exerciseDraft?'Продолжить упражнение':'Создать упражнение'}</Button>
+          <Button onClick={()=>screen('program')}>Программы</Button>
+        </div>
+        <small>Собери тренировку из упражнений. Объедини тренировки в программу на несколько недель.</small>
+        {[d,...(data.drafts||[])].filter(Boolean).map(t=><button key={t.id} className="link" onClick={()=>begin(t)}>
+          Продолжить черновик · {t.title||'Без названия'}{t.localWeek?' · неделя '+weeks.find(w=>w.id===t.localWeek)?.number:''}
+        </button>)}
+      </section>
+      {!!week.workouts.length&&<details className="paper week-order" open>
+        <summary>Тренировки недели · {week.workouts.length}</summary>
+        {week.workouts.map((w,i)=><div key={w.id}>
+          <button className="weekly-session" onClick={()=>showSession(w)}>
+           <span>{head(w.title)}<small>{w.exercises.length} упр.</small></span>
+           <b>{w.status==='done'?'Итоги':stats(w).started?'Продолжить':'Начать'} ›</b>
           </button>
-        })}
-      </div>
-      <h2>Шаблоны тренировок</h2>
-      <div className="program-actions">
-       <Button onClick={()=>begin(fresh())}>＋ Новая тренировка</Button>
-       <Button onClick={()=>{if(!d)patch({draft:fresh()});else if(d.edit){screen('edit');return}
-         select([]);find('');filter('');screen('library')}}>Библиотека</Button>
-      </div>
-      {d && (
-        <button className="link" onClick={() => screen('edit')}>
-          Продолжить черновик · {d.title || 'Без названия'}
-        </button>
-      )}
+          <div className="mini">
+           {arrows(week.workouts,i,rows=>updateWeek(week.id,rows))}
+           <button className="link" onClick={()=>oneWeek(w)}>Изменить только эту неделю</button>
+          </div>
+        </div>)}
+      </details>}
+      <h2>Тренировки</h2>
       <Tabs className="shelf-tabs" aria-label="Источник тренировок" value={section} onValueChange={v=>{sectionTo(v);searchPlans('')}} items={[{value:'mine',label:'Мои · '+plans.length},{value:'base',label:'Готовые · '+standard.length}]}/>
       {(section==='mine'?plans:standard).length>4&&<input type="search" aria-label="Найти программу" value={term} onChange={ev=>searchPlans(ev.target.value)} placeholder="Название или упражнение"/>}
       {section==='mine'&&!plans.length&&<div className="start-plan">
@@ -490,20 +524,20 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
           <details className="preview-plan"><summary>{t.exercises.length} упр. · Посмотреть состав</summary>
           {t.description&&<p>{t.description}</p>}{t.exercises.map((e,j)=><div key={e.id}>{j+1}. {e.name}<small>{dose(e)}</small></div>)}</details>
           <div className="tools">
-            <Button variant="filled" onClick={() => add(t)}>
-              В неделю {week.number}
+            <Button variant="filled" onClick={() => {const found=week.workouts.find(w=>matchesPlan(w,t));found?open(found.id):add(t)}}>
+              {week.workouts.some(w=>matchesPlan(w,t))?'Открыть в неделе':'В неделю '+week.number}
             </Button>
             <Button onClick={() => begin(t)}>Изменить</Button>
           </div>
           <div className="mini">
             {arrows(plans, i, (plans) => patch({ plans }))}
-            <button onClick={() => begin(copy(t))}>Копия</button>
+            <button onClick={() => begin(copy(t))}>Дублировать</button>
             <DeleteControl number={t.id} plan={t.title} onDelete={()=>patch({plans:plans.filter(x=>x.id!==t.id)})}/>
           </div>
         </section>
       ))}
       {section==='base'&&<div className="program-grid">{standard.filter(matches).map(workoutCard)}</div>}
-      {week.workouts.length>0&&<button className="link" onClick={()=>go('builder')}>Редактировать упражнения недели →</button>}
+
     </>
   )
   const catalog = mode === 'library' && (
@@ -632,6 +666,10 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
               </button>
             ))}
           </div>
+          <div className="mini palette" role="group" aria-label="Цвет тренировки">
+            {tones.map((tone,i)=><button key={tone} data-tone={i} aria-label={tone} aria-pressed={(d.tone??0)===i} onClick={()=>change({tone:i})}><span>{(d.tone??0)===i?'✓':''}</span></button>)}
+          </div>
+          <small>{d.localWeek?'Изменения только для недели '+weeks.find(w=>w.id===d.localWeek)?.number:'Черновик сохраняется автоматически'}</small>
           <Field
             label="Описание"
             value={d.description}
@@ -789,7 +827,12 @@ export function Studio({ rootVisit, data, set, standard, week, picker, add, go, 
       key={mode + (d?.edit?.id || '')}
       className="studio stack animate-viewEnter" data-mode={!d?'list':d.edit&&mode==='edit'?'exercise':mode}
     >
-      {mode === 'list' || !d ? (
+      {mode==='program'?<Planner {...{plans,weeks,week,data,patch,apply}} create={()=>begin(fresh())} back={()=>screen('list')}/>:
+       mode==='standalone'&&data.exerciseDraft?<><h1>Новое упражнение</h1>
+        <Exercise e={data.exerciseDraft} update={exerciseDraft=>patch({exerciseDraft})}
+         cancel={()=>{patch({exerciseDraft:null});screen('list')}}
+         save={x=>{patch({library:[...library,x],exerciseDraft:null});screen('list');notify('Добавлено в библиотеку')}}/>
+       </>:mode === 'list' || !d ? (
         menu
       ) : mode === 'library' ? (
         catalog

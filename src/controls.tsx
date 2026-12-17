@@ -293,7 +293,7 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
       if (optionAt(event.target) === preview) onValueChange(preview)
       setPreview(null)
     } : undefined}>
-    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled }: TrackerProps) => ({ value, label, icon:className==='workout-picker' ? workoutIcon(value) : icon, disabled }))}
+    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, icon:className==='workout-picker' ? (mark?<span className='workout-mark' data-tone={tone}>{mark}</span>:workoutIcon(value)) : icon, disabled }))}
       value={value ?? preview} onValueChange={preview ? next=>{setPreview(null);onValueChange(next)} : isTheme ? selectTab : onValueChange} size={size ?? 'md'}
       aria-label={props['aria-label']} highlightClassName="tracker-tab-highlight"
       className={`tracker-glass-tabs ${className}`} />
@@ -769,7 +769,7 @@ export function validBackup(file:TrackerProps) {
   const distinct = (list:any[]) => Array.isArray(list) && list.every(x=>typeof x?.id==='string' && x.id) &&
     new Set(list.map(x=>x.id)).size === list.length
   const validCount = (v:unknown, max:number) => v == null || (typeof v==='number' && Number.isInteger(v) && v>=1 && v<=max)
-  const workouts = (rows:any[]) => distinct(rows) && rows.length>0 && rows.every(row =>
+  const workouts = (rows:any[]) => distinct(rows) && rows.every(row =>
     typeof row.title==='string' && validText(row.description) && validText(row.icon) &&
     (row.groups==null || Array.isArray(row.groups) && row.groups.every(g=>typeof g==='string')) &&
     validText(row.note) && validText(row.shortTitle) &&
@@ -785,6 +785,9 @@ export function validBackup(file:TrackerProps) {
   if(st!=null && (!Array.isArray(st.plans)||!Array.isArray(st.library)||
     (st.plans.length&&!workouts(st.plans))||!distinct(st.library)||
     !workouts([{id:'catalog',title:'',exercises:st.library}])||
+    (st.drafts!=null&&!workouts(st.drafts))||
+    (st.programs!=null&&(!distinct(st.programs)||!st.programs.every(p=>typeof p.title==='string' && Array.isArray(p.rows)&&p.rows.length>0&&p.rows.every(row=>Array.isArray(row)&&row.every(id=>typeof id==='string')))))||
+    (st.exerciseDraft!=null&&typeof st.exerciseDraft.name!=='string')||
     (st.draft!=null&&!workouts([st.draft]))))return false
   return distinct(file?.weeks) && file.weeks.length>0 &&
     file.weeks.every((week:any)=>Number.isInteger(week.number) && week.number>0 && workouts(week.workouts)) &&

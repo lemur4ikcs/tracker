@@ -13,6 +13,8 @@ def route(r):
  if u.endswith('/dev/'):r.fulfill(path='docs/dev/index.html',content_type='text/html')
  elif 'raw.githubusercontent' in u:r.fulfill(path='docs/index.html',content_type='text/html')
  else:r.abort()
+from legacy import seed
+seed(page)
 page.route('**/*',route)
 def start():
  page.goto('https://localhost/dev/')
@@ -36,8 +38,8 @@ all.climbglass_apple_v2=JSON.stringify(s);localStorage[key]=JSON.stringify(all)
 }""")
 f=start()
 click('＋ Конструктор')
-assert f.locator('.studio section.stack').count()==40
-click('＋ Новая тренировка')
+assert f.locator('.studio section.paper.stack').count()==40
+click('Создать тренировку')
 click('＋ Добавить упражнение')
 f.get_by_label('Поиск',exact=True).fill('Статика 299')
 f.locator('.roll button').filter(has_text='Статика 299').wait_for()

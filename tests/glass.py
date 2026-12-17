@@ -16,6 +16,8 @@ def route(request):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME"), args=["--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    from legacy import seed
+    seed(page)
     page.route("**/*", route)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))

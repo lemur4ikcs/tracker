@@ -71,7 +71,7 @@ with sync_playwright() as pw:
         assert circle.evaluate(offset)==paused
         key.click()
         f.locator('.dock button').first.click()
-        f.locator('.starts').wait_for()
+        f.locator('.launch').wait_for()
         f.locator('.dock button').nth(3).click()
         assert circle.evaluate(offset)>paused
         page.close()

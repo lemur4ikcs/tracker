@@ -512,3 +512,25 @@
 .tracker-v2 .wellbeing-control [role=radio]::after{
  box-shadow:inset 0 0 0 1px #dceaff82,inset 0 5px 12px #cddfff30,0 2px 10px #91baff24
 }
+
+.create-tools small,.studio .compose small{color:var(--muted);line-height:1.45}
+.tracker-v2 .studio .create-tools .quiet-key{min-height:46px;white-space:normal;line-height:1.25}
+.studio .week-order>div{padding:8px 0;border-top:1px solid var(--stroke)}
+.studio .week-order summary{padding-block:8px;font-weight:600;cursor:pointer}
+.studio .week-order .mini button{min-height:40px}
+.studio .week-order .mini .link{flex:1;white-space:normal;line-height:1.2}
+.studio .weekly-session[aria-pressed=true]{background:color-mix(in srgb,var(--signal) 12%,transparent);color:var(--signal)}
+.studio fieldset input[type=radio]{width:20px;height:20px;accent-color:#00a8ff}
+.studio .meta .mini:has([aria-label^="Значок"]),.studio .palette{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.studio .meta .mini button[data-tone],.studio .meta .mini [aria-label^="Значок"]{min-width:0;padding:0;height:42px;font-size:20px}
+.palette span{display:grid;place-items:center;border-radius:50%;width:24px;height:24px;background:var(--tone);color:var(--page);font-size:16px;margin:auto}
+[data-tone]{--tone:var(--signal)}
+[data-tone="1"]{--tone:#69df98}.apple-light [data-tone="1"]{--tone:#007339}
+[data-tone="2"]{--tone:#ffbb60}.apple-light [data-tone="2"]{--tone:#924800}
+[data-tone="3"]{--tone:#c2a4ff}.apple-light [data-tone="3"]{--tone:#6733a8}
+[data-tone="4"]{--tone:#ff90bd}.apple-light [data-tone="4"]{--tone:#a91f59}
+[data-tone="5"]{--tone:#66ddd6}.apple-light [data-tone="5"]{--tone:#006963}
+.workout-mark{color:var(--tone);font:22px/20px system-ui}
+.tracker-v2 .training-context .workout-picker [role=radio]:has(.workout-mark)>span:last-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.tracker-v2 .training-context .segment-scroll[data-section=workout]{overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.tracker-v2 .segment-scroll[data-section=workout]:not(:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"])) .workout-picker [role=radio]{flex:0 0 94px;width:94px}

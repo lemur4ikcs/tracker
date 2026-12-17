@@ -13,6 +13,8 @@ def route(r):
  if u.endswith('/dev/'):r.fulfill(path='docs/dev/index.html',content_type='text/html')
  elif 'raw.githubusercontent' in u:r.fulfill(path='docs/index.html',content_type='text/html')
  else:r.abort()
+from legacy import seed
+seed(page)
 page.route('**/*',route)
 def start():
  page.goto('https://localhost/dev/')
@@ -36,7 +38,7 @@ def fill(label,text):
 def add():
  click('＋ Добавить упражнение')
 def new(title):
- click('＋ Новая тренировка')
+ click('Создать тренировку')
  fill('Название тренировки',title)
 def save():
  click('Сохранить')
@@ -51,7 +53,7 @@ f.locator('.roll button').first.click()
 f.locator('.sticky-add button').first.click()
 f.locator('.itemtitle').first.click()
 f.locator('.load-picker').click()
-f.get_by_role('option',name='Повторения').click()
+f.get_by_role('option',name='Подходы и повторения').click()
 fill('Подходы','4')
 click('Готово')
 click('Просмотр')
@@ -60,7 +62,7 @@ save()
 s=state()
 assert s['studio']['plans'][0]['exercises'][0]['sets']==4
 assert s['template'][0]['exercises'][0]['sets']==1
-click('Копия')
+click('Дублировать')
 save()
 s=state()['studio']['plans']
 assert len(s)==2 and s[0]['id']!=s[1]['id'] and s[0]['exercises'][0]['id']!=s[1]['exercises'][0]['id']
@@ -77,7 +79,7 @@ f.locator('.item select').first.select_option('Блок')
 f.locator('details .mini button').first.click()
 assert state()['studio']['draft']['exercises'][0]['group']=='Тяга'
 save()
-f.locator('.studio section .tools button').nth(4).click()
+f.locator('.studio section.paper .tools button').nth(4).click()
 f.locator('.brief .check-control').first.click()
 done=f.locator('.status-row [data-status=done]')
 assert done.get_attribute('aria-pressed')=='true'

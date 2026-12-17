@@ -30,7 +30,7 @@ const glyphs={
 export function Sign({name}){
  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" aria-hidden="true"><path d={glyphs[name]}/></svg>
 }
-const destinations=[['home','Главная'],['studio','Программы'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
+const destinations=[['home','Главная'],['studio','Конструктор'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
 export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
@@ -55,13 +55,13 @@ export const Ridge=React.memo(function Ridge(){
 })
 const record=e=>[e.weight&&e.weight+' кг',e.edge&&e.edge+' мм',e.reps&&'Повторы: '+e.reps,e.note].filter(Boolean).join(' · ')
 const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
-export function Home({week,weeks,picker,open,go,stats,studio}){
+export function Home({create,week,weeks,picker,open,go,stats,studio}){
  return <div className="launch animate-viewEnter">
   <div className="route-title"><h1>Главная</h1>{picker}</div>
-  <HomeContent key={week.id} {...{week,weeks,open,go,stats,studio}}/>
+  <HomeContent key={week.id} {...{create,week,weeks,open,go,stats,studio}}/>
  </div>
 }
-function HomeContent({week,weeks,open,go,stats,studio}){
+function HomeContent({create,week,weeks,open,go,stats,studio}){
  const [query,search]=React.useState('')
  const rows=week.workouts
  const history=React.useMemo(()=>{
@@ -101,7 +101,7 @@ function HomeContent({week,weeks,open,go,stats,studio}){
  return <div className="launch-grid">
    <section>
     <h2>{active.length?'Продолжить тренировку':'Выбери тренировку'}</h2>
-    {!rows.length&&<p>На этой неделе пока нет тренировок. Выбери готовую программу или создай свою.</p>}
+    {!rows.length&&<p>На этой неделе пока нет тренировок. Создай свою или выбери готовую в конструкторе.</p>}
     <div className="starts">
      {[...active,...rows.filter(t=>!active.includes(t))].map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
@@ -114,8 +114,8 @@ function HomeContent({week,weeks,open,go,stats,studio}){
      })}
     </div>
     <div className="launch-tools">
-     <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':rows.length?'＋ Конструктор':'Выбрать программу'}</Button>
-     <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
+     {!rows.length&&!studio.draft?<Button variant="filled" onClick={create}>Создать тренировку</Button>:<Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</Button>}
+      {!rows.length?<Button onClick={()=>go('studio')}>Конструктор</Button>:<Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>}
     </div>
    </section>
    <section className="finder">

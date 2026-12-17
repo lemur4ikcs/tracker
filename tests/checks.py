@@ -13,6 +13,8 @@ def route(r):
  if u.endswith('/dev/'):r.fulfill(path='docs/dev/index.html',content_type='text/html')
  elif 'raw.githubusercontent' in u:r.fulfill(path='docs/index.html',content_type='text/html')
  else:r.abort()
+from legacy import seed
+seed(page)
 page.route('**/*',route)
 def start():
  page.goto('https://localhost/dev/')

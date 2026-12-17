@@ -13,6 +13,8 @@ def route(r):
  if u.endswith('/dev/'):r.fulfill(path='docs/dev/index.html',content_type='text/html')
  elif 'raw.githubusercontent' in u:r.fulfill(path='docs/index.html',content_type='text/html')
  else:r.abort()
+from legacy import seed
+seed(page)
 page.route('**/*',route)
 def start():
  page.goto('https://localhost/dev/')
@@ -33,7 +35,7 @@ f.locator('.reveal').first.click()
 shot('expanded')
 f.locator('.main-navigation [role=radio]').nth(1).click()
 shot('studio')
-click('＋ Новая тренировка')
+click('Создать тренировку')
 shot('form')
 def field(s,v):f.get_by_label(s,exact=True).fill(v)
 def state():return page.evaluate("()=>JSON.parse(JSON.parse(localStorage['tracker:dev:v1']).climbglass_apple_v2)")
@@ -58,7 +60,7 @@ click('Черновик →')
 assert f.get_by_label('Название тренировки').input_value()=='Сила пальцев'
 click('Сохранить')
 shot('saved')
-f.locator('.studio section .tools button').first.click()
+f.locator('.studio section.paper .tools button').first.click()
 shot('plan')
 f.locator('.brief .check-control').first.click()
 page.wait_for_timeout(250)
@@ -89,7 +91,7 @@ assert st['weeks'][0]['workouts'][-1]['exercises'][2]['seconds']==7
 assert st['weeks'][0]['workouts'][-1]['title']=='Сила пальцев'
 f.locator('.week-add-button').click()
 page.wait_for_timeout(750)
-f.locator('.studio section .tools button').first.click()
+f.locator('.studio section.paper .tools button').first.click()
 page.wait_for_timeout(500)
 assert state()['weeks'][1]['workouts'][-1]['title']=='Изменённая'
 f.locator('.main-navigation [role=radio]').nth(1).click()

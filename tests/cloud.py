@@ -24,7 +24,7 @@ const api={
 }
 """
 cloud=mock+'\n'+'\n'.join(Path('src/cloud.js').read_text().splitlines()[3:])
-rows={}
+rows={'isolated':{'owner':'isolated','revision':1,'payload':json.loads(Path('tests/legacy.json').read_text())}}
 def exchange(user,write):
     if write:
         rows[user]=dict(write,revision=write.get('revision',1))
@@ -80,8 +80,7 @@ with sync_playwright() as pw:
     login.get_by_text('Проверь код',exact=False).wait_for()
     login.close()
     p=device('a')
-    p.get_by_text('＋ Конструктор').click()
-    p.get_by_text('＋ Новая тренировка').click()
+    p.get_by_text('Создать тренировку').click()
     p.get_by_label('Название тренировки').fill('Тест синхронизации')
     p.wait_for_timeout(1450)
     assert rows['a']['payload']['studio']['draft']['title']=='Тест синхронизации'
@@ -99,7 +98,7 @@ with sync_playwright() as pw:
     q.locator('.roll button').first.click()
     q.locator('.sticky-add button').first.click()
     q.get_by_text('Сохранить',exact=True).click()
-    q.locator('.studio section .tools button').first.click()
+    q.locator('.studio section.paper .tools button').first.click()
     q.locator('.brief .check-control').first.click()
     q.wait_for_timeout(1450)
     assert rows['a']['payload']['studio']['plans'][0]['title']=='Без сети'
@@ -108,8 +107,8 @@ with sync_playwright() as pw:
     p.get_by_text('Мои · 1',exact=True).first.click()
     p.get_by_role('heading',name='Без сети',exact=False).wait_for()
     other=device('b')
-    other.get_by_text('＋ Конструктор').click()
-    other.get_by_text('＋ Новая тренировка').wait_for()
+    other.locator('.main-navigation [role=radio]').nth(1).click()
+    other.get_by_text('Создать тренировку').wait_for()
     assert not other.get_by_text('Без сети').count()
     assert not other.get_by_label('Название тренировки').count()
     print('OK: OTP error, draft sync, offline retry, separate accounts')
