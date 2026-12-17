@@ -51,4 +51,30 @@ with sync_playwright() as pw:
   expect(f.locator('.week-deck>div')).to_have_count(1,timeout=20000)
   expect(f.locator('.week-deck>[data-week]')).to_have_attribute('data-week',str(target-1))
  print('swipes OK')
+ # Reverse at a reproducible halfway position, even on a slow GPU.
+ jump=f.evaluate("""async()=>{
+  const deck=document.querySelector('.week-deck')
+  const buttons=document.querySelectorAll('.week-controls button')
+  buttons[2].click()
+  await Promise.resolve()
+  const original=deck.lastElementChild
+  const tracks=document.querySelectorAll('.week-deck>div,.week-index-number')
+  for(const node of tracks){
+   for(const a of node.getAnimations()){
+    a.pause()
+    a.currentTime=170
+   }
+  }
+  const x=()=>original.getBoundingClientRect().left
+  const before=x()
+  if(Math.abs(before-deck.getBoundingClientRect().left)<100)throw Error('Missing slide')
+  buttons[0].click()
+  await Promise.resolve()
+  if(deck.firstElementChild!==original)throw Error('Replaced page')
+  return Math.abs(before-x())
+ }""")
+ assert jump<2,jump
+ expect(f.locator('.week-deck>div')).to_have_count(1)
+ expect(f.locator('.week-deck>[data-week]')).to_have_attribute('data-week','0')
+ print('reversal jump',jump)
  b.close()

@@ -87,24 +87,14 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
   <HomeContent {...{week,weeks,open,go,stats,studio}}/>
  </div>
 }
-// The counter and cards start in the same commit. Use the shared frame
-// timestamp and bound progress after missed frames on a busy renderer.
+// The shared document timeline lets the compositor move both rails without
+// a JS write per frame. Linear Bezier time gives exactly 3t² − 2t³.
 export function slideWeek(node:HTMLElement,from:number,to:number){
- let previous:number, elapsed=0, frame:number
- const animation={onfinish:null as null|(()=>void),cancel:()=>cancelAnimationFrame(frame)}
- const paint=(x:number)=>{node.style.transform='translate3d('+x+'px,0,0)'}
- function tick(now:number){
-  elapsed+=Math.min(85,now-(previous??now))
-  previous=now
-  const t=Math.min(1,elapsed/340)
-  const progress=t*t*(3-2*t)
-  paint(from+(to-from)*progress)
-  if(t<1)frame=requestAnimationFrame(tick)
-  else animation.onfinish?.()
- }
- paint(from)
- frame=requestAnimationFrame(tick)
- return animation
+ const transform=(x:number)=>'translate3d('+x+'px,0,0)'
+ node.style.transform=transform(to)
+ return node.animate([{transform:transform(from)},{transform:transform(to)}],{
+  duration:340,easing:'cubic-bezier(.33333333,0,.66666667,1)'
+ })
 }
 
 function WeekDeck({index,children}){
@@ -119,7 +109,12 @@ function WeekDeck({index,children}){
   const finish=()=>setPage(current=>current===page?{index,previous:null}:current)
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return finish()
   const direction=Math.sign(index-page.previous.index)
-  const nodes=Array.from(rail.current.children) as HTMLElement[]
+  // Reuse the renderer's short motion guard. Keep existing textures and
+  // CSS fills visible. Pointer/keyboard input can resume lighting immediately.
+  const deck=rail.current
+  const deadline=String(performance.now()+800)
+  deck.dataset.dockSliding=deadline
+  const nodes=Array.from(deck.children) as HTMLElement[]
   const width=rail.current.clientWidth+12
   const offsets=nodes.map(node=>new DOMMatrixReadOnly(getComputedStyle(node).transform).m41)
   const animations=nodes.map((node,i)=>slideWeek(node,
@@ -128,7 +123,18 @@ function WeekDeck({index,children}){
    nodes[0].style.transform=''
    finish()
   }
-  return ()=>animations.forEach(a=>a.cancel())
+  return ()=>{
+   // Preserve the actual offsets on reversal. Let the last frame reach
+   // the screen before resuming the expensive lighting pass.
+   if(animations[1].playState!=='finished'){
+    const positions=nodes.map(node=>getComputedStyle(node).transform)
+    nodes.forEach((node,i)=>{node.style.transform=positions[i]})
+   }
+   animations.forEach(a=>a.cancel())
+   requestAnimationFrame(()=>{
+    if(deck.dataset.dockSliding===deadline)delete deck.dataset.dockSliding
+   })
+  }
  },[page])
  function end(event){
   const origin=touch.current
