@@ -87,11 +87,30 @@ export function Home({week,weeks,picker,open,go,stats,studio}){
   <HomeContent {...{week,weeks,open,go,stats,studio}}/>
  </div>
 }
-// Keep the outgoing React subtree (including its painted canvases) inert.
-// On reversal continue from the actual positions of both pages.
+// The counter and cards start in the same commit. Use the shared frame
+// timestamp and bound progress after missed frames on a busy renderer.
+export function slideWeek(node:HTMLElement,from:number,to:number){
+ let previous:number, elapsed=0, frame:number
+ const animation={onfinish:null as null|(()=>void),cancel:()=>cancelAnimationFrame(frame)}
+ const paint=(x:number)=>{node.style.transform='translate3d('+x+'px,0,0)'}
+ function tick(now:number){
+  elapsed+=Math.min(85,now-(previous??now))
+  previous=now
+  const t=Math.min(1,elapsed/340)
+  const progress=t*t*(3-2*t)
+  paint(from+(to-from)*progress)
+  if(t<1)frame=requestAnimationFrame(tick)
+  else animation.onfinish?.()
+ }
+ paint(from)
+ frame=requestAnimationFrame(tick)
+ return animation
+}
+
 function WeekDeck({index,children}){
  const rail=React.useRef<HTMLDivElement>(null)
  const last=React.useRef(children)
+ const touch=React.useRef(null)
  const [page,setPage]=React.useState({index,previous:null})
  if(index!==page.index)setPage({index,previous:{index:page.index,children:last.current}})
  React.useLayoutEffect(()=>{last.current=children})
@@ -100,19 +119,30 @@ function WeekDeck({index,children}){
   const finish=()=>setPage(current=>current===page?{index,previous:null}:current)
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return finish()
   const direction=Math.sign(index-page.previous.index)
-  const nodes=Array.from(rail.current.children)
+  const nodes=Array.from(rail.current.children) as HTMLElement[]
+  const width=rail.current.clientWidth+12
   const offsets=nodes.map(node=>new DOMMatrixReadOnly(getComputedStyle(node).transform).m41)
-  const width=rail.current.clientWidth
-  const animations=nodes.map((node,i)=>{
-   const running=node.getAnimations().find(a=>a.id==='week-slide')
-   const from=running||i?offsets[i]:direction*width
-   running?.cancel()
-   return node.animate([from,i?-direction*width:0].map(x=>({transform:'translate3d('+x+'px,0,0)'})),
-    {id:'week-slide',duration:200,easing:'cubic-bezier(.22,.82,.22,1)',fill:'forwards'})
-  })
-  animations[0].onfinish=()=>{animations[0].cancel();finish()}
+  const animations=nodes.map((node,i)=>slideWeek(node,
+   i||node.style.transform?offsets[i]:direction*width,i?-direction*width:0))
+  animations[1].onfinish=()=>{
+   nodes[0].style.transform=''
+   finish()
+  }
+  return ()=>animations.forEach(a=>a.cancel())
  },[page])
- return <div ref={rail} className="week-deck">
+ function end(event){
+  const origin=touch.current
+  touch.current=null
+  if(!origin||event.touches.length)return
+  const finger=event.changedTouches[0]
+  const dx=finger.clientX-origin.clientX,dy=finger.clientY-origin.clientY
+  if(Math.abs(dx)<Math.max(36,Math.abs(dy)*1.5))return
+  const title=dx<0?'Следующая неделя':'Предыдущая неделя'
+  rail.current.closest('.launch')?.querySelector<HTMLButtonElement>('button[title="'+title+'"]')?.click()
+ }
+ return <div ref={rail} className="week-deck"
+  onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}
+  onTouchCancel={()=>{touch.current=null}} onTouchEnd={end}>
   <div key={index} data-week={index}>{children}</div>
   {page.previous&&<div key={page.previous.index} inert aria-hidden="true">{page.previous.children}</div>}
  </div>

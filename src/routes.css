@@ -510,7 +510,7 @@
 .tracker-v2 .week-menu:not(.load-menu) [role=option]{color:var(--signal)!important}
 .tracker-v2 .week-controls>button:is([title="Предыдущая неделя"],[title="Следующая неделя"]):disabled{opacity:.32!important}
 .tracker-v2 .week-menu:not(.load-menu) [aria-selected=true]::after{background:currentColor}
-.week-deck{position:relative;overflow:clip;overflow-clip-margin:6px}
+.week-deck{touch-action:pan-y pinch-zoom;position:relative;overflow:clip;overflow-clip-margin:6px}
 .week-deck>[inert]{position:absolute;inset:0 0 auto;pointer-events:none}
 .warm-controls{position:fixed;top:0;left:0;opacity:0;pointer-events:none;contain:strict;width:160px;height:110px}
 @media(max-width:979.98px){

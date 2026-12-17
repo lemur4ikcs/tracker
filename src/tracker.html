@@ -2029,12 +2029,7 @@ function YI({percent:e}){let t=2*Math.PI*13,l=t*(1-Math.max(0,Math.min(100,e))/1
     }
 
     function slide(cell, from, to, outgoing, key) {
-      const transform = x => `translate3d(${x}px,0,0)`;
-      cell.node.style.transform = transform(to);
-      const animation = cell.node.animate([
-        {transform:transform(from)},
-        {transform:transform(to)},
-      ], {duration:200, easing:"cubic-bezier(.22,.82,.22,1)"});
+      const animation = NG.slideWeek(cell.node,from,to);
       cell.animation = animation;
       animation.onfinish = () => {
         if (cell.animation !== animation) return;
@@ -2065,6 +2060,7 @@ function YI({percent:e}){let t=2*Math.PI*13,l=t*(1-Math.max(0,Math.min(100,e))/1
     if (shouldAnimate) slide(active, positions.get(index) ?? direction * width, 0, false, index);
     else active.node.style.transform = "none";
   }, [index, text]);
+  f.default.useLayoutEffect(()=>()=>{for(const cell of cells.current.values())cell.animation?.cancel()},[]);
 
   const create = f.default.createElement;
   return create(NG.WeekButton,{number,weeks,choose},
