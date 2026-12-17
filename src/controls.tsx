@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom'
 import { GlassSwap } from './components/liquid-glass/glass-layer'
 import {SeriesStrip} from './series'
 export {sequence,useSeries} from './series'
-export { Home, Navigation, Session, slideWeek } from "./routes"
+export { Home, Navigation, Session } from "./routes"
 export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}

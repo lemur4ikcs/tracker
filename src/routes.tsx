@@ -31,35 +31,9 @@ export function Sign({name}){
  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" aria-hidden="true"><path d={glyphs[name]}/></svg>
 }
 const destinations=[['home','Главная'],['studio','Программы'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
-// All paths and styles ship inline. Warm the shared renderer and the icon
-// styles after paint without mounting any of the destination screens.
-function WarmControls(){
- const [warm,setWarm]=React.useState(false)
- React.useEffect(()=>{
-  let idle,stop
-  const prepare=()=>{
-   setWarm(true)
-   stop=setTimeout(()=>setWarm(false),1200)
-  }
-  const frame=requestAnimationFrame(()=>{
-   idle=window.requestIdleCallback?requestIdleCallback(prepare,{timeout:500}):setTimeout(prepare,32)
-  })
-  return ()=>{
-   cancelAnimationFrame(frame)
-   if(window.cancelIdleCallback)cancelIdleCallback(idle)
-   else clearTimeout(idle)
-   clearTimeout(stop)
-  }
- },[])
- return warm?<div className="warm-controls" inert aria-hidden="true">
-  <Button icon={<Sign name="timer"/>}>Старт</Button>
-  {Object.keys(glyphs).map(name=><Sign key={name} name={name}/>)}
- </div>:null
-}
 export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
-  <WarmControls/>
   <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Tracker</button>
   <nav aria-label="Навигация" onClickCapture={event=>{
     if(!event.target.closest('[role=radio][aria-checked=true]'))return
@@ -84,78 +58,11 @@ const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
 export function Home({week,weeks,picker,open,go,stats,studio}){
  return <div className="launch animate-viewEnter">
   <div className="route-title"><h1>Главная</h1>{picker}</div>
-  <HomeContent {...{week,weeks,open,go,stats,studio}}/>
- </div>
-}
-// The shared document timeline lets the compositor move both rails without
-// a JS write per frame. Linear Bezier time gives exactly 3t² − 2t³.
-export function slideWeek(node:HTMLElement,from:number,to:number){
- const transform=(x:number)=>'translate3d('+x+'px,0,0)'
- node.style.transform=transform(to)
- return node.animate([{transform:transform(from)},{transform:transform(to)}],{
-  duration:340,easing:'cubic-bezier(.33333333,0,.66666667,1)'
- })
-}
-
-function WeekDeck({index,children}){
- const rail=React.useRef<HTMLDivElement>(null)
- const last=React.useRef(children)
- const touch=React.useRef(null)
- const [page,setPage]=React.useState({index,previous:null})
- if(index!==page.index)setPage({index,previous:{index:page.index,children:last.current}})
- React.useLayoutEffect(()=>{last.current=children})
- React.useLayoutEffect(()=>{
-  if(!page.previous)return
-  const finish=()=>setPage(current=>current===page?{index,previous:null}:current)
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return finish()
-  const direction=Math.sign(index-page.previous.index)
-  // Reuse the renderer's short motion guard. Keep existing textures and
-  // CSS fills visible. Pointer/keyboard input can resume lighting immediately.
-  const deck=rail.current
-  const deadline=String(performance.now()+800)
-  deck.dataset.dockSliding=deadline
-  const nodes=Array.from(deck.children) as HTMLElement[]
-  const width=rail.current.clientWidth+12
-  const offsets=nodes.map(node=>new DOMMatrixReadOnly(getComputedStyle(node).transform).m41)
-  const animations=nodes.map((node,i)=>slideWeek(node,
-   i||node.style.transform?offsets[i]:direction*width,i?-direction*width:0))
-  animations[1].onfinish=()=>{
-   nodes[0].style.transform=''
-   finish()
-  }
-  return ()=>{
-   // Preserve the actual offsets on reversal. Let the last frame reach
-   // the screen before resuming the expensive lighting pass.
-   if(animations[1].playState!=='finished'){
-    const positions=nodes.map(node=>getComputedStyle(node).transform)
-    nodes.forEach((node,i)=>{node.style.transform=positions[i]})
-   }
-   animations.forEach(a=>a.cancel())
-   requestAnimationFrame(()=>{
-    if(deck.dataset.dockSliding===deadline)delete deck.dataset.dockSliding
-   })
-  }
- },[page])
- function end(event){
-  const origin=touch.current
-  touch.current=null
-  if(!origin||event.touches.length)return
-  const finger=event.changedTouches[0]
-  const dx=finger.clientX-origin.clientX,dy=finger.clientY-origin.clientY
-  if(Math.abs(dx)<Math.max(36,Math.abs(dy)*1.5))return
-  const title=dx<0?'Следующая неделя':'Предыдущая неделя'
-  rail.current.closest('.launch')?.querySelector<HTMLButtonElement>('button[title="'+title+'"]')?.click()
- }
- return <div ref={rail} className="week-deck"
-  onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null}}
-  onTouchCancel={()=>{touch.current=null}} onTouchEnd={end}>
-  <div key={index} data-week={index}>{children}</div>
-  {page.previous&&<div key={page.previous.index} inert aria-hidden="true">{page.previous.children}</div>}
+  <HomeContent key={week.id} {...{week,weeks,open,go,stats,studio}}/>
  </div>
 }
 function HomeContent({week,weeks,open,go,stats,studio}){
  const [query,search]=React.useState('')
- React.useLayoutEffect(()=>search(''),[week.id])
  const rows=week.workouts
  const history=React.useMemo(()=>{
   const map=new Map()
@@ -193,7 +100,6 @@ function HomeContent({week,weeks,open,go,stats,studio}){
  const featured=active[0]??rows.find(t=>t.status==='in_progress'&&t.exercises.length)
  return <div className="launch-grid">
    <section>
-    <WeekDeck index={weeks.indexOf(week)}>
     <h2>{active.length?'Продолжить тренировку':'Выбери тренировку'}</h2>
     {!rows.length&&<p>На этой неделе пока нет тренировок. Выбери готовую программу или создай свою.</p>}
     <div className="starts">
@@ -207,7 +113,6 @@ function HomeContent({week,weeks,open,go,stats,studio}){
       </HomeRow>
      })}
     </div>
-    </WeekDeck>
     <div className="launch-tools">
      <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':rows.length?'＋ Конструктор':'Выбрать программу'}</Button>
      <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
