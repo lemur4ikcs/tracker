@@ -534,3 +534,44 @@
 .tracker-v2 .training-context .workout-picker [role=radio]:has(.workout-mark)>span:last-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .tracker-v2 .training-context .segment-scroll[data-section=workout]{overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 .tracker-v2 .segment-scroll[data-section=workout]:not(:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"])) .workout-picker [role=radio]{flex:0 0 94px;width:94px}
+
+/* Keep the edge independent of the canvas material, including during presses. */
+.tracker-v2 .starts .home-row{border-color:transparent}
+.tracker-v2 .starts .home-row::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ border:1px solid color-mix(in srgb,var(--ink) 17%,transparent)
+}
+.tracker-v2 .starts .home-row[data-featured=true]::after{border-color:color-mix(in srgb,var(--signal) 33%,transparent)}
+.tracker-v2.apple-light{
+ --page:#f2f3f6;--paper:#fafafb;--apple-bg:var(--page);
+ --rail-milk:rgba(255,255,255,.83);--rail-active:rgba(224,225,227,.92);--rail-ink:#111113
+}
+.tracker-v2.apple-light .route-nav .main-navigation.dock{
+ --dock-surface:var(--rail-milk);--dock-pill:var(--rail-active);--ink:var(--rail-ink);--muted:var(--ink);--signal:var(--ink)
+}
+.tracker-v2.apple-light .route-nav .main-navigation>.dock-surface{
+ box-shadow:inset 0 0 0 1px #00000016,0 5px 18px #0001
+}
+.tracker-v2 .tracker-glass-tabs:not(.workout-picker){
+ --rail-ink:inherit;border-radius:999px;background:rgba(53,53,55,.73);
+ box-shadow:inset 0 0 0 1px #fff2,0 3px 9px #0002
+}
+.tracker-v2 .tracker-glass-tabs:not(.workout-picker) .tracker-tab-highlight{border-radius:999px;background:#0007;box-shadow:none}
+.tracker-v2.apple-light .tracker-glass-tabs:not(.workout-picker){
+ background:var(--rail-milk);box-shadow:inset 0 0 0 1px #00000016,0 3px 10px #0001
+}
+.tracker-v2.apple-light .tracker-glass-tabs:not(.workout-picker) .tracker-tab-highlight{background:var(--rail-active)}
+.tracker-v2.apple-light .tracker-glass-tabs:not(.workout-picker) [role=radio]{color:var(--rail-ink)}
+.tracker-v2 .week-menu:not(.load-menu) [role=option]{color:var(--ink)}
+.tracker-v2 .week-menu:not(.load-menu) [role=option][aria-selected=true]{
+ color:var(--signal);background:color-mix(in srgb,#00a8ff 14%,transparent);border-radius:14px;font-weight:650
+}
+.tracker-v2 .week-menu:not(.load-menu) [role=option][aria-selected=true]::after{background:#00a8ff}
+.tracker-v2.apple-light .finder .tracker-glass-input{clip-path:inset(-6px round 28px);box-shadow:0 2px 5px #0001}
+.tracker-v2 .week-context .relative:has(>svg[viewBox="0 0 34 34"])>span{
+ display:grid;place-items:center;inset:0;font-size:8px;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums
+}
+.tracker-v2 :is(.tracker-control-icon,.week-trash){flex-shrink:0;aspect-ratio:1}
+.tracker-v2 .week-context .week-controls .week-trash{flex:0 0 var(--week-diameter);padding:0;border-radius:50%}
+.tracker-v2 .chronos .clock-face{background-color:var(--tracker-panel);border-radius:24px}
+.tracker-v2 .chronos:not([data-focus=true]) .clock-face{background-color:var(--tracker-panel);padding:14px}
