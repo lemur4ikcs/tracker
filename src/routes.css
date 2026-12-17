@@ -504,3 +504,30 @@
 .tracker-v2 main .quiet-key[data-glass-host]:not([data-glass-ready]){
  background-color:var(--glass-tint,var(--flat));
 }
+
+.tracker-v2 .week-controls>button:is([title="Предыдущая неделя"],[title="Следующая неделя"]),
+.tracker-v2 .week-controls>button:is([title="Предыдущая неделя"],[title="Следующая неделя"]) svg,
+.tracker-v2 .week-menu:not(.load-menu) [role=option]{color:var(--signal)!important}
+.tracker-v2 .week-controls>button:is([title="Предыдущая неделя"],[title="Следующая неделя"]):disabled{opacity:.32!important}
+.tracker-v2 .week-menu:not(.load-menu) [aria-selected=true]::after{background:currentColor}
+.week-deck{position:relative;overflow:clip;overflow-clip-margin:6px}
+.week-deck>[inert]{position:absolute;inset:0 0 auto;pointer-events:none}
+.warm-controls{position:fixed;top:0;left:0;opacity:0;pointer-events:none;contain:strict;width:160px;height:110px}
+@media(max-width:979.98px){
+ .tracker-v2.apple-light .route-nav .main-navigation.dock{
+  --dock-surface:rgba(255,255,255,.82);--dock-pill:rgba(222,224,227,.91);
+  --ink:#101011;--muted:var(--ink);--signal:var(--ink)
+ }
+ .tracker-v2.apple-light .route-nav .main-navigation>.dock-surface{
+  box-shadow:inset 0 0 0 1px #00000014,0 5px 20px #0001
+ }
+}
+/* Keep labels and hit areas live. Only blend the optical layer into the
+   already-painted control, including when a cold GPU misses its first frame. */
+.tracker-v2 main button[data-glass-host]:not([data-glass-ready])>canvas{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .tracker-v2 main button[data-glass-host][data-glass-ready]>canvas{transition:opacity 100ms linear}
+ .tracker-v2 main :is(.quiet-key,.starts .home-row,.week-index)[data-glass-ready]{
+  transition:background-color 100ms linear,box-shadow 100ms linear,border-color 100ms linear,scale 130ms ease
+ }
+}

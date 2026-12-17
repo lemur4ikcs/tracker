@@ -31,9 +31,35 @@ export function Sign({name}){
  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" aria-hidden="true"><path d={glyphs[name]}/></svg>
 }
 const destinations=[['home','Главная'],['studio','Программы'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
+// All paths and styles ship inline. Warm the shared renderer and the icon
+// styles after paint without mounting any of the destination screens.
+function WarmControls(){
+ const [warm,setWarm]=React.useState(false)
+ React.useEffect(()=>{
+  let idle,stop
+  const prepare=()=>{
+   setWarm(true)
+   stop=setTimeout(()=>setWarm(false),1200)
+  }
+  const frame=requestAnimationFrame(()=>{
+   idle=window.requestIdleCallback?requestIdleCallback(prepare,{timeout:500}):setTimeout(prepare,32)
+  })
+  return ()=>{
+   cancelAnimationFrame(frame)
+   if(window.cancelIdleCallback)cancelIdleCallback(idle)
+   else clearTimeout(idle)
+   clearTimeout(stop)
+  }
+ },[])
+ return warm?<div className="warm-controls" inert aria-hidden="true">
+  <Button icon={<Sign name="timer"/>}>Старт</Button>
+  {Object.keys(glyphs).map(name=><Sign key={name} name={name}/>)}
+ </div>:null
+}
 export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
+  <WarmControls/>
   <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Tracker</button>
   <nav aria-label="Навигация" onClickCapture={event=>{
     if(!event.target.closest('[role=radio][aria-checked=true]'))return
@@ -58,11 +84,42 @@ const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
 export function Home({week,weeks,picker,open,go,stats,studio}){
  return <div className="launch animate-viewEnter">
   <div className="route-title"><h1>Главная</h1>{picker}</div>
-  <HomeContent key={week.id} {...{week,weeks,open,go,stats,studio}}/>
+  <HomeContent {...{week,weeks,open,go,stats,studio}}/>
+ </div>
+}
+// Keep the outgoing React subtree (including its painted canvases) inert.
+// On reversal continue from the actual positions of both pages.
+function WeekDeck({index,children}){
+ const rail=React.useRef<HTMLDivElement>(null)
+ const last=React.useRef(children)
+ const [page,setPage]=React.useState({index,previous:null})
+ if(index!==page.index)setPage({index,previous:{index:page.index,children:last.current}})
+ React.useLayoutEffect(()=>{last.current=children})
+ React.useLayoutEffect(()=>{
+  if(!page.previous)return
+  const finish=()=>setPage(current=>current===page?{index,previous:null}:current)
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return finish()
+  const direction=Math.sign(index-page.previous.index)
+  const nodes=Array.from(rail.current.children)
+  const offsets=nodes.map(node=>new DOMMatrixReadOnly(getComputedStyle(node).transform).m41)
+  const width=rail.current.clientWidth
+  const animations=nodes.map((node,i)=>{
+   const running=node.getAnimations().find(a=>a.id==='week-slide')
+   const from=running||i?offsets[i]:direction*width
+   running?.cancel()
+   return node.animate([from,i?-direction*width:0].map(x=>({transform:'translate3d('+x+'px,0,0)'})),
+    {id:'week-slide',duration:200,easing:'cubic-bezier(.22,.82,.22,1)',fill:'forwards'})
+  })
+  animations[0].onfinish=()=>{animations[0].cancel();finish()}
+ },[page])
+ return <div ref={rail} className="week-deck">
+  <div key={index} data-week={index}>{children}</div>
+  {page.previous&&<div key={page.previous.index} inert aria-hidden="true">{page.previous.children}</div>}
  </div>
 }
 function HomeContent({week,weeks,open,go,stats,studio}){
  const [query,search]=React.useState('')
+ React.useLayoutEffect(()=>search(''),[week.id])
  const rows=week.workouts
  const history=React.useMemo(()=>{
   const map=new Map()
@@ -100,6 +157,7 @@ function HomeContent({week,weeks,open,go,stats,studio}){
  const featured=active[0]??rows.find(t=>t.status==='in_progress'&&t.exercises.length)
  return <div className="launch-grid">
    <section>
+    <WeekDeck index={weeks.indexOf(week)}>
     <h2>{active.length?'Продолжить тренировку':'Выбери тренировку'}</h2>
     {!rows.length&&<p>На этой неделе пока нет тренировок. Выбери готовую программу или создай свою.</p>}
     <div className="starts">
@@ -113,6 +171,7 @@ function HomeContent({week,weeks,open,go,stats,studio}){
       </HomeRow>
      })}
     </div>
+    </WeekDeck>
     <div className="launch-tools">
      <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':rows.length?'＋ Конструктор':'Выбрать программу'}</Button>
      <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
