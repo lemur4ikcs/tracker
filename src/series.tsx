@@ -78,11 +78,19 @@ function signals(){
 export function useSeries(clock:any,arc:any,paint:any,plan:Stage[],sound:boolean){
  const [audio]=React.useState(signals)
  const [state,setState]=React.useState({index:-1,running:false})
- const run=React.useRef({rows:[] as Stage[],index:-1,until:0,left:0,running:false,frame:0,sound})
+ const run=React.useRef({rows:[] as Stage[],index:-1,until:0,left:0,running:false,frame:0,wake:0,sound})
  const r=run.current
  const duration=()=>1000*(r.rows[r.index]?.seconds||0)
+ // The visible ring follows the display. Without a ring, wake just
+ // before each digit change and keep the original audio deadline.
+ function schedule(ms:number){
+  const remaining=ms-(Math.ceil(ms/1000)-1)*1000
+  if(!arc.current && remaining>35){
+   r.wake=window.setTimeout(()=>{r.wake=0;if(r.running)r.frame=requestAnimationFrame(tick)},remaining-24)
+  }else r.frame=requestAnimationFrame(tick)
+ }
  function show(ms:number){
-  paint(arc.current,ms,duration())
+  if(arc.current)paint(arc.current,ms,duration())
   if(Math.ceil(ms/1000)!==Math.ceil(clock.read()/1000))clock.write(ms)
  }
  function notify(){
@@ -109,10 +117,10 @@ export function useSeries(clock:any,arc:any,paint:any,plan:Stage[],sound:boolean
    queue()
    flushSync(notify)
   }
-  if(r.running){show(r.until-now);r.frame=requestAnimationFrame(tick)}
+  if(r.running){show(r.until-now);schedule(r.until-now)}
  }
  function halt(){
-  cancelAnimationFrame(r.frame);audio.stop()
+  clearTimeout(r.wake);r.wake=0;cancelAnimationFrame(r.frame);audio.stop()
   if(r.running)r.left=Math.max(0,r.until-performance.now())
   r.running=false
  }
@@ -151,6 +159,13 @@ export function useSeries(clock:any,arc:any,paint:any,plan:Stage[],sound:boolean
  React.useLayoutEffect(()=>{
   if(r.index<0)paint(arc.current,1,1)
   else paint(arc.current,r.running?r.until-performance.now():r.left,duration())
+  // Re-entering the timer cancels the low-frequency background wakeup.
+  if(arc.current && r.running && r.wake){
+   clearTimeout(r.wake)
+   r.wake=0
+   cancelAnimationFrame(r.frame)
+   r.frame=requestAnimationFrame(tick)
+  }
  })
  const rows=state.index<0?plan:r.rows
  const stage=rows[state.index]
@@ -164,6 +179,9 @@ export function useSeries(clock:any,arc:any,paint:any,plan:Stage[],sound:boolean
 
 const names={prep:'Подготовка',hang:'Вис',pause:'Пауза',rest:'Отдых'}
 const fmt=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+const Segments=React.memo(function Segments({rows,index}:any){
+ return <>{rows.map((s,i)=><span key={i} style={{flex:s.seconds+' 0 0px'}} title={names[s.phase]+' · '+fmt(s.seconds)} data-kind={s.phase} data-current={i===index} data-past={i<index}/>)}</>
+})
 export function SeriesStrip({series,clock}:any){
  const {rows,index}=series
  const seconds=Math.ceil(React.useSyncExternalStore(clock.subscribe,clock.read) as number/1000)
@@ -175,7 +193,7 @@ export function SeriesStrip({series,clock}:any){
  return <section className="series" aria-label="Вся серия">
   <header><h2>Вся серия</h2><span>Всего {fmt(total)}</span></header>
   <div className="interval-strip" role="progressbar" aria-label="Прошло в серии" aria-valuemin={0} aria-valuemax={total} aria-valuenow={passed} aria-valuetext={fmt(passed)+' из '+fmt(total)}>
-    {rows.map((s,i)=><span key={i} style={{flex:s.seconds+' 0 0px'}} title={names[s.phase]+' · '+fmt(s.seconds)} data-kind={s.phase} data-current={i===index} data-past={i<index}/>)}
+    <Segments rows={rows} index={index}/>
     <i style={{left:percent+'%'}}/>
   </div>
   <footer><b>{current?names[current.phase]+' · '+fmt(seconds):index<0?'Этапов · '+rows.length:'Завершено'}</b><span>Осталось {fmt(left)}</span></footer>

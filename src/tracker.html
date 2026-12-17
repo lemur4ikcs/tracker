@@ -2085,7 +2085,8 @@ function paintTrackerTimerArc(arc, remaining, duration) {
   if (!arc) return;
   const fraction = duration > 0 ? Math.max(0, Math.min(1, remaining / duration)) : 0;
   arc.setAttribute("stroke-dashoffset", trackerTimerCircumference * (1 - fraction));
-  arc.setAttribute("opacity", fraction > 0 ? "1" : "0");
+  const opacity = fraction > 0 ? "1" : "0";
+  if (arc.getAttribute("opacity") !== opacity) arc.setAttribute("opacity", opacity);
 }
 
 function _v(){

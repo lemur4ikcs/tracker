@@ -13,12 +13,18 @@ float sampleMask(vec2 p){
 void main(){
   vec2 p = vec2(gl_FragCoord.x, size.y * ratio - gl_FragCoord.y) / ratio;
   vec2 q = p - center;
+  // Most fragments belong to untouched labels outside the lens.
+  if (abs(q.x)>halfBox.x || abs(q.y)>halfBox.y || lift<.001) {
+    float a=sampleMask(p);
+    gl_FragColor=vec4(ink*a,a);
+    return;
+  }
   float r = min(halfBox.x,halfBox.y);
   vec2 v = q - clamp(q,vec2(r)-halfBox,halfBox-vec2(r));
   float radial = length(v);
   float d = r-radial;
   vec3 mask;
-  if (d < 0. || lift < .001) {
+  if (d < 0.) {
     mask=vec3(sampleMask(p));
   } else {
     vec2 n=v/max(radial,.001);
@@ -494,7 +500,7 @@ function install(root,index){
   cancelAnimationFrame(frame);clearTimeout(gesture?.timer);renderer?.dispose()
  }}
 }
-export function Dock({items,value,onValueChange}){
+export const Dock=React.memo(function Dock({items,value,onValueChange}){
  const ref=React.useRef(null),engine=React.useRef(null)
  const index=Math.max(0,items.findIndex(i=>i.value===value))
  React.useLayoutEffect(()=>{
@@ -515,4 +521,4 @@ export function Dock({items,value,onValueChange}){
     engine.current.request(next,()=>onValueChange(items[next].value))
    }}>{icon}<span>{label}</span></button>)}
  </div>
-}
+})

@@ -134,6 +134,19 @@ function workoutIcon(id:string) {
   </svg>
 }
 
+// Paint a single rim and composite its opacity instead of interpolating
+// several blurred shadows for every display refresh.
+function pressRim(cell:Element|null|undefined,duration:number,offset:number,easing:string){
+ if(!cell)return
+ const frames=[{opacity:0},{opacity:1,offset},{opacity:0}]
+ if(typeof KeyframeEffect!=='undefined' && 'pseudoElement' in KeyframeEffect.prototype){
+  cell.animate(frames,{duration,easing,pseudoElement:'::after'})
+ }else{
+  const shadow=getComputedStyle(cell,'::after').boxShadow
+  cell.animate([{boxShadow:'none'},{boxShadow:shadow,offset},{boxShadow:'none'}],{duration,easing})
+ }
+}
+
 export function Tabs({ items, value, onValueChange, className = '', size, ...props }: TrackerProps) {
   const scope = React.useRef<HTMLDivElement>(null)
   const previous = React.useRef<HTMLElement | null>(null)
@@ -164,11 +177,7 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
       cell?.querySelector('span:last-child')?.animate([
         {scale:'1'}, {scale:'.94',offset:.2}, {scale:'1.06',offset:.56}, {scale:'1'}
       ],{duration:310,easing:'ease-out'})
-      cell?.animate([
-        {boxShadow:'inset 0 0 0 1px transparent'},
-        {boxShadow:'inset 0 0 0 1px #bde6ff80, inset 0 5px 16px #91ceff38',offset:.27},
-        {boxShadow:'inset 0 0 0 1px transparent'}
-      ],{duration:340,easing:'ease-out'})
+      pressRim(cell,340,.27,'ease-out')
     }
     if (!needsPreview) return
     window.clearTimeout(clearTimer.current)
@@ -177,11 +186,9 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
     const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
     if (motion && !isTimer) {
       const cell = rail?.querySelector('[role=radio][aria-checked=true]')
-      cell?.animate([
-        {scale:'.95',boxShadow:'inset 0 0 0 1px transparent'},
-        {scale:'1.105',boxShadow:'inset 0 0 0 1px #dceaff82, inset 0 5px 12px #cddfff30, 0 2px 10px #91baff24',offset:.38},
-        {scale:'1',boxShadow:'inset 0 0 0 1px transparent'}
-      ],{duration:380,easing:'cubic-bezier(.25,.68,.32,1)'})
+      const easing='cubic-bezier(.25,.68,.32,1)'
+      cell?.animate([{scale:'.95'},{scale:'1.105',offset:.38},{scale:'1'}],{duration:380,easing})
+      pressRim(cell,380,.38,easing)
     }
     if (motion && !parseFloat(rail?.querySelector('canvas')?.style.width || '0')) {
       rail?.querySelector('[data-glass-highlight]')?.animate([
