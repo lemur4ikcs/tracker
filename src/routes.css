@@ -364,10 +364,10 @@
   box-shadow:inset 0 1px 1px #ffffff20,inset 0 -1px 1px #ffffff0e
  }
  @media(prefers-reduced-motion:no-preference){
-  .dock-surface{will-change:transform;transition:transform 270ms cubic-bezier(.3,0,.2,1)}
-  .dock-surface[data-pressed]{transform:scale(1.022);transition:transform 135ms cubic-bezier(.43,0,.30,1)}
-  .dock-surface::after{will-change:opacity;transition:opacity 255ms cubic-bezier(.3,0,.3,1)}
-  .dock-surface[data-pressed]::after{opacity:1;transition:opacity 135ms cubic-bezier(.43,0,.30,1)}
+  .dock-surface{will-change:transform;transition:transform 320ms cubic-bezier(.36,0,.32,1)}
+  .dock-surface[data-pressed]{transform:scale(1.022);transition:transform 180ms cubic-bezier(.42,0,.42,1)}
+  .dock-surface::after{will-change:opacity;transition:opacity 320ms cubic-bezier(.36,0,.32,1)}
+  .dock-surface[data-pressed]::after{opacity:1;transition:opacity 180ms cubic-bezier(.42,0,.42,1)}
  }
  .dock{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
  .tracker-v2 .route-nav .dock [role=radio],.tracker-v2 .route-nav .dock [role=radio] svg{
@@ -496,3 +496,11 @@
 .tracker-v2.apple-light .session .brief .check-control[aria-pressed=true]{color:#041c11;--glass-tint:#41d989;background:#41d989}
 .tracker-v2.apple-light .starts .start-icon[data-sport=w2]{color:#6941ab}
 .tracker-v2.apple-light .starts .start-icon[data-sport=w1]{color:#924b00}
+
+/* Paint the existing button material before New Liquid Glass has a texture. */
+.tracker-v2 main :is(.quiet-key,.starts .home-row,.week-index)[data-glass-host]:not([data-glass-ready]){
+ box-shadow:inset 0 1px 2px #ffffff38,inset 0 -2px 4px #ffffff12,0 3px 7px #0002!important;
+}
+.tracker-v2 main .quiet-key[data-glass-host]:not([data-glass-ready]){
+ background-color:var(--glass-tint,var(--flat));
+}

@@ -34,6 +34,7 @@ with sync_playwright() as pw:
           const tab=document.querySelectorAll('.main-navigation [role=radio]')[index]
           const start=performance.now()
           tab.click()
+          if(document.querySelector('[data-dock-sliding]')) throw Error('Glass blocked by dock')
           let frames=0,first=null
           for (;;) {
             await new Promise(requestAnimationFrame)
@@ -48,11 +49,19 @@ with sync_playwright() as pw:
           }
         }""", [index, selector])
         print(index, selector, result, flush=True)
-        # The engine may spread texture uploads across successive frames.
+        # The target should be ready with the first group of visible buttons.
         assert result["first"] <= 5, result
-        assert result["frames"] <= 12, result
+        assert result["frames"] <= 5, result
         page.wait_for_timeout(1200)
 
+    frame.evaluate("""()=>{
+      const tabs=document.querySelectorAll('.main-navigation [role=radio]')
+      for(const i of [1,3,2,0]){
+        tabs[i].click()
+        if(document.querySelector('[data-dock-sliding]')) throw Error('Glass blocked on repeat')
+      }
+    }""")
+    page.wait_for_timeout(600)
     # Touch the first available control right after navigation.
     tabs.nth(2).tap()
     check = frame.locator(".brief .check-control").first
