@@ -375,7 +375,9 @@ function install(root,index){
  function request(i,commit){
   if(i===selected)return
   select(i)
-  commit()
+  // Start the lens immediately, but let React yield while preparing the page.
+  // Only the engine knows the newest selection during an interrupted render.
+  React.startTransition(commit)
  }
  function select(i){
   if(i===selected)return
@@ -508,7 +510,7 @@ export function Dock({items,value,onValueChange}){
  return <div ref={ref} className="main-navigation dock" role="radiogroup" aria-label="Разделы" aria-orientation="horizontal">
   <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
   {items.map(({label,icon,value:key},i)=><button type="button" key={key} role="radio" aria-label={label} aria-checked={i===index} tabIndex={i===index?0:-1}
-   onClick={()=>engine.current.request(i,()=>{if(index!==i)onValueChange(key)})}
+   onClick={()=>engine.current.request(i,()=>onValueChange(key))}
    onKeyDown={e=>{
     const j=({ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:items.length-1})[e.key]
     if(j==null)return

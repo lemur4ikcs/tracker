@@ -44,5 +44,18 @@ for mode in ('regular','rapid','timer'):
  d=f.evaluate("()=>{measure=false;return deltas}")
  json.dump(d,open(dest/(mode+'.json'),'w'))
  print(mode,len(d),round(1000*len(d)/sum(d),2),[round(sorted(d)[int(len(d)*p)],1) for p in [.5,.95,.99]],round(max(d),1),sum(x>25 for x in d),sum(x>=50 for x in d),sum(max(0,round(x/16.667)-1) for x in d),flush=True)
+# A reverse tap can land before React commits the first destination.
+# Wait past the lens handoff so the old screen cannot satisfy the check.
+f.locator('.launch').wait_for()
+buttons=f.locator('.main-navigation [role=radio]')
+for order in ([2,0],[1,3,4,0,2]):
+ f.evaluate("""order=>{const tabs=document.querySelectorAll('.main-navigation [role=radio]');
+ for(const index of order)tabs[index].click()}""",order)
+ page.wait_for_timeout(700)
+ assert buttons.nth(order[-1]).get_attribute('aria-checked')=='true',order
+ assert f.locator('.launch' if order[-1]==0 else '.session').is_visible(),order
+buttons.nth(2).press('Home')
+f.locator('.launch').wait_for()
+assert buttons.first.get_attribute('aria-checked')=='true'
 assert not errors,errors
 browser.close()
