@@ -51,7 +51,7 @@
 .meter [data-ok=true]{background:#51c69b}
 .tracker-v2 .session .exercise-list{display:block;padding:0;background:transparent}
 .session .brief{gap:14px}
-.session .brief .check-control{border-radius:15px;background:var(--flat);--glass-tint:var(--flat)}
+.session .brief .check-control,.tracker-v2 .control-primer .prime-check{border-radius:15px;background:var(--flat);--glass-tint:var(--flat)}
 .tracker-v2 .session .brief .check-control[aria-pressed=true]{
  background:var(--mint);--glass-tint:var(--mint);color:white
 }
@@ -447,7 +447,7 @@
 .program-choices button{flex:1;min-height:44px;font-size:13px;white-space:normal;line-height:1.25}
 
 .tracker-v2 .chronos .clock-keys{grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:8px}
-.tracker-v2 .chronos .clock-keys .tracker-control-icon{width:52px;height:52px;aspect-ratio:1;border-radius:50%;min-width:0}
+.tracker-v2 .chronos .clock-keys .tracker-control-icon,.tracker-v2 .control-primer .prime-clock{width:52px;height:52px;aspect-ratio:1;border-radius:50%;min-width:0}
 .tracker-v2 .clock-keys .tracker-control-icon svg{width:21px;height:21px}
 .chronos .series{width:100%;margin-top:16px;font-variant-numeric:tabular-nums}
 .series :is(header,footer){display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
@@ -553,7 +553,7 @@
  box-shadow:inset 0 0 0 1px #00000016,0 5px 18px #0001
 }
 .tracker-v2 .tracker-glass-tabs:not(.workout-picker){
- --rail-ink:inherit;border-radius:999px;background:rgba(53,53,55,.73);
+ border-radius:999px;background:rgba(53,53,55,.73);
  box-shadow:inset 0 0 0 1px #fff2,0 3px 9px #0002
 }
 .tracker-v2 .tracker-glass-tabs:not(.workout-picker) .tracker-tab-highlight{border-radius:999px;background:#0007;box-shadow:none}
@@ -575,3 +575,13 @@
 .tracker-v2 .week-context .week-controls .week-trash{flex:0 0 var(--week-diameter);padding:0;border-radius:50%}
 .tracker-v2 .chronos .clock-face{background-color:var(--tracker-panel);border-radius:24px}
 .tracker-v2 .chronos:not([data-focus=true]) .clock-face{background-color:var(--tracker-panel);padding:14px}
+
+@media(prefers-reduced-motion:no-preference){
+ .tracker-v2 .compact .check-control{--glass-swap-time:128.21ms;--glass-letter-time:128.21ms}
+ .tracker-v2 .compact .check-control.animate-springPop{animation-duration:78.97ms;--glass-letter-time:157.95ms}
+}
+/* Limit relayout to the changing row's contents without clipping the rim. */
+.tracker-v2 .compact .unfold>div{contain:layout;overflow-anchor:none}
+.tracker-v2 .tracker-settings-scroll{contain:layout paint;isolation:isolate}
+.control-primer{position:fixed;inset:0 auto auto 0;width:84px;height:140px;opacity:0;pointer-events:none;contain:strict;overflow:hidden}
+.tracker-v2 .control-primer .prime-check{width:44px;height:44px;padding:0}

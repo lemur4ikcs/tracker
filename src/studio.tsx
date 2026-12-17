@@ -510,12 +510,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       </details>}
       <h2>Тренировки</h2>
       <Tabs className="shelf-tabs" aria-label="Источник тренировок" value={section} onValueChange={v=>{sectionTo(v);searchPlans('')}} items={[{value:'mine',label:'Мои · '+plans.length},{value:'base',label:'Готовые · '+standard.length}]}/>
-      {(section==='mine'?plans:standard).length>4&&<input type="search" aria-label="Найти программу" value={term} onChange={ev=>searchPlans(ev.target.value)} placeholder="Название или упражнение"/>}
+      {(section==='mine'?plans:standard).length>4&&<input type="search" aria-label="Найти тренировку" value={term} onChange={ev=>searchPlans(ev.target.value)} placeholder="Название или упражнение"/>}
       {section==='mine'&&!plans.length&&<div className="start-plan">
         <h2>Пока нет своих шаблонов</h2>
         <p>Создай тренировку или сохрани копию готовой.</p>
       </div>}
-      {q&&!(section==='mine'?plans:standard).some(matches)&&<p role="status">Таких программ нет</p>}
+      {q&&!(section==='mine'?plans:standard).some(matches)&&<p role="status">Таких тренировок нет</p>}
       {section==='mine'&&plans.map((t, i) => matches(t)&&(
         <section className="paper stack" key={t.id}>
           <h3>

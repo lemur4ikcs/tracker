@@ -271,7 +271,11 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         const attr = root.getAttribute('aria-orientation') ?? root.getAttribute('data-orientation')
         vertical = attr === 'vertical' || attr === 'horizontal' ? attr === 'vertical' : isColumn(options())
       }
-      root.style.touchAction = vertical ? 'pan-x' : 'pan-y'
+      // Native scrolling wins in an overflowing workout rail. A pointercancel
+      // returns the lens to its selection. Taps and non-scrolling drags stay intact.
+      const rail = root.closest<HTMLElement>('[data-section="workout"].segment-scroll')
+      root.style.touchAction = !vertical && rail && rail.scrollWidth > rail.clientWidth + 1
+        ? 'pan-x pan-y' : vertical ? 'pan-x' : 'pan-y'
     }
     const clampGoal = (x: number, y: number, all: ReturnType<typeof options>, near: ReturnType<typeof options>[number], r: number | null): Box => {
       if (vertical) {
@@ -691,6 +695,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       }
     })
     ro.observe(root)
+    const rail = root.closest<HTMLElement>('[data-section="workout"].segment-scroll')
+    if (rail) ro.observe(rail)
     engine.add(view)
 
     return () => {

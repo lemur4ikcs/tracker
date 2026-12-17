@@ -11,18 +11,21 @@ export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
 const resetOptics={...quietOptics,colorSpeed:1.3}
+const checkOn={...completionOptics,colorSpeed:completionOptics.colorSpeed*1.5}
+const checkOff={...resetOptics,colorSpeed:resetOptics.colorSpeed*1.5}
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const [popping,pop]=React.useState(false)
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
  const status=!!props['data-status']
- const feedback=status || className.includes('check-control')
+ const check=className.includes('check-control')
+ const feedback=status || check
  const completed=feedback && props['aria-pressed']===true
  if(status){
   attrs.onClickCapture=()=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pop(true)}
   attrs.onAnimationEnd=e=>{if(e.animationName==='springPop')pop(false)}
  }
  const content=label=><><GlassLayer material={material}
-   optics={completed?completionOptics:feedback?resetOptics:quietOptics}
+   optics={check?(completed?checkOn:checkOff):status?(completed?completionOptics:resetOptics):quietOptics}
    blur={0} pull={status || pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}<GlassSwap>{label}</GlassSwap></>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }
@@ -351,7 +354,7 @@ export const Settings = Object.assign(function Settings({open,onOpenChange,child
     return () => document.body.classList.remove("settings-visible")
   }, [open])
   return <GlassDialog open={open} onOpenChange={onOpenChange}>
-    <GlassDialogContent className="tracker-settings-pane">
+    <GlassDialogContent data-glass-frost="" className="tracker-settings-pane">
       {children}
       <GlassDialogFooter><GlassDialogClose>Закрыть</GlassDialogClose></GlassDialogFooter>
     </GlassDialogContent>

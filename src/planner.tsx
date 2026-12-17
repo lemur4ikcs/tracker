@@ -7,7 +7,7 @@ export function Planner({plans,weeks,week,data,patch,apply,back,create}){
  const programs=data.programs||[]
  const program=programs.find(p=>p.id===data.programId)
  const [preview,show]=useState(false)
- const [first,start]=useState(week.id)
+ const first=weeks.some(w=>w.id===program?.firstWeek)?program.firstWeek:week.id
  const [policy,choose]=useState('')
  const edit=(fields)=>patch({programs:programs.map(p=>p===program?{...p,...fields}:p)})
  if(!program)return <>
@@ -57,7 +57,7 @@ export function Planner({plans,weeks,week,data,patch,apply,back,create}){
  return <>
   <div className="line"><h1>Программа</h1><button className="link" onClick={()=>patch({programId:null})}>К программам</button></div>
   <label>Название программы<input maxLength={80} value={program.title} onChange={e=>edit({title:e.target.value})}/></label>
-  <label>Начать с недели<select value={first} onChange={e=>start(e.target.value)}>
+  <label>Начать с недели<select value={first} onChange={e=>edit({firstWeek:e.target.value})}>
    {weeks.map(w=><option key={w.id} value={w.id}>Неделя {w.number}</option>)}
   </select></label>
   {rows.map((ids,i)=><section key={i} className="paper stack">

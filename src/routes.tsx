@@ -31,9 +31,37 @@ export function Sign({name}){
  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" aria-hidden="true"><path d={glyphs[name]}/></svg>
 }
 const destinations=[['home','Главная'],['studio','Конструктор'],['workouts','Тренировки'],['timer','Таймер'],['progress','Дневник']].map(([value,label])=>({value,label,icon:<Sign name={value}/>}))
+// Styles, SVGs and the New Liquid Glass engine ship inline. Warm just two
+// common resting surfaces in the engine's bounded cache after first paint.
+function PrimeControls(){
+ const [warm,setWarm]=React.useState(false)
+ React.useEffect(()=>{
+  if (!matchMedia('(pointer:coarse) and (max-width:979px)').matches) return
+  let idle,release
+  const prime=()=>{
+   if(document.hidden)return
+   setWarm(true)
+   release=setTimeout(()=>setWarm(false),650)
+  }
+  const paint=requestAnimationFrame(()=>{
+   idle=window.requestIdleCallback?window.requestIdleCallback(prime):setTimeout(prime,180)
+  })
+  return ()=>{
+   cancelAnimationFrame(paint)
+   if(window.cancelIdleCallback)window.cancelIdleCallback(idle)
+   else clearTimeout(idle)
+   clearTimeout(release)
+  }
+ },[])
+ return warm?<div inert aria-hidden="true" data-glass-skip="" className="control-primer">
+  <Button className="prime-check">1</Button>
+  <Button className="prime-clock" icon={<Sign name="timer"/>}/>
+ </div>:null
+}
 export function Navigation({view,go,settings,reset}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
+  <PrimeControls/>
   <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Tracker</button>
   <nav aria-label="Навигация" onClickCapture={event=>{
     if(!event.target.closest('[role=radio][aria-checked=true]'))return
@@ -147,7 +175,7 @@ export function Session({week,item,stats,picker,tabs,go,children}){
      <button onClick={()=>document.getElementById('workout-summary')?.scrollIntoView({block:'start'})}>К итогам ↓</button></div>
    </div>
    <button className="rail-action" onClick={()=>go('timer')}><Sign name="timer"/>Таймер</button>
-   <button className="rail-action" onClick={()=>go('studio')}><Sign name="studio"/>Мои программы</button>
+   <button className="rail-action" onClick={()=>go('studio')}><Sign name="studio"/>Конструктор</button>
   </aside>
   <div className="session-content" key={week.id+item.id} data-next={next}>{rows}{summary}</div>
  </div>

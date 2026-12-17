@@ -45,6 +45,15 @@ with sync_playwright() as pw:
             if (tab.getAttribute('aria-checked')!=='true') continue
             const button=document.querySelector(selector)
             if (!button) continue
+            if (frames===0) {
+              const rect=button.getBoundingClientRect()
+              const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)
+              const css=getComputedStyle(button)
+              if (!button.contains(hit)||button.disabled||css.visibility!=='visible'||Number(css.opacity)===0)
+                throw Error('First frame unusable: '+selector)
+              if (!button.hasAttribute('data-glass-ready') && css.backgroundColor==='rgba(0, 0, 0, 0)' && css.backgroundImage==='none')
+                throw Error('First frame material missing: '+selector)
+            }
             if (first===null && document.querySelector('main button[data-glass-ready]')) first=frames
             if (button.hasAttribute('data-glass-ready')) return {first,frames,elapsed}
             frames++

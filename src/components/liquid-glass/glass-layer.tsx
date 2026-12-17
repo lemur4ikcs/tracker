@@ -1258,7 +1258,15 @@ export function GlassLayer({
     target.addEventListener('pointercancel', onUp)
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
+    // Tinted controls can join the first engine frame. Do not wait for a
+    // separate intersection delivery after paint. IO handles later scrolling.
+    if (!clear && host.closest('main')) {
+      const box = host.getBoundingClientRect()
+      view.visible = box.width > 0 && box.height > 0 && box.bottom > 0 &&
+        box.top < innerHeight && box.right > 0 && box.left < innerWidth
+    }
     const io = new IntersectionObserver(([entry]) => {
+      if (view.visible === entry.isIntersecting) return
       view.visible = entry.isIntersecting
       dirty()
     })
@@ -1284,6 +1292,8 @@ export function GlassLayer({
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
+      // The dialog's own scroll content isn't part of its backdrop.
+      if (box && host.hasAttribute('data-glass-frost') && host.contains(box)) return
       if (!box) page.scrolled = true
       else if (box.contains(host)) page.stale = true
       else {

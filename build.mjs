@@ -23,6 +23,14 @@ const controlsBundle = await build({
   plugins: [{
     name: 'tracker-react-runtime',
     setup(bundle) {
+      // Tracker owns its document. In WebKit, asking a sandboxed document
+      // for its embedder's frameElement throws and prevents UI styles mounting.
+      bundle.onLoad({ filter: /@ui-sdk\/core\/dist\/foundation\/platform\/style\.js$/ }, async ({path}) => {
+        const code = await readFile(path, 'utf8');
+        const walk = 'at = at.defaultView?.frameElement?.ownerDocument';
+        assert.ok(code.includes(walk), 'Review UI SDK nonce lookup on upgrade');
+        return {contents: code.replace(walk, 'at = null'), loader: 'js'};
+      });
       bundle.onResolve({ filter: /^(react|react-dom|react\/jsx-runtime)$/ }, ({ path }) =>
         ({ path, namespace: 'tracker-react-runtime' }));
       bundle.onLoad({ filter: /.*/, namespace: 'tracker-react-runtime' }, ({ path }) =>

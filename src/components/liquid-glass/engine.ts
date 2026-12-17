@@ -2440,6 +2440,7 @@ function createEngine(): GlassEngine | null {
   // Identical, untextured buttons can share the pixels drawn in this frame.
   // Bounded reuse across section switches. Only untextured, unlit buttons
   // with identical dimensions and shader inputs qualify. Never retain a host.
+  const touchDisplay = matchMedia('(pointer:coarse) and (max-width:979px)')
   const surfaces: { key:number; canvas:HTMLCanvasElement; values:number[] }[] = []
   const twins = new Map<number, {canvas:HTMLCanvasElement; values:number[]}[]>()
 
@@ -2668,7 +2669,12 @@ function createEngine(): GlassEngine | null {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    // Only sample the frosted material at reduced resolution. Text, controls,
+    // borders in the DOM and the moving dock lens retain native resolution.
+    const pane = touchDisplay.matches && v.canvas.parentElement?.hasAttribute('data-glass-frost')
+    const density = window.devicePixelRatio || 1
+    const dpr = pane ? Math.min(1.25, density * .8)
+      : Math.min(density, touchDisplay.matches && v.button && m.width > 160 ? 1.5 : 2)
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {
@@ -3013,7 +3019,9 @@ function createEngine(): GlassEngine | null {
     if (fresh && on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])) return
     on.sent = sent.slice()
     let remember = 0
-    if (refresh && v.button && !r && !count && !glow && !blob && !pointer.active && !seen) {
+    // Identical check buttons can cross-fade together on a theme change.
+    // Share their current frame too, but retain only unlit resting frames.
+    if (!r && !count && !glow && !blob && !pointer.active && !seen && !light) {
       const key = devW * 65536 + devH
       const group = twins.get(key) ?? []
       const twin = group.find(t => t.values.length === sent.length && sent.every((n,i)=>n===t.values[i]))
@@ -3024,7 +3032,7 @@ function createEngine(): GlassEngine | null {
         v.drawn?.()
         return
       }
-      if (!light && !v.held && devW*devH <= 49152) remember = key
+      if (refresh && !v.held && devW*devH <= 131072) remember = key
       group.push({canvas:v.canvas,values:on.sent})
       twins.set(key,group)
     }
@@ -3063,7 +3071,7 @@ function createEngine(): GlassEngine | null {
     // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,
     // into a smaller picture that the glass then reads.
     const sigma = r && !blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
-    const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
+    const texel = sigma >= FROST_PASS.sigma && (pane || 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area) ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
     const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
     if (texel >= 2 && frostRoom(fw, fh)) {
@@ -3100,7 +3108,17 @@ function createEngine(): GlassEngine | null {
       v.ctx.drawImage(glCanvas, only.x, glCanvas.height - devH + only.y, only.w, only.h, only.x, only.y, only.w, only.h)
     } else v.ctx.drawImage(glCanvas, 0, glCanvas.height - devH, devW, devH, 0, 0, devW, devH)
     if (remember) {
-      const copy = surfaces.length < 12 ? document.createElement('canvas') : surfaces.shift()!.canvas
+      // Bound both the number of canvases and the pixel budget (~5 MiB).
+      let pixels = devW * devH
+      for (const entry of surfaces) pixels += entry.canvas.width * entry.canvas.height
+      let spare: HTMLCanvasElement | undefined
+      while (surfaces.length && (surfaces.length >= 32 || pixels > 1310720)) {
+        const old = surfaces.shift()!.canvas
+        pixels -= old.width * old.height
+        old.width = 0
+        spare = old
+      }
+      const copy = spare ?? document.createElement('canvas')
       copy.width = devW
       copy.height = devH
       const context = copy.getContext('2d')
@@ -3330,7 +3348,7 @@ function createEngine(): GlassEngine | null {
         scrolling.boxes.add(box)
         let b: DOMRect | undefined
         for (const [v, a] of mirrored) {
-          if (!v.visible || !a.w || scrolling.beside.has(v) || box.contains(v.canvas)) continue
+          if (!v.visible || !a.w || scrolling.beside.has(v) || box.contains(v.canvas) || v.canvas.parentElement?.closest('[data-glass-frost]')?.contains(box)) continue
           b ??= box.getBoundingClientRect()
           const c = v.canvas.getBoundingClientRect()
           if (!(b.right > c.left - a.reach && b.left < c.right + a.reach && b.bottom > c.top - a.reach && b.top < c.bottom + a.reach)) continue
