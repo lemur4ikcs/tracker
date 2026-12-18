@@ -28,16 +28,16 @@ with sync_playwright() as pw:
     if live:
         import json
         from pathlib import Path
-        page.goto("https://lemur4ikcs.github.io/tracker/dev/")
-        expect(page.locator("header")).to_contain_text(live, timeout=60000)
+        # Seed the disposable guest before the first render can save its empty state.
         snapshot = json.dumps({"climbglass_apple_v2": Path("tests/legacy.json").read_text()})
-        page.evaluate("x=>localStorage['tracker:dev:v1']=x",snapshot)
-        page.reload()
+        page.add_init_script("if(self===top && location.hostname==='lemur4ikcs.github.io' && location.pathname==='/tracker/dev/')localStorage['tracker:dev:v1']="+json.dumps(snapshot))
+        page.goto("https://lemur4ikcs.github.io/tracker/dev/")
         expect(page.locator("header")).to_contain_text(live, timeout=60000)
     else:
         page.goto("https://localhost/dev/")
     page.wait_for_selector("iframe")
     frame = page.frames[-1]
+    frame.locator(".starts .home-row").first.wait_for()
     frame.locator(".starts .home-row[data-glass-ready]").first.wait_for()
     tabs = frame.locator(".main-navigation [role=radio]")
 
