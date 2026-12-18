@@ -839,7 +839,9 @@ export function GlassLayer({
             const changed = sampled && (now.some((v, i) => Math.abs(v - next[i]) > 0.004) || !!border !== !!nextBorder)
             color = [now, next]
             border = nextBorder ? [nowBorder, nextBorder] : null
-            colorT = changed ? 0 : 1
+            // The check fades from its lit colour. The old tint must not
+            // occupy the first frame of the incoming glyph.
+            colorT = changed && !host.classList.contains('check-control') ? 0 : 1
             sampled = true
             if (changed) engine.wake()
           }

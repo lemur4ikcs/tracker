@@ -2197,7 +2197,7 @@ function createEngine(): GlassEngine | null {
   // small the glass is (which set of values it takes), its height, and what holds it.
   // A surface keeps one too, for a choice pressed in it (`choice`): the same light with GLOW's
   // `select` values, measured in the choice's own height.
-  type Flash = { glow: Spring; spread: Spring; x: number; y: number; hold: number; level: number; small: number; height: number; by: number; key: boolean; choice: boolean; halo: boolean; brief: boolean }
+  type Flash = { checkBefore?: string | null; glow: Spring; spread: Spring; x: number; y: number; hold: number; level: number; small: number; height: number; by: number; key: boolean; choice: boolean; halo: boolean; brief: boolean }
   /** What counts as a choice inside a surface. */
   const CHOICES = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-pick])'
   const flashes = new Map<GlassView, Flash>()
@@ -2232,6 +2232,7 @@ function createEngine(): GlassEngine | null {
     f.small = choice ? 0 : 1 - smooth(2, 2.4, (on ?? host).offsetWidth / Math.max(f.height, 1))
     const tune = flashTune(f.small, f.brief)
     f.level = Math.min(Math.max(f.glow.x, 0) + (choice ? tune.select : 1), tune.stack)
+    f.checkBefore = host.classList.contains('check-control') ? host.getAttribute('aria-pressed') : null
     f.hold = tune.hold
     wake()
     return f
@@ -2245,11 +2246,22 @@ function createEngine(): GlassEngine | null {
       f.glow.x = f.glow.v = f.spread.x = f.spread.v = f.hold = 0
       return changed
     }
+    // GlassSwap and aria-pressed change in the same commit. End the minimum
+    // hold on that frame, including a tap shorter than a single paint.
+    if (f.checkBefore != null) {
+      if (hostOf(v)?.getAttribute('aria-pressed') !== f.checkBefore) {
+        f.glow.x = f.level
+        f.glow.v = f.hold = 0
+        f.key = false
+        f.by = -1
+        f.checkBefore = null
+      } else if (f.by === -1 && !f.key && f.hold <= 0) f.checkBefore = null
+    }
     const lit = f.by !== -1 || f.key || f.hold > 0
     const holding = f.hold > 0
     f.hold = Math.max(0, f.hold - dt)
     const tune = flashTune(f.small, f.brief)
-    // Only shorten the return to rest. Rise, hold and intensity are shared.
+    // Keep the same return speed for both states of the check.
     const fade = v.canvas.closest('.check-control') ? tune.fadeSpeed * 2 : tune.fadeSpeed
     const a = stepSpring(f.glow, lit ? f.level : 0, { omega: lit ? tune.riseSpeed : fade, zeta: 1 }, dt)
     const b = stepSpring(f.spread, lit || f.glow.x > 0.004 ? 1 : 0, { omega: tune.spreadSpeed, zeta: 1 }, dt)

@@ -11,8 +11,6 @@ export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
 const resetOptics={...quietOptics,colorSpeed:1.3}
-const checkOn={...completionOptics,colorSpeed:completionOptics.colorSpeed*3}
-const checkOff={...resetOptics,colorSpeed:resetOptics.colorSpeed*3}
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const [popping,pop]=React.useState(false)
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
@@ -25,7 +23,7 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
   attrs.onAnimationEnd=e=>{if(e.animationName==='springPop')pop(false)}
  }
  const content=label=><><GlassLayer material={material}
-   optics={check?(completed?checkOn:checkOff):status?(completed?completionOptics:resetOptics):quietOptics}
+   optics={feedback?(completed?completionOptics:resetOptics):quietOptics}
    blur={0} pull={status || pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}<GlassSwap>{label}</GlassSwap></>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }

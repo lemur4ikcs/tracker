@@ -617,3 +617,6 @@
 .studio .plan-row [aria-pressed=true] .add-mark{background:var(--accent-fill);color:var(--on-fill)}
 .tracker-v2 .studio .builder-tabs button[role=radio]>span{font-size:clamp(11px,3.4vw,14px);letter-spacing:-.035em}
 .studio .create-tools,.studio .paper.stack{overflow-wrap:anywhere}
+
+/* Center swapped checkmarks and numbers without a text baseline gap. */
+.tracker-v2 .brief .check-control>span[aria-hidden]{display:inline-flex;align-items:center;justify-content:center;line-height:1}

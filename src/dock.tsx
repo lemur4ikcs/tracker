@@ -33,6 +33,13 @@ void main(){
     float lens=edge*edge*lift;
     vec2 src=center+q/(1.+.15*lift);
     vec2 bend=n*vec2(1.,.55)*r*lens*mix(.012,.36,cap);
+    // A hard change in sample position at the rim cuts through glyphs
+    // and repeats their edges. Join the stationary pixels continuously.
+    #ifdef BOTTOM_DOCK
+    float inside=smoothstep(0.,r*.72,d);
+    src=mix(p,src,inside);
+    bend*=inside;
+    #endif
     vec2 split=bend*.068*cap;
     mask=cap < .001 || edge < .001 ? vec3(sampleMask(src-bend)) : vec3(sampleMask(src-bend-split),sampleMask(src-bend),sampleMask(src-bend+split));
   }
@@ -54,7 +61,8 @@ function optics(canvas){
   gl.deleteShader(shader)
  }
  attach(gl.VERTEX_SHADER,'attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}')
- attach(gl.FRAGMENT_SHADER,fragment)
+ attach(gl.FRAGMENT_SHADER,canvas.parentElement?.classList.contains('dock')
+  ? '#define BOTTOM_DOCK\n'+fragment : fragment)
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return}
  const buffer=gl.createBuffer(),texture=gl.createTexture()
@@ -261,8 +269,8 @@ function install(root,index){
   box=root.getBoundingClientRect()
   const a=buttons[0].getBoundingClientRect(),b=buttons[1].getBoundingClientRect()
   // A dialog measures at 92% during entry. Keep the lens in local coordinates.
-  const sx=box.width ? root.offsetWidth/box.width : 1
-  const sy=box.height ? root.offsetHeight/box.height : 1
+  const sx=secondary && box.width ? root.offsetWidth/box.width : 1
+  const sy=secondary && box.height ? root.offsetHeight/box.height : 1
   start=(a.left-box.left+a.width/2)*sx
   step=(b.left-a.left)*sx
   y=(a.top-box.top+a.height/2)*sy
