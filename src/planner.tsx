@@ -1,9 +1,9 @@
 import React,{useState} from 'react'
-import {Button,notify} from './controls'
+import {Button,notify,AddMark} from './controls'
 
 // Programs reference templates. Each application creates independent week records.
 export const matchesPlan=(item,plan)=>item.planId===plan.id||item.id===plan.id
-export function Planner({plans,weeks,week,data,patch,apply,back,create}){
+export function Planner({plans,weeks,week,data,patch,apply,arrows,create}){
  const programs=data.programs||[]
  const program=programs.find(p=>p.id===data.programId)
  const [preview,show]=useState(false)
@@ -11,19 +11,20 @@ export function Planner({plans,weeks,week,data,patch,apply,back,create}){
  const [policy,choose]=useState('')
  const edit=(fields)=>patch({programs:programs.map(p=>p===program?{...p,...fields}:p)})
  if(!program)return <>
-  <div className="line"><h1>Программы</h1><button className="link" onClick={back}>К списку</button></div>
-  <p>Выбери тренировки для каждой недели. Перед добавлением можно проверить расписание.</p>
-  {!plans.length?<Button variant="filled" onClick={create}>Создать тренировку</Button>:
+  <section className="create-tools stack">
    <Button variant="filled" onClick={()=>{
     const id=crypto.randomUUID()
-    patch({programId:id,programs:[...programs,{id,title:'',rows:[[],[]]}]})
-   }}>Создать программу</Button>}
+    patch({programId:id,programs:[...programs,{id,title:'',firstWeek:week.id,rows:[[],[]]}]})
+   }}>Создать программу</Button>
+   <small>Распредели тренировки по неделям. Расписание изменится только после подтверждения.</small>
+  </section>
   {programs.map(p=><button key={p.id} className="weekly-session" onClick={()=>patch({programId:p.id})}>
-   {p.title||'Без названия'} · {p.rows.length} нед. ›
+   <span>{p.title||'Черновик'}<small>{p.rows.length} нед. · {p.rows.flat().length} тренировок</small></span><b>Открыть ›</b>
   </button>)}
  </>
  const rows=program.rows
  const index=weeks.findIndex(w=>w.id===first)
+ const changeRow=(i,ids)=>edit({rows:rows.map((row,j)=>i===j?ids:row)})
  const targets=rows.map((ids,i)=>{
   const current=weeks[index+i]
   const items=ids.map(id=>plans.find(p=>p.id===id)).filter(Boolean)
@@ -40,6 +41,8 @@ export function Planner({plans,weeks,week,data,patch,apply,back,create}){
   {targets.map(({current,items,number,pending},i)=><section key={i} className="paper stack">
    <h3>Неделя {number}</h3>
    {!!current?.workouts.length&&<small>Уже в плане · {current.workouts.map(t=>t.title).join(', ')}</small>}
+   {current?.workouts.some(t=>t.status==='done'||t.note||t.exercises.some(e=>e.note||e.checks?.some(Boolean)))&&
+    <small>Есть записи. Отметки и заметки сохранятся.</small>}
    {items.map(t=><div key={t.id}>{t.title} · {!pending.includes(t)?'уже есть':changes[i].includes(t)?'добавить':'пропустить'}</div>)}
   </section>)}
   {conflict&&<fieldset className="paper stack"><legend>В некоторых неделях уже есть план</legend>
@@ -60,18 +63,37 @@ export function Planner({plans,weeks,week,data,patch,apply,back,create}){
   <label>Начать с недели<select value={first} onChange={e=>edit({firstWeek:e.target.value})}>
    {weeks.map(w=><option key={w.id} value={w.id}>Неделя {w.number}</option>)}
   </select></label>
+  <Button onClick={create}>Создать тренировку</Button>
+  {!plans.length&&<small>Сначала собери тренировку. После сохранения вернёшься к этой программе.</small>}
   {rows.map((ids,i)=><section key={i} className="paper stack">
    <div className="line"><h3>Неделя {targets[i].number}</h3>
-    {rows.length>1&&<button className="link danger" onClick={()=>edit({rows:rows.filter((_,j)=>j!==i)})}>Убрать неделю</button>}
+    {rows.length>1&&<div className="mini" role="group" aria-label={'Порядок недели '+targets[i].number}>
+      {arrows(rows,i,rows=>edit({rows}))}
+    </div>}
    </div>
-   {plans.map(t=><button key={t.id} className="weekly-session" aria-pressed={ids.includes(t.id)}
-    onClick={()=>edit({rows:rows.map((r,j)=>i!==j?r:ids.includes(t.id)?r.filter(x=>x!==t.id):[...r,t.id])})}>
-    <span>{t.icon} {t.title}</span><b>{ids.includes(t.id)?'✓ '+(ids.indexOf(t.id)+1):'＋'}</b>
-   </button>)}
+   {plans.length>0&&!ids.length&&<small>Выбери тренировки в нужном порядке.</small>}
+   {[...targets[i].items,...plans.filter(t=>!ids.includes(t.id))].map(t=>{
+    const position=ids.indexOf(t.id)
+    const included=position>=0
+    return <div className="plan-row" key={t.id}>
+     <button className="weekly-session" aria-pressed={included}
+      onClick={()=>changeRow(i,included?ids.filter(id=>id!==t.id):[...ids,t.id])}>
+      <span>{included&&<b>{position+1}. </b>}<span className="workout-mark" data-tone={t.tone}>{t.icon}</span> {t.title}</span>
+      <AddMark selected={included}/>
+     </button>
+     {included&&ids.length>1&&<div className="mini" role="group" aria-label={'Порядок · '+t.title}>
+      {arrows(ids,position,next=>changeRow(i,next))}
+     </div>}
+    </div>
+   })}
+   {rows.length>1&&<button className="link danger" onClick={()=>{
+    if(!ids.length||confirm('Убрать неделю из программы? Расписание сохранится.'))edit({rows:rows.filter((_,j)=>j!==i)})
+   }}>Убрать неделю</button>}
    {ids.length!==targets[i].items.length&&<button className="link" onClick={()=>edit({rows:rows.map((r,j)=>i===j?targets[i].items.map(t=>t.id):r)})}>Убрать ссылки на удалённые тренировки</button>}
   </section>)}
   <Button onClick={()=>edit({rows:[...rows,[]]})}>＋ Ещё неделя</Button>
   <small>Сохранено автоматически. {ready?'Расписание изменится только после применения.':'Укажи название и выбери тренировки для каждой недели.'}</small>
+  <Button onClick={()=>{patch({programId:null});notify('Программа сохранена')}} disabled={!program.title.trim()}>Сохранить программу</Button>
   <Button variant="filled" disabled={!ready} onClick={()=>{choose('');show(true);window.scrollTo(0,0)}}>Предпросмотр</Button>
   <button className="link danger" onClick={()=>{if(confirm('Удалить программу? Расписание сохранится.'))patch({programId:null,programs:programs.filter(p=>p!==program)})}}>Удалить программу</button>
  </>

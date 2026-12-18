@@ -42,6 +42,8 @@ def state():return page.evaluate("()=>JSON.parse(JSON.parse(localStorage['tracke
 field('Название тренировки','Сила пальцев')
 click('＋ Добавить упражнение')
 shot('catalog')
+f.locator('.filters .load-picker').click()
+f.get_by_role('option',name='Все',exact=True).click()
 f.locator('.roll button').nth(0).click()
 f.locator('.roll button').nth(1).click()
 f.locator('.sticky-add button').first.click()

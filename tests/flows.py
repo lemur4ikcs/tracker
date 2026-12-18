@@ -49,6 +49,8 @@ click('＋ Конструктор')
 new('Библиотека')
 assert not state()['studio']['draft']['exercises']
 add()
+f.locator('.filters .load-picker').click()
+f.get_by_role('option',name='Все',exact=True).click()
 f.locator('.roll button').first.click()
 f.locator('.sticky-add button').first.click()
 f.locator('.itemtitle').first.click()

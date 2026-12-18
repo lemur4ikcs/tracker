@@ -15,7 +15,10 @@ def switch(name,index=0):
  target=options.last if options.last.get_attribute('aria-checked')!='true' else options.first
  target.click()
  expect(target).to_have_attribute('aria-checked','true')
+ # WPE on a software renderer can still be mid-flight after one second.
  page.wait_for_timeout(1100)
+ if os.getenv('WEBKIT'):
+  f.wait_for_function('e=>e.style.transform.endsWith("scale(1, 1)") && !e.getAnimations().length',arg=rail.locator('i').element_handle(),timeout=8000)
  assert rail.evaluate("""r=>{
  const x=e=>{const b=e.getBoundingClientRect();return b.x+b.width/2}
  return Math.abs(x(r.querySelector('i'))-x(r.querySelector('[aria-checked=true]')))<2
@@ -63,8 +66,8 @@ for theme in ('light','dark'):
  switch('.log-switch .section-dock')
  if f.locator('.segment-scroll .section-dock').count():switch('.segment-scroll .section-dock')
  nav(1)
- if f.locator('.builder-tabs').count():switch('.builder-tabs')
- else:switch('.shelf-tabs')
+ switch('.shelf-tabs')
+ switch('.builder-tabs')
  f.locator('.tracker-settings-button').click()
  switch('.theme-picker')
  page.keyboard.press('Escape')
