@@ -14,14 +14,28 @@ def route(request):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROME"), args=["--enable-unsafe-swiftshader"])
-    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    live = os.getenv("LIVE")
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROME"),
+        args=["--enable-unsafe-swiftshader"],
+        proxy={"server":os.environ["HTTPS_PROXY"]} if live else None)
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, ignore_https_errors=bool(live))
     from legacy import seed
-    seed(page)
-    page.route("**/*", route)
+    if not live:
+        seed(page)
+        page.route("**/*", route)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto("https://localhost/dev/")
+    if live:
+        import json
+        from pathlib import Path
+        page.goto("https://lemur4ikcs.github.io/tracker/dev/")
+        expect(page.locator("header")).to_contain_text(live, timeout=60000)
+        snapshot = json.dumps({"climbglass_apple_v2": Path("tests/legacy.json").read_text()})
+        page.evaluate("x=>localStorage['tracker:dev:v1']=x",snapshot)
+        page.reload()
+        expect(page.locator("header")).to_contain_text(live, timeout=60000)
+    else:
+        page.goto("https://localhost/dev/")
     page.wait_for_selector("iframe")
     frame = page.frames[-1]
     frame.locator(".starts .home-row[data-glass-ready]").first.wait_for()

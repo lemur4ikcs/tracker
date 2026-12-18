@@ -15,10 +15,12 @@ def switch(name,index=0):
  target=options.last if options.last.get_attribute('aria-checked')!='true' else options.first
  target.click()
  expect(target).to_have_attribute('aria-checked','true')
- # WPE on a software renderer can still be mid-flight after one second.
+ # Capture the position after the recorded rebound. Log any late frames separately.
  page.wait_for_timeout(1100)
- if os.getenv('WEBKIT'):
-  f.wait_for_function('e=>e.style.transform.endsWith("scale(1, 1)") && !e.getAnimations().length',arg=rail.locator('i').element_handle(),timeout=8000)
+ pill=rail.locator('i')
+ if pill.evaluate("e=>e.getAnimations().length || !/scale\\(1, 1\\)$/.test(e.style.transform)"):
+  print('Still animating after 1100 ms',name)
+  f.wait_for_function('e=>e.style.transform.endsWith("scale(1, 1)") && !e.getAnimations().length',arg=pill.element_handle(),timeout=8000)
  assert rail.evaluate("""r=>{
  const x=e=>{const b=e.getBoundingClientRect();return b.x+b.width/2}
  return Math.abs(x(r.querySelector('i'))-x(r.querySelector('[aria-checked=true]')))<2

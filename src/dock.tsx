@@ -39,7 +39,10 @@ void main(){
   float a=max(mask.r,max(mask.g,mask.b));
   gl_FragColor=vec4(ink*mask,a);
 }`
-function optics(canvas,root,buttons){
+// Keep at most one pair of secondary lenses warm across route changes.
+// The pooled shader owns only its canvas. It never retains React or a page.
+const spareLenses: {canvas:HTMLCanvasElement,renderer:ReturnType<typeof optics>}[]=[]
+function optics(canvas){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,premultipliedAlpha:true})
  if(!gl)return
  const program=gl.createProgram()
@@ -67,7 +70,8 @@ function optics(canvas,root,buttons){
  const loc=k=>gl.getUniformLocation(program,k)
  const center=loc('center'),half=loc('halfBox'),lift=loc('lift')
  return {
-  refresh(){
+  valid:()=>!gl.isContextLost(),
+  refresh(root,buttons){
    const box=root.getBoundingClientRect(),scale=Math.min(devicePixelRatio,2)
    const source=document.createElement('canvas')
    source.width=Math.round(box.width*scale)
@@ -111,7 +115,7 @@ function optics(canvas,root,buttons){
    return true
   },
   dispose(){gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program)
-   if(root.classList.contains('section-dock'))gl.getExtension('WEBGL_lose_context')?.loseContext()
+   if(!canvas.closest('.dock'))gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
  }
 }
@@ -183,7 +187,15 @@ function motionClock(ms){
 }
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
- const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
+ const secondary=root.classList.contains('section-dock')
+ const spare=secondary?spareLenses.pop():null
+ const canvas=secondary ? spare?.canvas||document.createElement('canvas') : root.querySelector('canvas')
+ if(secondary){
+  canvas.setAttribute('aria-hidden','true')
+  canvas.style.opacity='0'
+  root.appendChild(canvas)
+ }
+ const pill=root.querySelector('i')
  const rim=pill.firstElementChild,fill=pill.lastElementChild
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const x={x:index,v:0},lift={x:0,v:0}
@@ -266,7 +278,7 @@ function install(root,index){
   warmFrame=requestAnimationFrame(()=>{
    warmFrame=0
    if(!dirty || !box.width)return
-   renderer.refresh()
+   renderer.refresh(root,buttons)
    dirty=false
    if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*(restingWidth+horizontalGain),height*(1+verticalGain),1)
   })
@@ -288,7 +300,7 @@ function install(root,index){
   }
   let drawn=false
   if(clarity>.026 && renderer){
-   if(dirty){renderer.refresh();dirty=false}
+   if(dirty){renderer.refresh(root,buttons);dirty=false}
    drawn=renderer.draw(cx,y,w,h,clarity)
   }
   // Fade back to native text as the glass settles, including on interruption.
@@ -338,7 +350,9 @@ function install(root,index){
   // Integrate using elapsed frame time on both 60 and 120 Hz screens.
   const interval=now-last
   if(interval<=0){frame=requestAnimationFrame(tick);return}
-  const ms=Math.min(interval,ramp===0 ? 16.67 : 34)
+  // A section can mount while its dialog is animating. Its sampled tap
+  // is time-based, so dropped frames must not prolong the slide.
+  const ms=secondary && tap ? interval : Math.min(interval,ramp===0 ? 16.67 : 34)
   // The tap samples include their own ease-in. Do not slow them a second time.
   const dt=(tap ? ms : motionClock(ramp+ms)-motionClock(ramp))/1000
   ramp+=ms
@@ -392,6 +406,7 @@ function install(root,index){
  }
  function select(i){
   if(i===selected)return
+  if(secondary)activate()
   interrupt()
   travel=i-x.x
   tap=!gesture && Math.abs(travel)>.85 && Math.abs(lift.x)<.035 && Math.abs(x.v)<.1
@@ -429,7 +444,7 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
-  if(root.classList.contains('section-dock'))measure()
+  if(secondary){measure();activate()}
   pressSurface()
   ignoreClick=0
   const i=buttons.indexOf(button)
@@ -479,7 +494,7 @@ function install(root,index){
   e.preventDefault();optical=false;canvas.style.opacity='0'
   for(const button of buttons)button.style.removeProperty('opacity')
  }
- function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}
+ function restore(){renderer=optics(canvas);dirty=true;prepare();paint()}
  const observer=new ResizeObserver(resize)
  const theme=new MutationObserver(()=>{
   const next=host?.classList.contains('apple-dark')
@@ -494,14 +509,16 @@ function install(root,index){
  // Secondary panels mount on navigation. Keep their native pill and touch
  // handlers live while the page paints, then warm the refraction texture.
  let warmOptics=0
- if(root.classList.contains('section-dock')){
-  warmOptics=requestAnimationFrame(()=>{
-   warmOptics=requestAnimationFrame(()=>{
-    renderer=optics(canvas,root,buttons)
-    prepare()
-   })
-  })
- }else renderer=optics(canvas,root,buttons)
+ function activate(){
+  if(reduced.matches || renderer)return
+  renderer=optics(canvas)
+  prepare()
+ }
+ if(secondary){
+  if(spare?.renderer?.valid())renderer=spare.renderer
+  // Avoid compiling a new context for a tab that is just being passed through.
+  if(!renderer)warmOptics=window.setTimeout(activate,300)
+ }else renderer=optics(canvas)
  observer.observe(root)
  const abort=new AbortController()
  const on=(el,key,fn,capture=false)=>el.addEventListener(key,fn,{signal:abort.signal,capture})
@@ -515,9 +532,12 @@ function install(root,index){
  return {request,select,refresh:resize,dispose(){
   resetSurface()
   cancelTail()
-  cancelAnimationFrame(warmFrame);cancelAnimationFrame(warmOptics)
+  cancelAnimationFrame(warmFrame);clearTimeout(warmOptics)
   abort.abort();observer.disconnect();theme.disconnect()
-  cancelAnimationFrame(frame);clearTimeout(gesture?.timer);renderer?.dispose()
+  cancelAnimationFrame(frame);clearTimeout(gesture?.timer)
+  if(secondary)canvas.remove()
+  if(secondary && renderer?.valid() && spareLenses.length<2)spareLenses.push({canvas,renderer})
+  else renderer?.dispose()
  }}
 }
 export const Dock=React.memo(function Dock({items,value,onValueChange,group,name}){
@@ -533,7 +553,7 @@ export const Dock=React.memo(function Dock({items,value,onValueChange,group,name
  return <div ref={ref} className={group?'section-dock '+group:'main-navigation dock'}
   style={group?{'--cells':items.length}:undefined} data-empty={value==null||undefined}
   role="radiogroup" aria-label={name||'Разделы'} aria-orientation="horizontal">
-  <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
+  <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i>{!group&&<canvas aria-hidden="true"/>}
   {items.map(({label,icon,value:key,disabled},i)=><button type="button" key={key} role="radio" disabled={disabled} aria-label={String(label)} aria-checked={key===value} tabIndex={i===index?0:-1}
    onClick={()=>value==null && i===index ? onValueChange(key) : engine.current.request(i,()=>onValueChange(key))}
    onKeyDown={e=>{
