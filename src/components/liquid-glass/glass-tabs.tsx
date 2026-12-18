@@ -20,7 +20,7 @@ import type { ReactNode } from 'react'
 
 import { GlassLens } from './glass-lens'
 
-export type GlassTabOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; 'aria-label'?: string }
+export type GlassTabOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; tone?: number; 'aria-label'?: string }
 
 export type GlassTabsProps<T extends string> = {
   options: readonly GlassTabOption<T>[]
@@ -82,6 +82,7 @@ export function GlassTabs<T extends string>({
         return (
           <SegmentedControlItem
             key={o.value}
+            data-tone={o.tone}
             value={o.value}
             aria-label={o['aria-label']}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${

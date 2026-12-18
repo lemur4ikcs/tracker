@@ -104,7 +104,7 @@ function paintOptions(
   const walk = (el: Element, accent?: string) => {
     // Each workout has its own accent, even before a press commits the selection.
     if (workout && el.matches('[role="radio"]')) {
-      const icon = el.querySelector('svg')
+      const icon = el.querySelector('svg,.workout-mark')
       if (icon) accent = getComputedStyle(icon).color
     }
     if (el instanceof HTMLCanvasElement || el.hasAttribute('data-glass-highlight')) return
@@ -512,7 +512,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       const t = engine.resolveColor(getComputedStyle(root).backgroundColor)
       track = [lerp(s[0], t[0], t[3]), lerp(s[1], t[1], t[3]), lerp(s[2], t[2], t[3])]
       const st = getComputedStyle(el)
-      if (!active) selectedColor = st.color
+      if (!active || root.classList.contains('workout-picker')) selectedColor = st.color
       // The corners the highlight shows: its own, or its option's when the option clips it.
       let r = cornerOf(hl, b.width, b.height)
       if (st.overflowX !== 'visible' || st.overflowY !== 'visible') r = Math.max(r, cornerOf(el, b.width, b.height))
@@ -547,7 +547,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       }
       // Claim only transitions that the renderer actually takes on.
       canvas.dataset.lensReady = ''
-      selectedColor = keepColor
+      if (!root.classList.contains('workout-picker')) selectedColor = keepColor
       start()
       target = next
       engine.wake()

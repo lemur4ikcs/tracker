@@ -2,7 +2,7 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverTitle, PopoverDescripti
 import { Select as WeekSelect, SelectContent, SelectItem, SelectList, SelectTrigger } from "@ui-sdk/react/select"
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "./components/liquid-glass/glass-popup"
 import React from 'react'
-import { flushSync } from 'react-dom'
+import { Dock } from './dock'
 import { GlassSwap } from './components/liquid-glass/glass-layer'
 import {SeriesStrip} from './series'
 export {sequence,useSeries} from './series'
@@ -11,8 +11,8 @@ export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
 const resetOptics={...quietOptics,colorSpeed:1.3}
-const checkOn={...completionOptics,colorSpeed:completionOptics.colorSpeed*1.5}
-const checkOff={...resetOptics,colorSpeed:resetOptics.colorSpeed*1.5}
+const checkOn={...completionOptics,colorSpeed:completionOptics.colorSpeed*3}
+const checkOff={...resetOptics,colorSpeed:resetOptics.colorSpeed*3}
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const [popping,pop]=React.useState(false)
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
@@ -36,26 +36,6 @@ import { GlassLayer } from './components/liquid-glass/glass-layer'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogFooter, GlassDialogTitle } from './components/liquid-glass/glass-dialog'
 import { ARRIVE, GlassToaster, toast } from './components/liquid-glass/glass-toast'
 import { GATHER, gatherPage } from './components/liquid-glass/glass-gather'
-
-import { stepSpring } from './components/liquid-glass/engine'
-
-// Sample the same springs as GlassLens. Playback only composites a pill and its rim.
-function themeMotion(dx: number, ratio: number) {
-  const slide = { x: 0, v: 0 }, swell = { x: 0, v: 0 }
-  const frames: Keyframe[] = [], rim: Keyframe[] = []
-  for (let i=0; i<=48; i++) {
-    if (i) {
-      stepSpring(slide,1,{omega:23,zeta:.8},1/120)
-      stepSpring(swell,slide.x<.94?1:0,{omega:24,zeta:.76},1/120)
-    }
-    const remaining = i===48 ? 0 : 1-slide.x
-    const p = i===48 ? 0 : swell.x
-    const x = (1+(ratio-1)*remaining)*(1+.08*p)
-    frames.push({transform:`translate3d(${dx*remaining}px,0,0) scale(${x},${1+.18*p})`})
-    rim.push({opacity:Math.min(1,Math.max(0,p))})
-  }
-  return {frames,rim}
-}
 
 type TrackerProps = Record<string, any>
 const compactClass = /^(?:w|h)-(?:7|8|9|10|12)$/
@@ -137,167 +117,16 @@ function workoutIcon(id:string) {
   </svg>
 }
 
-// Paint a single rim and composite its opacity instead of interpolating
-// several blurred shadows for every display refresh.
-function pressRim(cell:Element|null|undefined,duration:number,offset:number,easing:string){
- if(!cell)return
- const frames=[{opacity:0},{opacity:1,offset},{opacity:0}]
- if(typeof KeyframeEffect!=='undefined' && 'pseudoElement' in KeyframeEffect.prototype){
-  cell.animate(frames,{duration,easing,pseudoElement:'::after'})
- }else{
-  const shadow=getComputedStyle(cell,'::after').boxShadow
-  cell.animate([{boxShadow:'none'},{boxShadow:shadow,offset},{boxShadow:'none'}],{duration,easing})
- }
-}
-
 export function Tabs({ items, value, onValueChange, className = '', size, ...props }: TrackerProps) {
-  const scope = React.useRef<HTMLDivElement>(null)
-  const previous = React.useRef<HTMLElement | null>(null)
-  const [preview,setPreview] = React.useState<string|null>(null)
-  const isTheme = className === 'theme-picker'
-  const startBox = React.useRef<DOMRect | null>(null)
-  const isTimer = className === 'timer-modes'
-  const needsPreview = (className === 'wellbeing-control' || isTimer) && value == null
-  const clearTimer = React.useRef(0)
-  const pendingPointer = React.useRef<AbortController | null>(null)
-  React.useEffect(() => () => {
-    window.clearTimeout(clearTimer.current)
-    pendingPointer.current?.abort()
-  }, [])
-  const optionAt = (target: EventTarget) => {
-    const radio = (target as Element).closest('[role=radio]')
-    const radios = scope.current?.querySelectorAll('[role=radio]')
-    return radios && radio ? items[Array.from(radios).indexOf(radio)]?.value : null
+  if (className !== 'workout-picker' && props.orientation !== 'vertical' && items.length >= 2) {
+    return <div className="tracker-tab-scope">
+      <Dock key={items.map(i=>i.value).join('|')} items={items} value={value} onValueChange={onValueChange}
+        group={'tracker-glass-tabs '+className} name={props['aria-label']} />
+    </div>
   }
-  // Give GlassLens a target before its native pointerdown. Only a click commits.
-  const firstPress = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || event.button !== 0) return
-    const next = optionAt(event.target)
-    if (!next) return
-    if (isTimer && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // Keep the option geometry stable for GlassLens while the label responds.
-      const cell = (event.target as Element).closest('[role=radio]')
-      cell?.querySelector('span:last-child')?.animate([
-        {scale:'1'}, {scale:'.94',offset:.2}, {scale:'1.06',offset:.56}, {scale:'1'}
-      ],{duration:310,easing:'ease-out'})
-      pressRim(cell,340,.27,'ease-out')
-    }
-    if (!needsPreview) return
-    window.clearTimeout(clearTimer.current)
-    flushSync(() => setPreview(next))
-    const rail = scope.current?.firstElementChild
-    const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (motion && !isTimer) {
-      const cell = rail?.querySelector('[role=radio][aria-checked=true]')
-      const easing='cubic-bezier(.25,.68,.32,1)'
-      cell?.animate([{scale:'.95'},{scale:'1.105',offset:.38},{scale:'1'}],{duration:380,easing})
-      pressRim(cell,380,.38,easing)
-    }
-    if (motion && !parseFloat(rail?.querySelector('canvas')?.style.width || '0')) {
-      rail?.querySelector('[data-glass-highlight]')?.animate([
-        {transform:'scale(.64,.82)',opacity:0},
-        {transform:'scale(1.055,1.025)',opacity:1,offset:.7},
-        {transform:'scale(1)',opacity:1}
-      ],{duration:215,easing:'cubic-bezier(.22,.75,.25,1)'})
-    }
-    const finish = (end: PointerEvent) => {
-      if (end.pointerId !== event.pointerId) return
-      window.removeEventListener('pointerup',finish,true)
-      window.removeEventListener('pointercancel',finish,true)
-      if (end.type === 'pointercancel') setPreview(null)
-      else clearTimer.current = window.setTimeout(() => setPreview(null),350)
-    }
-    pendingPointer.current?.abort()
-    const {signal} = pendingPointer.current = new AbortController()
-    window.addEventListener('pointerup',finish,{capture:true,signal})
-    window.addEventListener('pointercancel',finish,{capture:true,signal})
-  }
-  React.useLayoutEffect(() => {
-    const rail = scope.current?.firstElementChild
-    const selected = rail?.querySelector<HTMLElement>('[role=radio][aria-checked=true]')
-    const old = previous.current
-    previous.current = selected ?? null
-    if (!selected || !old || old === selected || !old.isConnected) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      startBox.current = null
-      return
-    }
-    if (!isTheme && rail?.querySelector('canvas[data-lens-ready]')) return
-
-    const highlight = selected.querySelector<HTMLElement>('[data-glass-highlight]')
-    const oldBox = startBox.current ?? old.getBoundingClientRect()
-    startBox.current = null
-    const box = selected.getBoundingClientRect()
-    const distance = oldBox.left + oldBox.width / 2 - box.left - box.width / 2
-    const ratio = box.width ? oldBox.width / box.width : 1
-    if (!highlight?.animate || Math.abs(distance) < 1) return
-    if (isTheme) {
-      const {frames,rim} = themeMotion(distance,ratio)
-      const travel = highlight.animate(frames,400)
-      const shine = highlight.firstElementChild?.animate(rim,400)
-      return () => { travel.cancel(); shine?.cancel() }
-    }
-    const overshoot = -Math.sign(distance) * 1.5
-    const travel = highlight.animate([
-      { backgroundColor: 'transparent', transform: `translateX(${distance}px) scaleX(${ratio})` },
-      { backgroundColor: 'transparent', transform: `translateX(${overshoot}px) scaleX(1.02)`, offset: .77 },
-      { transform: 'none' },
-    ], { duration: 215, easing: 'cubic-bezier(.22,.75,.25,1)' })
-    return () => travel.cancel()
-  }, [value])
-
-  function selectTab(next: string) {
-    if (isTheme && next !== value && !startBox.current) {
-      const current = scope.current?.querySelector<HTMLElement>('[data-glass-highlight]')
-      if (current?.getAnimations().length) startBox.current = current.getBoundingClientRect()
-    }
-    onValueChange(next)
-  }
-  function themePress(e: React.PointerEvent<HTMLDivElement>) {
-    const pill = scope.current?.querySelector<HTMLElement>('[data-glass-highlight]')
-    if (!pill || !e.isPrimary || e.button !== 0) return
-    const radios = Array.from(scope.current!.querySelectorAll<HTMLElement>('[role=radio]'))
-    const boxes = radios.map(el=>el.getBoundingClientRect())
-    const centers = boxes.map(b=>b.left+b.width/2)
-    const origin = centers[items.findIndex((item:TrackerProps)=>item.value===value)]
-    const down = e.clientX
-    let dragging = false
-    const move = (event: PointerEvent) => {
-      if(event.pointerId !== e.pointerId || (!dragging && Math.abs(event.clientX-down)<5)) return
-      dragging = true
-      pill.getAnimations().forEach(a=>a.cancel())
-      const x = Math.max(centers[0],Math.min(centers[1],event.clientX))
-      pill.style.transform = `translate3d(${x-origin}px,0,0) scale(1.08,1.18)`
-    }
-    const finish = (event: PointerEvent) => {
-      if(event.pointerId !== e.pointerId) return
-      window.removeEventListener('pointermove',move)
-      window.removeEventListener('pointerup',finish,true)
-      window.removeEventListener('pointercancel',finish,true)
-      if(!dragging) return
-      const box = pill.getBoundingClientRect()
-      pill.style.transform = ''
-      if(event.type==='pointercancel') return
-      const index = event.clientX < (centers[0]+centers[1])/2 ? 0 : 1
-      if(items[index].value !== value) {
-        startBox.current = box
-        radios[index].click()
-      }
-    }
-    pendingPointer.current?.abort()
-    const {signal} = pendingPointer.current = new AbortController()
-    window.addEventListener('pointermove',move,{passive:true,signal})
-    window.addEventListener('pointerup',finish,{capture:true,signal})
-    window.addEventListener('pointercancel',finish,{capture:true,signal})
-  }
-  return <div ref={scope} className="tracker-tab-scope"
-    onPointerDownCapture={isTheme ? themePress : needsPreview || isTimer ? firstPress : undefined}
-    onClickCapture={needsPreview && preview ? event => {
-      if (optionAt(event.target) === preview) onValueChange(preview)
-      setPreview(null)
-    } : undefined}>
-    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, icon:className==='workout-picker' ? (mark?<span className='workout-mark' data-tone={tone}>{mark}</span>:workoutIcon(value)) : icon, disabled }))}
-      value={value ?? preview} onValueChange={preview ? next=>{setPreview(null);onValueChange(next)} : isTheme ? selectTab : onValueChange} size={size ?? 'md'}
+  return <div className="tracker-tab-scope">
+    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, tone, icon:className==='workout-picker' ? (mark?<span className='workout-mark' data-tone={tone}>{mark}</span>:workoutIcon(value)) : icon, disabled }))}
+      value={value} onValueChange={onValueChange} size={size ?? 'md'}
       aria-label={props['aria-label']} highlightClassName="tracker-tab-highlight"
       className={`tracker-glass-tabs ${className}`} />
   </div>

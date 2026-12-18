@@ -2249,7 +2249,9 @@ function createEngine(): GlassEngine | null {
     const holding = f.hold > 0
     f.hold = Math.max(0, f.hold - dt)
     const tune = flashTune(f.small, f.brief)
-    const a = stepSpring(f.glow, lit ? f.level : 0, { omega: lit ? tune.riseSpeed : tune.fadeSpeed, zeta: 1 }, dt)
+    // Only shorten the return to rest. Rise, hold and intensity are shared.
+    const fade = v.canvas.closest('.check-control') ? tune.fadeSpeed * 2 : tune.fadeSpeed
+    const a = stepSpring(f.glow, lit ? f.level : 0, { omega: lit ? tune.riseSpeed : fade, zeta: 1 }, dt)
     const b = stepSpring(f.spread, lit || f.glow.x > 0.004 ? 1 : 0, { omega: tune.spreadSpeed, zeta: 1 }, dt)
     // A press held still changes nothing: the loop rests until the hold runs out or the press ends.
     return holding || a || (b && f.glow.x > 0.004)

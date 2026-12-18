@@ -1,6 +1,6 @@
 import React from 'react'
 
-// Alpha texture of the five labels. Outside the capsule the UV mapping is identity.
+// Alpha texture of the visible labels. Outside the capsule the UV mapping is identity.
 const fragment = `
 precision highp float;
 uniform sampler2D labels;
@@ -78,14 +78,17 @@ function optics(canvas,root,buttons){
    ctx.scale(scale,scale)
    for(const button of buttons){
     const svg=button.querySelector('svg'),label=button.lastElementChild
-    const a=svg.getBoundingClientRect(),b=label.getBoundingClientRect(),style=getComputedStyle(label)
-    ctx.save()
-    ctx.translate(a.x-box.x,a.y-box.y)
-    ctx.scale(a.width/24,a.height/24)
-    ctx.lineWidth=parseFloat(getComputedStyle(svg).strokeWidth)
-    ctx.lineJoin=ctx.lineCap='round'
-    ctx.stroke(new Path2D(svg.querySelector('path').getAttribute('d')))
-    ctx.restore()
+    const b=label.getBoundingClientRect(),style=getComputedStyle(label)
+    if(svg?.querySelector('path')){
+     const a=svg.getBoundingClientRect()
+     ctx.save()
+     ctx.translate(a.x-box.x,a.y-box.y)
+     ctx.scale(a.width/24,a.height/24)
+     ctx.lineWidth=parseFloat(getComputedStyle(svg).strokeWidth)
+     ctx.lineJoin=ctx.lineCap='round'
+     ctx.stroke(new Path2D(svg.querySelector('path').getAttribute('d')))
+     ctx.restore()
+    }
     ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
     if('letterSpacing' in ctx)ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing
     ctx.textAlign='center'
@@ -107,7 +110,9 @@ function optics(canvas,root,buttons){
    gl.drawArrays(gl.TRIANGLES,0,3)
    return true
   },
-  dispose(){gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program)}
+  dispose(){gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program)
+   if(root.classList.contains('section-dock'))gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
  }
 }
 
@@ -243,10 +248,13 @@ function install(root,index){
  function measure(){
   box=root.getBoundingClientRect()
   const a=buttons[0].getBoundingClientRect(),b=buttons[1].getBoundingClientRect()
-  start=a.left-box.left+a.width/2
-  step=b.left-a.left
-  y=a.top-box.top+a.height/2
-  height=a.height
+  // A dialog measures at 92% during entry. Keep the lens in local coordinates.
+  const sx=box.width ? root.offsetWidth/box.width : 1
+  const sy=box.height ? root.offsetHeight/box.height : 1
+  start=(a.left-box.left+a.width/2)*sx
+  step=(b.left-a.left)*sx
+  y=(a.top-box.top+a.height/2)*sy
+  height=a.height*sy
   viewport=innerWidth
   pill.style.width=step*restingWidth+'px'
   pill.style.height=height+'px'
@@ -264,6 +272,7 @@ function install(root,index){
   })
  }
  function paint(){
+  if(!height || !step)return
   const t=clamp((lift.x-.025)/.975,0,1)
   // The leading edge already refracts text before the lens reaches full height.
   const clarity=tap ? profile(Math.abs(travel)>1.5 ? farRefraction : refraction,elapsed*30) : t
@@ -420,6 +429,7 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
+  if(root.classList.contains('section-dock'))measure()
   pressSurface()
   ignoreClick=0
   const i=buttons.indexOf(button)
@@ -481,7 +491,17 @@ function install(root,index){
  let dark=host?.classList.contains('apple-dark')
  if(host)theme.observe(host,{attributes:true,attributeFilter:['class']})
  measure();paint()
- renderer=optics(canvas,root,buttons)
+ // Secondary panels mount on navigation. Keep their native pill and touch
+ // handlers live while the page paints, then warm the refraction texture.
+ let warmOptics=0
+ if(root.classList.contains('section-dock')){
+  warmOptics=requestAnimationFrame(()=>{
+   warmOptics=requestAnimationFrame(()=>{
+    renderer=optics(canvas,root,buttons)
+    prepare()
+   })
+  })
+ }else renderer=optics(canvas,root,buttons)
  observer.observe(root)
  const abort=new AbortController()
  const on=(el,key,fn,capture=false)=>el.addEventListener(key,fn,{signal:abort.signal,capture})
@@ -492,15 +512,15 @@ function install(root,index){
  on(window,'blur',finish);on(root.parentElement,'click',click,true)
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
- return {request,select,dispose(){
+ return {request,select,refresh:resize,dispose(){
   resetSurface()
   cancelTail()
-  cancelAnimationFrame(warmFrame)
+  cancelAnimationFrame(warmFrame);cancelAnimationFrame(warmOptics)
   abort.abort();observer.disconnect();theme.disconnect()
   cancelAnimationFrame(frame);clearTimeout(gesture?.timer);renderer?.dispose()
  }}
 }
-export const Dock=React.memo(function Dock({items,value,onValueChange}){
+export const Dock=React.memo(function Dock({items,value,onValueChange,group,name}){
  const ref=React.useRef(null),engine=React.useRef(null)
  const index=Math.max(0,items.findIndex(i=>i.value===value))
  React.useLayoutEffect(()=>{
@@ -508,10 +528,14 @@ export const Dock=React.memo(function Dock({items,value,onValueChange}){
   return ()=>instance.dispose()
  },[])
  React.useLayoutEffect(()=>engine.current.select(index),[index])
- return <div ref={ref} className="main-navigation dock" role="radiogroup" aria-label="Разделы" aria-orientation="horizontal">
+ const labels=items.map(i=>i.label).join('|')
+ React.useLayoutEffect(()=>{if(group)engine.current.refresh()},[labels,group])
+ return <div ref={ref} className={group?'section-dock '+group:'main-navigation dock'}
+  style={group?{'--cells':items.length}:undefined} data-empty={value==null||undefined}
+  role="radiogroup" aria-label={name||'Разделы'} aria-orientation="horizontal">
   <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
-  {items.map(({label,icon,value:key},i)=><button type="button" key={key} role="radio" aria-label={label} aria-checked={i===index} tabIndex={i===index?0:-1}
-   onClick={()=>engine.current.request(i,()=>onValueChange(key))}
+  {items.map(({label,icon,value:key,disabled},i)=><button type="button" key={key} role="radio" disabled={disabled} aria-label={String(label)} aria-checked={key===value} tabIndex={i===index?0:-1}
+   onClick={()=>value==null && i===index ? onValueChange(key) : engine.current.request(i,()=>onValueChange(key))}
    onKeyDown={e=>{
     const j=({ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:items.length-1})[e.key]
     if(j==null)return
