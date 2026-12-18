@@ -1,6 +1,6 @@
 import React from 'react'
 
-// Alpha texture of the visible labels. Outside the capsule the UV mapping is identity.
+// Alpha texture of the five labels. Outside the capsule the UV mapping is identity.
 const fragment = `
 precision highp float;
 uniform sampler2D labels;
@@ -33,23 +33,13 @@ void main(){
     float lens=edge*edge*lift;
     vec2 src=center+q/(1.+.15*lift);
     vec2 bend=n*vec2(1.,.55)*r*lens*mix(.012,.36,cap);
-    // A hard change in sample position at the rim cuts through glyphs
-    // and repeats their edges. Join the stationary pixels continuously.
-    #ifdef BOTTOM_DOCK
-    float inside=smoothstep(0.,r*.72,d);
-    src=mix(p,src,inside);
-    bend*=inside;
-    #endif
     vec2 split=bend*.068*cap;
     mask=cap < .001 || edge < .001 ? vec3(sampleMask(src-bend)) : vec3(sampleMask(src-bend-split),sampleMask(src-bend),sampleMask(src-bend+split));
   }
   float a=max(mask.r,max(mask.g,mask.b));
   gl_FragColor=vec4(ink*mask,a);
 }`
-// Keep at most one pair of secondary lenses warm across route changes.
-// The pooled shader owns only its canvas. It never retains React or a page.
-const spareLenses: {canvas:HTMLCanvasElement,renderer:ReturnType<typeof optics>}[]=[]
-function optics(canvas){
+function optics(canvas,root,buttons){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,premultipliedAlpha:true})
  if(!gl)return
  const program=gl.createProgram()
@@ -61,8 +51,7 @@ function optics(canvas){
   gl.deleteShader(shader)
  }
  attach(gl.VERTEX_SHADER,'attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}')
- attach(gl.FRAGMENT_SHADER,canvas.parentElement?.classList.contains('dock')
-  ? '#define BOTTOM_DOCK\n'+fragment : fragment)
+ attach(gl.FRAGMENT_SHADER,fragment)
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return}
  const buffer=gl.createBuffer(),texture=gl.createTexture()
@@ -78,8 +67,7 @@ function optics(canvas){
  const loc=k=>gl.getUniformLocation(program,k)
  const center=loc('center'),half=loc('halfBox'),lift=loc('lift')
  return {
-  valid:()=>!gl.isContextLost(),
-  refresh(root,buttons){
+  refresh(){
    const box=root.getBoundingClientRect(),scale=Math.min(devicePixelRatio,2)
    const source=document.createElement('canvas')
    source.width=Math.round(box.width*scale)
@@ -90,17 +78,14 @@ function optics(canvas){
    ctx.scale(scale,scale)
    for(const button of buttons){
     const svg=button.querySelector('svg'),label=button.lastElementChild
-    const b=label.getBoundingClientRect(),style=getComputedStyle(label)
-    if(svg?.querySelector('path')){
-     const a=svg.getBoundingClientRect()
-     ctx.save()
-     ctx.translate(a.x-box.x,a.y-box.y)
-     ctx.scale(a.width/24,a.height/24)
-     ctx.lineWidth=parseFloat(getComputedStyle(svg).strokeWidth)
-     ctx.lineJoin=ctx.lineCap='round'
-     ctx.stroke(new Path2D(svg.querySelector('path').getAttribute('d')))
-     ctx.restore()
-    }
+    const a=svg.getBoundingClientRect(),b=label.getBoundingClientRect(),style=getComputedStyle(label)
+    ctx.save()
+    ctx.translate(a.x-box.x,a.y-box.y)
+    ctx.scale(a.width/24,a.height/24)
+    ctx.lineWidth=parseFloat(getComputedStyle(svg).strokeWidth)
+    ctx.lineJoin=ctx.lineCap='round'
+    ctx.stroke(new Path2D(svg.querySelector('path').getAttribute('d')))
+    ctx.restore()
     ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
     if('letterSpacing' in ctx)ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing
     ctx.textAlign='center'
@@ -122,9 +107,7 @@ function optics(canvas){
    gl.drawArrays(gl.TRIANGLES,0,3)
    return true
   },
-  dispose(){gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program)
-   if(!canvas.closest('.dock'))gl.getExtension('WEBGL_lose_context')?.loseContext()
-  }
+  dispose(){gl.deleteTexture(texture);gl.deleteBuffer(buffer);gl.deleteProgram(program)}
  }
 }
 
@@ -195,15 +178,7 @@ function motionClock(ms){
 }
 function install(root,index){
  const buttons=Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
- const secondary=root.classList.contains('section-dock')
- const spare=secondary?spareLenses.pop():null
- const canvas=secondary ? spare?.canvas||document.createElement('canvas') : root.querySelector('canvas')
- if(secondary){
-  canvas.setAttribute('aria-hidden','true')
-  canvas.style.opacity='0'
-  root.appendChild(canvas)
- }
- const pill=root.querySelector('i')
+ const canvas=root.querySelector('canvas'),pill=root.querySelector('i')
  const rim=pill.firstElementChild,fill=pill.lastElementChild
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const x={x:index,v:0},lift={x:0,v:0}
@@ -268,13 +243,10 @@ function install(root,index){
  function measure(){
   box=root.getBoundingClientRect()
   const a=buttons[0].getBoundingClientRect(),b=buttons[1].getBoundingClientRect()
-  // A dialog measures at 92% during entry. Keep the lens in local coordinates.
-  const sx=secondary && box.width ? root.offsetWidth/box.width : 1
-  const sy=secondary && box.height ? root.offsetHeight/box.height : 1
-  start=(a.left-box.left+a.width/2)*sx
-  step=(b.left-a.left)*sx
-  y=(a.top-box.top+a.height/2)*sy
-  height=a.height*sy
+  start=a.left-box.left+a.width/2
+  step=b.left-a.left
+  y=a.top-box.top+a.height/2
+  height=a.height
   viewport=innerWidth
   pill.style.width=step*restingWidth+'px'
   pill.style.height=height+'px'
@@ -286,13 +258,12 @@ function install(root,index){
   warmFrame=requestAnimationFrame(()=>{
    warmFrame=0
    if(!dirty || !box.width)return
-   renderer.refresh(root,buttons)
+   renderer.refresh()
    dirty=false
    if(!frame && !lift.x)renderer.draw(start+step*selected,y,step*(restingWidth+horizontalGain),height*(1+verticalGain),1)
   })
  }
  function paint(){
-  if(!height || !step)return
   const t=clamp((lift.x-.025)/.975,0,1)
   // The leading edge already refracts text before the lens reaches full height.
   const clarity=tap ? profile(Math.abs(travel)>1.5 ? farRefraction : refraction,elapsed*30) : t
@@ -308,7 +279,7 @@ function install(root,index){
   }
   let drawn=false
   if(clarity>.026 && renderer){
-   if(dirty){renderer.refresh(root,buttons);dirty=false}
+   if(dirty){renderer.refresh();dirty=false}
    drawn=renderer.draw(cx,y,w,h,clarity)
   }
   // Fade back to native text as the glass settles, including on interruption.
@@ -358,9 +329,7 @@ function install(root,index){
   // Integrate using elapsed frame time on both 60 and 120 Hz screens.
   const interval=now-last
   if(interval<=0){frame=requestAnimationFrame(tick);return}
-  // A section can mount while its dialog is animating. Its sampled tap
-  // is time-based, so dropped frames must not prolong the slide.
-  const ms=secondary && tap ? interval : Math.min(interval,ramp===0 ? 16.67 : 34)
+  const ms=Math.min(interval,ramp===0 ? 16.67 : 34)
   // The tap samples include their own ease-in. Do not slow them a second time.
   const dt=(tap ? ms : motionClock(ramp+ms)-motionClock(ramp))/1000
   ramp+=ms
@@ -414,7 +383,6 @@ function install(root,index){
  }
  function select(i){
   if(i===selected)return
-  if(secondary)activate()
   interrupt()
   travel=i-x.x
   tap=!gesture && Math.abs(travel)>.85 && Math.abs(lift.x)<.035 && Math.abs(x.v)<.1
@@ -452,7 +420,6 @@ function install(root,index){
   if(gesture || e.button!==0 || !e.isPrimary)return
   const button=e.target.closest('button')
   if(!button)return
-  if(secondary){measure();activate()}
   pressSurface()
   ignoreClick=0
   const i=buttons.indexOf(button)
@@ -502,7 +469,7 @@ function install(root,index){
   e.preventDefault();optical=false;canvas.style.opacity='0'
   for(const button of buttons)button.style.removeProperty('opacity')
  }
- function restore(){renderer=optics(canvas);dirty=true;prepare();paint()}
+ function restore(){renderer=optics(canvas,root,buttons);dirty=true;prepare();paint()}
  const observer=new ResizeObserver(resize)
  const theme=new MutationObserver(()=>{
   const next=host?.classList.contains('apple-dark')
@@ -514,19 +481,7 @@ function install(root,index){
  let dark=host?.classList.contains('apple-dark')
  if(host)theme.observe(host,{attributes:true,attributeFilter:['class']})
  measure();paint()
- // Secondary panels mount on navigation. Keep their native pill and touch
- // handlers live while the page paints, then warm the refraction texture.
- let warmOptics=0
- function activate(){
-  if(reduced.matches || renderer)return
-  renderer=optics(canvas)
-  prepare()
- }
- if(secondary){
-  if(spare?.renderer?.valid())renderer=spare.renderer
-  // Avoid compiling a new context for a tab that is just being passed through.
-  if(!renderer)warmOptics=window.setTimeout(activate,300)
- }else renderer=optics(canvas)
+ renderer=optics(canvas,root,buttons)
  observer.observe(root)
  const abort=new AbortController()
  const on=(el,key,fn,capture=false)=>el.addEventListener(key,fn,{signal:abort.signal,capture})
@@ -537,18 +492,15 @@ function install(root,index){
  on(window,'blur',finish);on(root.parentElement,'click',click,true)
  on(canvas,'webglcontextlost',lost);on(canvas,'webglcontextrestored',restore)
  on(reduced,'change',wake)
- return {request,select,refresh:resize,dispose(){
+ return {request,select,dispose(){
   resetSurface()
   cancelTail()
-  cancelAnimationFrame(warmFrame);clearTimeout(warmOptics)
+  cancelAnimationFrame(warmFrame)
   abort.abort();observer.disconnect();theme.disconnect()
-  cancelAnimationFrame(frame);clearTimeout(gesture?.timer)
-  if(secondary)canvas.remove()
-  if(secondary && renderer?.valid() && spareLenses.length<2)spareLenses.push({canvas,renderer})
-  else renderer?.dispose()
+  cancelAnimationFrame(frame);clearTimeout(gesture?.timer);renderer?.dispose()
  }}
 }
-export const Dock=React.memo(function Dock({items,value,onValueChange,group,name}){
+export const Dock=React.memo(function Dock({items,value,onValueChange}){
  const ref=React.useRef(null),engine=React.useRef(null)
  const index=Math.max(0,items.findIndex(i=>i.value===value))
  React.useLayoutEffect(()=>{
@@ -556,14 +508,10 @@ export const Dock=React.memo(function Dock({items,value,onValueChange,group,name
   return ()=>instance.dispose()
  },[])
  React.useLayoutEffect(()=>engine.current.select(index),[index])
- const labels=items.map(i=>i.label).join('|')
- React.useLayoutEffect(()=>{if(group)engine.current.refresh()},[labels,group])
- return <div ref={ref} className={group?'section-dock '+group:'main-navigation dock'}
-  style={group?{'--cells':items.length}:undefined} data-empty={value==null||undefined}
-  role="radiogroup" aria-label={name||'Разделы'} aria-orientation="horizontal">
-  <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i>{!group&&<canvas aria-hidden="true"/>}
-  {items.map(({label,icon,value:key,disabled},i)=><button type="button" key={key} role="radio" disabled={disabled} aria-label={String(label)} aria-checked={key===value} tabIndex={i===index?0:-1}
-   onClick={()=>value==null && i===index ? onValueChange(key) : engine.current.request(i,()=>onValueChange(key))}
+ return <div ref={ref} className="main-navigation dock" role="radiogroup" aria-label="Разделы" aria-orientation="horizontal">
+  <div className="dock-surface" aria-hidden="true"/><i aria-hidden="true"><b/><b/></i><canvas aria-hidden="true"/>
+  {items.map(({label,icon,value:key},i)=><button type="button" key={key} role="radio" aria-label={label} aria-checked={i===index} tabIndex={i===index?0:-1}
+   onClick={()=>engine.current.request(i,()=>onValueChange(key))}
    onKeyDown={e=>{
     const j=({ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:items.length-1})[e.key]
     if(j==null)return

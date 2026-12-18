@@ -2,7 +2,7 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverTitle, PopoverDescripti
 import { Select as WeekSelect, SelectContent, SelectItem, SelectList, SelectTrigger } from "@ui-sdk/react/select"
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "./components/liquid-glass/glass-popup"
 import React from 'react'
-import { Dock } from './dock'
+import { Dock } from './section-dock'
 import { GlassSwap } from './components/liquid-glass/glass-layer'
 import {SeriesStrip} from './series'
 export {sequence,useSeries} from './series'
