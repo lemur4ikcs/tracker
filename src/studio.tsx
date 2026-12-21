@@ -340,30 +340,51 @@ function Exercise({ e, save, cancel, update }) {
   )
 }
 
+const validAreas = ['exercises', 'workouts', 'programs', 'week']
+const isEmptyExerciseDraft = (ex) =>
+  !ex ||
+  (!(ex.name || '').trim() &&
+    !ex.description &&
+    !ex.category &&
+    !ex.videoUrl &&
+    !ex.instruction &&
+    !ex.minutes &&
+    !ex.load &&
+    !ex.breakSec &&
+    !ex.target &&
+    (ex.type || 'block') === 'block')
+
+function initialLocation(data, rootVisit) {
+  const savedArea = validAreas.includes(data.lastArea) ? data.lastArea : null
+  if (rootVisit === 'create') return { area: 'workouts', mode: 'edit' }
+  if (rootVisit === true) {
+    const area = savedArea || 'workouts'
+    return { area, mode: area === 'programs' ? 'program' : 'list' }
+  }
+  if (savedArea) {
+    const savedMode = data.lastMode
+    if (savedMode === 'standalone' && data.exerciseDraft) return { area: 'exercises', mode: 'standalone' }
+    if (savedMode === 'program') return { area: 'programs', mode: 'program' }
+    if (['edit', 'library', 'preview'].includes(savedMode) && data.draft) return { area: 'workouts', mode: savedMode }
+    return { area: savedArea, mode: savedArea === 'programs' ? 'program' : 'list' }
+  }
+  if (data.programId) return { area: 'programs', mode: 'program' }
+  if (data.exerciseDraft && !isEmptyExerciseDraft(data.exerciseDraft)) return { area: 'exercises', mode: 'standalone' }
+  if (data.draft) return { area: 'workouts', mode: 'edit' }
+  return { area: 'workouts', mode: 'list' }
+}
+
 export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data, set, standard, week, picker, add, go, open, stats }) {
   const { plans, library, draft: d } = data
-  const [area, areaTo] = useState(
-    data.programId && !rootVisit
-      ? 'programs'
-      : data.exerciseDraft && !rootVisit
-        ? 'exercises'
-        : 'workouts',
-  )
+  const [startLoc] = useState(() => initialLocation(data, rootVisit))
+  const [area, setAreaState] = useState(startLoc.area)
   const [section, sectionTo] = useState('mine')
   const [exerciseSource, setExerciseSource] = useState('all')
   const [exerciseQuery, setExerciseQuery] = useState('')
   const [weekSource, setWeekSource] = useState(plans.length ? 'mine' : 'base')
   const [weekQuery, setWeekQuery] = useState('')
   const [term, searchPlans] = useState('')
-  const [mode, view] = useState(
-      data.programId && !rootVisit
-        ? 'program'
-        : data.exerciseDraft && !rootVisit
-          ? 'standalone'
-          : d && !rootVisit
-            ? 'edit'
-            : 'list',
-    ),
+  const [mode, setModeState] = useState(startLoc.mode),
     [query, find] = useState(''),
     [category, filter] = useState(''),
     [chosen, select] = useState<any[]>([]),
@@ -374,10 +395,20 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   const titleRef = useRef<HTMLInputElement>(null)
   const arrangeRef = useRef<HTMLDivElement>(null)
   const patch = (p) => set((prev) => ({ ...prev, ...p }))
+  function areaTo(next) {
+    setAreaState(next)
+    patch({ lastArea: next })
+  }
   function screen(v) {
-    view(v)
+    setModeState(v)
+    patch({ lastMode: v })
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
+  React.useEffect(() => {
+    if (data.lastArea !== area || data.lastMode !== mode) {
+      patch({ lastArea: area, lastMode: mode })
+    }
+  }, [area, mode])
   function begin(t) {
     areaTo('workouts')
     const pending = [d, ...(data.drafts || [])].filter(Boolean)
@@ -385,11 +416,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       draft: structuredClone(pending.find((x) => x.id === t.id) || t),
       drafts: pending.filter((x) => x.id !== t.id),
       programId: null,
+      lastArea: 'workouts',
+      lastMode: 'edit',
     })
     screen('edit')
   }
   React.useEffect(() => {
     if (rootVisit === 'create') begin(fresh())
+    else if (rootVisit === true && area === 'programs' && data.programId) patch({ programId: null })
   }, [])
   function oneWeek(w) {
     const existing = [d, ...(data.drafts || [])].find(
