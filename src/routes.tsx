@@ -73,14 +73,146 @@ export function Navigation({view,go,settings,reset}){
 }
 const title=t=>t.title.replace(/^Тренировка \d+\.\s*/,'')
 const label=(t,p)=>({done:'Выполнено',skipped:'Пропущено',rescheduled:'Перенесено'}[t.status]|| (p.started?'В процессе':t.optional?'По желанию':'По плану'))
-// Nested contour lines follow the same asymmetric ridge.
-export const Ridge=React.memo(function Ridge(){
- return <svg className="ridge" viewBox="0 0 420 340" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
- {Array.from({length:34},(_,i)=><path key={i} d="M0 -43 C40 -55 46 -20 36 8 S21 23 14 43 S-16 61 -33 42 S-25 16 -45 0 S-61 -25 -34 -27 S-16 -40 0 -43Z" transform={'translate('+(331-i*.98)+' '+(108+i*2.7)+') rotate('+(i*1.1-27)+') scale('+(0.26+i*.145)+' '+(.37+i*.19)+')'} fill="none" stroke="currentColor" opacity={i%5===0?.73:.45} strokeWidth={i%5===0?1.65:1} vectorEffect="non-scaling-stroke"/>)}
- <path d="M168 350Q204 305 287 289T347 217T297 148L331 108" stroke="currentColor" strokeWidth="2" fill="none" strokeDasharray="4 5"/>
- {[[287,289],[347,217],[297,148],[331,108]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i===3?8:5} fill="currentColor" stroke="var(--map)" strokeWidth="3"/>)}
- </svg>
+// Varied topographic/geometric contour motifs so each workout card feels distinct.
+function PatternSvg({ variant }: { variant: number }) {
+  if (variant === 0)
+    return (
+      <>
+        {Array.from({ length: 34 }, (_, i) => (
+          <path
+            key={i}
+            d="M0 -43 C40 -55 46 -20 36 8 S21 23 14 43 S-16 61 -33 42 S-25 16 -45 0 S-61 -25 -34 -27 S-16 -40 0 -43Z"
+            transform={'translate(' + (331 - i * 0.98) + ' ' + (108 + i * 2.7) + ') rotate(' + (i * 1.1 - 27) + ') scale(' + (0.26 + i * 0.145) + ' ' + (0.37 + i * 0.19) + ')'}
+            opacity={i % 5 === 0 ? 0.73 : 0.45}
+            strokeWidth={i % 5 === 0 ? 1.65 : 1}
+          />
+        ))}
+        <path d="M168 350Q204 305 287 289T347 217T297 148L331 108" strokeWidth="2" strokeDasharray="4 5" />
+        {[[287, 289], [347, 217], [297, 148], [331, 108]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r={i === 3 ? 8 : 5} fill="currentColor" stroke="var(--map)" strokeWidth="3" />
+        ))}
+      </>
+    )
+  if (variant === 1)
+    return (
+      <>
+        {Array.from({ length: 18 }, (_, i) => {
+          const y = -20 + i * 22
+          return (
+            <path
+              key={i}
+              d={`M90 ${y + 38} C165 ${y - 24}, 255 ${y + 52}, 330 ${y - 12} S410 ${y + 24}, 460 ${y - 18}`}
+              opacity={i % 4 === 0 ? 0.75 : 0.42}
+              strokeWidth={i % 4 === 0 ? 1.6 : 1}
+            />
+          )
+        })}
+        <path d="M210 340 C260 270, 310 220, 358 140 T400 40" strokeWidth="1.9" strokeDasharray="4 5" opacity="0.65" />
+        <circle cx="358" cy="140" r="6" fill="currentColor" stroke="var(--map)" strokeWidth="2.5" />
+      </>
+    )
+  if (variant === 2)
+    return (
+      <>
+        {Array.from({ length: 14 }, (_, i) => {
+          const dy = i * 16
+          const dx = i * 9
+          return (
+            <path
+              key={i}
+              d={`M${120 + dx * 0.4} ${340 - dy * 0.15} L${245 - dx * 0.25} ${128 + dy * 0.8} L${292 + dx * 0.1} ${190 + dy * 0.65} L${352 - dx * 0.2} ${68 + dy * 0.9} L${450} ${225 + dy * 0.45}`}
+              opacity={i % 3 === 0 ? 0.76 : 0.42}
+              strokeWidth={i % 3 === 0 ? 1.65 : 1}
+              strokeLinejoin="round"
+            />
+          )
+        })}
+      </>
+    )
+  if (variant === 3)
+    return (
+      <>
+        {Array.from({ length: 16 }, (_, i) => {
+          const rx = 26 + i * 19
+          const ry = 22 + i * 15.5
+          return (
+            <ellipse
+              key={i}
+              cx={372 - i * 4.5}
+              cy={168 + i * 3}
+              rx={rx}
+              ry={ry}
+              transform={`rotate(${-18 + i * 1.6} ${372 - i * 4.5} ${168 + i * 3})`}
+              opacity={i % 4 === 0 ? 0.76 : 0.42}
+              strokeWidth={i % 4 === 0 ? 1.6 : 1}
+            />
+          )
+        })}
+        <circle cx="372" cy="168" r="5" fill="currentColor" stroke="var(--map)" strokeWidth="2.5" />
+      </>
+    )
+  if (variant === 4)
+    return (
+      <>
+        {Array.from({ length: 16 }, (_, i) => {
+          const x = 148 + i * 19
+          return (
+            <path
+              key={i}
+              d={`M${x} -10 Q${x + 64} 88, ${x - 28} 176 T${x + 34} 355`}
+              opacity={i % 4 === 0 ? 0.74 : 0.4}
+              strokeWidth={i % 4 === 0 ? 1.65 : 1}
+            />
+          )
+        })}
+      </>
+    )
+  return (
+    <>
+      {Array.from({ length: 16 }, (_, i) => {
+        const r = 48 + i * 24
+        return (
+          <path
+            key={i}
+            d={`M${430 - r} 350 A${r} ${r * 0.88} 0 0 1 430 ${350 - r * 0.88}`}
+            opacity={i % 3 === 0 ? 0.76 : 0.42}
+            strokeWidth={i % 3 === 0 ? 1.65 : 1}
+          />
+        )
+      })}
+      <path d="M250 326 Q315 245 390 210" strokeWidth="1.9" strokeDasharray="4 5" opacity="0.65" />
+      <circle cx="390" cy="210" r="6" fill="currentColor" stroke="var(--map)" strokeWidth="2.5" />
+    </>
+  )
+}
+
+export const WorkoutPattern = React.memo(function WorkoutPattern({ variant = 0 }: { variant?: number }) {
+  return (
+    <svg className="ridge" viewBox="0 0 420 340" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor" aria-hidden="true">
+      <g vectorEffect="non-scaling-stroke">
+        <PatternSvg variant={((variant % 6) + 6) % 6} />
+      </g>
+    </svg>
+  )
 })
+
+export const Ridge = React.memo(function Ridge() {
+  return <WorkoutPattern variant={0} />
+})
+
+function patternIndex(t: any, prev: number) {
+  const fixed: Record<string, number> = { w1: 0, w2: 1, w3: 2, w4: 3 }
+  let v = t.id in fixed ? fixed[t.id] : 0
+  if (!(t.id in fixed)) {
+    const key = String(t.id || '') + String(t.title || '')
+    let h = 0
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
+    v = Math.abs(h) % 6
+  }
+  if (v === prev) v = (v + 1) % 6
+  return v
+}
+
 const record=e=>[e.weight&&e.weight+' кг',e.edge&&e.edge+' мм',e.reps&&'Повторы: '+e.reps,e.note].filter(Boolean).join(' · ')
 const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
 export function Home({create,week,weeks,picker,open,go,stats,studio}){
@@ -126,16 +258,21 @@ function HomeContent({create,week,weeks,open,go,stats,studio}){
  }
  const saved=entries.filter(x=>x.last)
  const featured=active[0]??rows.find(t=>t.status==='in_progress'&&t.exercises.length)
+ const ordered=[...active,...rows.filter(t=>!active.includes(t))]
+ let prevPattern=-1
  return <div className="launch-grid">
    <section>
     <h2>{active.length?'Продолжить тренировку':'Выбери тренировку'}</h2>
     {!rows.length&&<p>На этой неделе пока нет тренировок. Создай свою или выбери готовую в конструкторе.</p>}
     <div className="starts">
-     {[...active,...rows.filter(t=>!active.includes(t))].map(t=>{
+     {ordered.map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
-      return <HomeRow key={t.id} data-featured={t===featured} data-resume={resume} onClick={()=>visit(t,resume?i:null)}>
-       {t===featured&&<Ridge/>}
-       <span className="start-icon" data-sport={t.id}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
+      const isCustom=!(t.id in sports)
+      const variant=patternIndex(t,prevPattern)
+      prevPattern=variant
+      return <HomeRow key={t.id} data-featured={t===featured} data-resume={resume} data-tone={isCustom?(t.tone??0):undefined} onClick={()=>visit(t,resume?i:null)}>
+       <WorkoutPattern variant={variant}/>
+       <span className="start-icon" data-sport={t.id} data-tone={isCustom?(t.tone??0):undefined}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
        <span className="start-copy"><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
        <span className="start-next" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
       </HomeRow>

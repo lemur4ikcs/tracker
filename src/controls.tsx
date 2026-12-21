@@ -73,6 +73,7 @@ const studioGlyphs: Record<string, string> = {
   repeat: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
   bars: 'M6 5v14M18 5v14M3 9v6M21 9v6M6 12h12',
   chevron: 'm9 6 6 6-6 6',
+  activity: 'M3 12h4l2.5-6 4 12 2.5-6H21',
 }
 
 export function StudioIcon({ name }: { name: string }) {
@@ -461,15 +462,39 @@ export function DeleteControl({number,onDelete,preset,plan,label,description,tit
 }
 
 export function TrashButton({ label, onClick, className = '' }: { label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; className?: string }) {
+  const popup = useGlassPopup({ tempo: 'quick' })
+  const [lifting, setLifting] = React.useState(false)
+  const timerRef = React.useRef<number | null>(null)
+  React.useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+  }, [])
   return (
     <button
       type="button"
       data-glass-host=""
+      data-lifting={lifting ? 'true' : undefined}
       className={`week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer ${className}`}
       aria-label={label}
       title={label}
-      onClick={onClick}
+      onPointerDown={() => {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setLifting(true)
+      }}
+      onClick={(ev) => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          onClick(ev)
+          return
+        }
+        ev.persist?.()
+        setLifting(true)
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+        timerRef.current = window.setTimeout(() => {
+          timerRef.current = null
+          setLifting(false)
+          onClick(ev)
+        }, 160)
+      }}
     >
+      <GlassPopupAnchor popup={popup} />
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path className="trash-lid" style={{ transformOrigin: '5px 6px' }} d="M4 6h16M9 6V3h6v3" />
         <path d="M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
@@ -478,8 +503,13 @@ export function TrashButton({ label, onClick, className = '' }: { label: string;
   )
 }
 
-export function AddMark({selected=false}){
- return <b className="add-mark" data-glass-host="" aria-hidden="true"><GlassLayer material="tinted" optics={quietOptics} pull={false}/><GlassSwap>{selected?'✓':'＋'}</GlassSwap></b>
+export function AddMark({ selected = false }: { selected?: boolean }) {
+  return (
+    <b className="add-mark" data-glass-host="" data-selected={selected ? 'true' : undefined} aria-hidden="true">
+      <GlassLayer material="tinted" optics={quietOptics} pull={false} />
+      <GlassSwap>{selected ? '✓' : '＋'}</GlassSwap>
+    </b>
+  )
 }
 
 export function WeekButton({number,weeks,choose,children,label}: TrackerProps) {

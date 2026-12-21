@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react'
 import {
   Button,
   Input,
+  Tabs,
   WeekButton,
   notify,
   notifyAction,
@@ -14,6 +15,7 @@ import {
 
 // Programs reference templates (custom or ready-made). Each application creates independent week records.
 export const matchesPlan = (item, plan) => item.planId === plan.id || item.id === plan.id
+const head = (s: string) => s?.replace(/^Тренировка \d+\.\s*/, '')
 const recorded = (e) =>
   e.checks?.some(Boolean) ||
   e.note ||
@@ -47,10 +49,17 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
   const programs = data.programs || []
   const program = programs.find((p) => p.id === data.programId)
   const [preview, show] = useState(false)
+  const [openWeeks, setOpenWeeks] = useState<Record<number, boolean>>({})
+  const [pickerSource, setPickerSource] = useState<'mine' | 'base'>(plans.length ? 'mine' : 'base')
   const first = weeks.some((w) => w.id === program?.firstWeek) ? program.firstWeek : week.id
   const [policy, choose] = useState('replace')
   const weekRefs = useRef<(HTMLElement | null)[]>([])
   const edit = (fields) => patch({ programs: programs.map((p) => (p === program ? { ...p, ...fields } : p)) })
+
+  React.useEffect(() => {
+    setOpenWeeks({})
+    setPickerSource(plans.length ? 'mine' : 'base')
+  }, [program?.id])
 
   const allPlans = React.useMemo(() => [...plans, ...standard], [plans, standard])
   const planMap = React.useMemo(() => new Map(allPlans.map((p) => [p.id, p])), [allPlans])
@@ -110,6 +119,8 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
   const firstWeekObj = weeks[index] ?? week
   const weekChoices = weeks.map((w) => ({ id: w.id, number: w.number, label: 'Неделя ' + w.number }))
   const changeRow = (i, ids) => edit({ rows: rows.map((row, j) => (i === j ? ids : row)) })
+  const activeSource = pickerSource === 'mine' && plans.length ? 'mine' : standard.length ? 'base' : 'mine'
+  const pickerItems = activeSource === 'mine' ? plans : standard
   const targets = rows.map((ids, i) => {
     const current = weeks[index + i]
     const items = ids.map((id) => planMap.get(id)).filter(Boolean)
@@ -266,9 +277,13 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
     return (
       <button
         key={t.id}
-        className="weekly-session"
+        type="button"
+        className="weekly-session program-option-row"
         aria-pressed={included}
-        onClick={() => changeRow(i, included ? ids.filter((id) => id !== t.id) : [...ids, t.id])}
+        onClick={() => {
+          setOpenWeeks((prev) => (prev[i] === undefined ? { ...prev, [i]: true } : prev))
+          changeRow(i, included ? ids.filter((id) => id !== t.id) : [...ids, t.id])
+        }}
       >
         <span className="studio-session-lead">
           <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
@@ -277,7 +292,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
           <span>
             <strong>
               {included && <b>{position + 1}. </b>}
-              {t.title}
+              {head(t.title)}
             </strong>
             <small>{t.exercises.length} упр.</small>
           </span>
@@ -336,6 +351,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       </section>
       {rows.map((ids, i) => {
         const target = targets[i]
+        const isOpen = openWeeks[i] !== undefined ? openWeeks[i] : !ids.length
         return (
           <section
             key={i}
@@ -345,7 +361,12 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
             }}
           >
             <div className="line">
-              <h3>Неделя {target.number}</h3>
+              <div className="program-week-heading">
+                <h3>Неделя {target.number}</h3>
+                <span className="week-status-badge" data-tone={target.items.length ? 'active' : 'neutral'}>
+                  {target.items.length} тр.
+                </span>
+              </div>
               <div className="studio-row-bar" role="group" aria-label={'Управление неделей ' + target.number}>
                 {rows.length > 1 && arrows(rows, i, (nextRows) => edit({ rows: nextRows }))}
                 {rows.length > 1 &&
@@ -371,12 +392,12 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                       <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
                         {t.icon || '◈'}
                       </span>
-                      <span>{t.title}</span>
+                      <span>{head(t.title)}</span>
                     </div>
-                    <div className="studio-row-bar" role="group" aria-label={'Порядок · ' + t.title}>
+                    <div className="studio-row-bar" role="group" aria-label={'Порядок · ' + head(t.title)}>
                       {target.items.length > 1 && arrows(ids, pos, (next) => changeRow(i, next))}
                       <TrashButton
-                        label={'Удалить · ' + t.title}
+                        label={'Удалить · ' + head(t.title)}
                         onClick={() => changeRow(i, ids.filter((id) => id !== t.id))}
                       />
                     </div>
@@ -384,9 +405,14 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                 ))}
               </div>
             )}
-            <details className="studio-fold" open={!ids.length}>
-              <summary>
-                <span>Выбрать тренировки</span>
+            <details className="studio-fold program-picker-fold" open={isOpen}>
+              <summary
+                onClick={(ev) => {
+                  ev.preventDefault()
+                  setOpenWeeks((prev) => ({ ...prev, [i]: !isOpen }))
+                }}
+              >
+                <span>{isOpen ? 'Выбрать тренировки' : ids.length ? 'Добавить тренировку' : 'Выбрать тренировки'}</span>
                 <span className="week-status-badge" data-tone="neutral">
                   {target.items.length}
                 </span>
@@ -397,17 +423,31 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                     Сначала собери тренировку. После сохранения вернёшься к этой программе.
                   </small>
                 )}
-                {plans.length > 0 && (
+                {plans.length > 0 && standard.length > 0 && (
+                  <Tabs
+                    className="shelf-tabs"
+                    aria-label={'Источник тренировок · Неделя ' + target.number}
+                    value={activeSource}
+                    onValueChange={(next) => setPickerSource(next)}
+                    items={[
+                      { value: 'mine', label: 'Мои · ' + plans.length },
+                      { value: 'base', label: 'Готовые · ' + standard.length },
+                    ]}
+                  />
+                )}
+                {pickerItems.length > 0 && (
                   <div className="stack program-picker-group">
-                    <small className="program-group-label">Мои тренировки · {plans.length}</small>
-                    {plans.map((t) => renderOption(t, ids, i))}
+                    {pickerItems.map((t) => renderOption(t, ids, i))}
                   </div>
                 )}
-                {standard.length > 0 && (
-                  <div className="stack program-picker-group">
-                    <small className="program-group-label">Готовые тренировки · {standard.length}</small>
-                    {standard.map((t) => renderOption(t, ids, i))}
-                  </div>
+                {ids.length > 0 && (
+                  <Button
+                    size="sm"
+                    icon={<StudioIcon name="check" />}
+                    onClick={() => setOpenWeeks((prev) => ({ ...prev, [i]: false }))}
+                  >
+                    Готово
+                  </Button>
                 )}
               </div>
             </details>

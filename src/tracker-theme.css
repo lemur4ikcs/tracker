@@ -921,7 +921,7 @@
   opacity:clamp(0,calc(var(--glass-items,0) / var(--glass-fade,1)),1);
 }
 @media(prefers-reduced-motion:no-preference) {
-  .week-trash[aria-expanded=true] .trash-lid { animation:lift-lid 380ms ease-out; }
+  .week-trash:is([aria-expanded=true],[data-lifting=true]) .trash-lid { animation:lift-lid 380ms ease-out; }
   @keyframes lift-lid { 36% { transform:translateY(-2px) rotate(-17deg) } 76% { transform:rotate(4deg) } }
   .week-confirm[data-glass-off] { transform-origin:top center; transition:transform 180ms ease,opacity 160ms ease; }
   .week-confirm[data-glass-off][data-side=top] { transform-origin:bottom center; }

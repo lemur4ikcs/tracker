@@ -19,7 +19,7 @@ import {
 import { Planner, matchesPlan } from './planner'
 
 const exTypeIcon = {
-  block: 'check',
+  block: 'activity',
   strength: 'bars',
   hang: 'timer',
   repeater: 'repeat',
@@ -385,6 +385,11 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   const [exerciseQuery, setExerciseQuery] = useState('')
   const [weekSource, setWeekSource] = useState(plans.length ? 'mine' : 'base')
   const [weekQuery, setWeekQuery] = useState('')
+  const [justAddedId, setJustAddedId] = useState<string | null>(null)
+  const addedTimer = useRef<number | null>(null)
+  React.useEffect(() => () => {
+    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
+  }, [])
   const [term, searchPlans] = useState('')
   const [mode, setModeState] = useState(startLoc.mode),
     [query, find] = useState(''),
@@ -639,6 +644,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     item.planId = plan.id
     if (week.workouts.some((t) => t.id === item.id)) item.id = 'w-' + uid()
     updateWeek(week.id, [...week.workouts, item])
+    setJustAddedId(plan.id)
+    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
+    addedTimer.current = window.setTimeout(() => {
+      addedTimer.current = null
+      setJustAddedId(null)
+    }, 700)
     animateWave(target)
   }
   function removeFromWeek(w) {
@@ -739,7 +750,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         <section key={e.id} className="paper stack exercise-card">
           <div className="studio-card-head">
             <span className="studio-badge" data-ex-type={e.type}>
-              <StudioIcon name={exTypeIcon[e.type] ?? 'check'} />
+              <StudioIcon name={exTypeIcon[e.type] ?? 'activity'} />
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3>{e.name}</h3>
@@ -786,7 +797,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         <section key={e.id} className="paper stack exercise-card">
           <div className="studio-card-head">
             <span className="studio-badge" data-ex-type={e.type}>
-              <StudioIcon name={exTypeIcon[e.type] ?? 'check'} />
+              <StudioIcon name={exTypeIcon[e.type] ?? 'activity'} />
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3>{e.name}</h3>
@@ -1091,9 +1102,16 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     {already && <> · <span className="week-already">В неделе</span></>}
                   </small>
                 </div>
-                <Button size="sm" icon={<StudioIcon name="plus" />} onClick={(ev) => addToWeek(t, ev.currentTarget)}>
-                  {already ? 'Ещё раз' : 'Добавить'}
-                </Button>
+                <button
+                  type="button"
+                  className="week-add-trigger"
+                  aria-label={(already ? 'Добавить ещё раз · ' : 'Добавить · ') + head(t.title)}
+                  title={already ? 'Добавить ещё раз' : 'Добавить в неделю'}
+                  aria-pressed={justAddedId === t.id}
+                  onClick={(ev) => addToWeek(t, ev.currentTarget)}
+                >
+                  <AddMark selected={justAddedId === t.id} />
+                </button>
               </div>
             )
           })}
@@ -1170,7 +1188,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           >
             <span className="studio-roll-lead">
               <span className="studio-badge studio-badge-sm" data-ex-type={e.type}>
-                <StudioIcon name={exTypeIcon[e.type] ?? 'check'} />
+                <StudioIcon name={exTypeIcon[e.type] ?? 'activity'} />
               </span>
               <span>
                 {e.name}
@@ -1452,13 +1470,15 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 )}
                 <div className="studio-row-bar">
                   {arrows(list, i, rows)}
-                  <Button
-                    size="sm"
+                  <button
+                    type="button"
                     className="insert-exercise"
-                    icon={<StudioIcon name="plus" />}
                     onClick={() => choose(i + 1)}
                     aria-label="Вставить ниже"
-                  />
+                    title="Вставить ниже"
+                  >
+                    <AddMark />
+                  </button>
                   <Button
                     size="sm"
                     icon={<StudioIcon name="copy" />}
