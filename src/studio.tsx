@@ -428,9 +428,13 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     })
     screen('edit')
   }
+  const pruneEmptyPrograms = (programs) =>
+    (programs || []).filter((p) => p?.title?.trim() || p?.rows?.some((r) => r?.length))
   React.useEffect(() => {
     if (rootVisit === 'create') begin(fresh())
-    else if (rootVisit === true && area === 'programs' && data.programId) patch({ programId: null })
+    else if (rootVisit === true && area === 'programs' && data.programId) {
+      set((prev) => ({ ...prev, programId: null, programs: pruneEmptyPrograms(prev.programs) }))
+    }
   }, [])
   function oneWeek(w) {
     const existing = [d, ...(data.drafts || [])].find(
@@ -1550,7 +1554,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             ]}
             onValueChange={(next) => {
               areaTo(next)
-              if (next === 'programs') patch({ programId: null })
+              if (next === 'programs') {
+                set((prev) => ({ ...prev, programId: null, programs: pruneEmptyPrograms(prev.programs) }))
+              }
               screen(next === 'programs' ? 'program' : 'list')
             }}
           />

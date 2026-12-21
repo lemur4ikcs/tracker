@@ -16,6 +16,8 @@ import {
 // Programs reference templates (custom or ready-made). Each application creates independent week records.
 export const matchesPlan = (item, plan) => item.planId === plan.id || item.id === plan.id
 const head = (s: string) => s?.replace(/^Тренировка \d+\.\s*/, '')
+const isEmptyProgram = (p) =>
+  !p?.title?.trim() && (!Array.isArray(p?.rows) || p.rows.every((r) => !r?.length))
 const recorded = (e) =>
   e.checks?.some(Boolean) ||
   e.note ||
@@ -61,18 +63,21 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
     setPickerSource(plans.length ? 'mine' : 'base')
   }, [program?.id])
 
+  React.useEffect(() => {
+    if (!program && programs.some(isEmptyProgram)) {
+      patch({ programs: programs.filter((p) => !isEmptyProgram(p)) })
+    }
+  }, [program, programs])
+
   const allPlans = React.useMemo(() => [...plans, ...standard], [plans, standard])
   const planMap = React.useMemo(() => new Map(allPlans.map((p) => [p.id, p])), [allPlans])
 
   function backToList() {
-    if (program && !program.title.trim() && program.rows.every((r) => !r.length)) {
-      patch({ programId: null, programs: programs.filter((p) => p !== program) })
-    } else {
-      patch({ programId: null })
-    }
+    patch({ programId: null, programs: programs.filter((p) => !isEmptyProgram(p)) })
   }
 
-  if (!program)
+  if (!program) {
+    const visiblePrograms = programs.filter((p) => !isEmptyProgram(p))
     return (
       <>
         <section className="create-tools stack">
@@ -81,7 +86,10 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
             icon={<StudioIcon name="plus" />}
             onClick={() => {
               const id = crypto.randomUUID()
-              patch({ programId: id, programs: [...programs, { id, title: '', firstWeek: week.id, rows: [[]] }] })
+              patch({
+                programId: id,
+                programs: [...visiblePrograms, { id, title: '', firstWeek: week.id, rows: [[]] }],
+              })
             }}
           >
             Создать программу
@@ -90,12 +98,12 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
             Выбери тренировки для нужных недель. Недостающие недели создадутся сами.
           </small>
         </section>
-        {!programs.length && (
+        {!visiblePrograms.length && (
           <div className="start-plan">
             <p>Пока нет программ. Собери план на одну или несколько недель и примени к расписанию.</p>
           </div>
         )}
-        {programs.map((p) => (
+        {visiblePrograms.map((p) => (
           <button key={p.id} className="weekly-session program-list-row" onClick={() => patch({ programId: p.id })}>
             <span className="studio-session-lead">
               <span className="studio-badge" data-tone="0">
@@ -113,6 +121,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
         ))}
       </>
     )
+  }
 
   const rows = program.rows
   const index = weeks.findIndex((w) => w.id === first)
