@@ -239,6 +239,9 @@ export function animateWeekCreation(button: HTMLButtonElement) {
 }
 
 export function notify(message: string) { toast(message) }
+export function notifyAction(message: string, actionLabel: string, onAction: () => void) {
+  toast(message, { action: { label: actionLabel, onAction }, duration: 6000 })
+}
 
 function exerciseVideoTarget(address: string) {
   const ua = navigator.userAgent
@@ -384,8 +387,10 @@ export function DeleteWeek({number,onDelete}: {number:number; onDelete:()=>void}
   return <DeleteControl number={number} onDelete={onDelete}/>
 }
 
-export function DeleteControl({number,onDelete,preset,plan}: {number:number|string; onDelete:()=>void; preset?:string; plan?:string}) {
-  const subject = plan!==undefined ? 'шаблон «'+plan+'»' : preset === undefined ? 'неделю '+number : 'пресет «'+preset+'»'
+export function DeleteControl({number,onDelete,preset,plan,label,description,title}: {number:number|string; onDelete:()=>void; preset?:string; plan?:string; label?:string; description?:string; title?:string}) {
+  const subject = label ?? (plan!==undefined ? 'шаблон «'+plan+'»' : preset === undefined ? 'неделю '+number : 'пресет «'+preset+'»')
+  const tip = title ?? (label!==undefined ? 'Удалить' : plan!==undefined ? 'Удалить шаблон' : preset===undefined ? 'Удалить неделю' : 'Удалить пресет')
+  const body = description ?? (label!==undefined ? 'Отменить удаление нельзя.' : plan!==undefined ? 'Тренировки в неделях сохранятся.' : preset === undefined ? 'Все тренировки, результаты и заметки этой недели исчезнут из трекера и дневника. Отменить удаление нельзя.' : 'Пресет исчезнет из списка. Текущие интервалы и отсчёт сохранятся.')
   const popup = useGlassPopup({tempo:'quick'})
   const confirmed = React.useRef<string|number|null>(null)
   return <Popover modal="trap-focus" onOpenChangeComplete={open=>{
@@ -395,7 +400,7 @@ export function DeleteControl({number,onDelete,preset,plan}: {number:number|stri
     if (target === number) onDelete()
   }}>
     <PopoverTrigger data-glass-host="" className="week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer"
-      aria-label={'Удалить '+subject} title={plan!==undefined?"Удалить шаблон":preset===undefined?'Удалить неделю':'Удалить пресет'}>
+      aria-label={'Удалить '+subject} title={tip}>
       <GlassPopupAnchor popup={popup}/>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path className="trash-lid" style={{transformOrigin:'5px 6px'}} d="M4 6h16M9 6V3h6v3"/>
@@ -408,7 +413,7 @@ export function DeleteControl({number,onDelete,preset,plan}: {number:number|stri
       <div data-glass-list="">
         <PopoverTitle data-glass-item="">Удалить {subject}?</PopoverTitle>
         <PopoverDescription data-glass-item="" style={{'--glass-i':1} as React.CSSProperties}>
-          {plan!==undefined ? 'Тренировки в неделях сохранятся.' : preset === undefined ? 'Все тренировки, результаты и заметки этой недели исчезнут из трекера и дневника. Отменить удаление нельзя.' : 'Пресет исчезнет из списка. Текущие интервалы и отсчёт сохранятся.'}
+          {body}
         </PopoverDescription>
         <div className="week-confirm-actions" data-glass-item="" style={{'--glass-i':2} as React.CSSProperties}>
           <PopoverClose data-glass-pick="">Отмена</PopoverClose>
