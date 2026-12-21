@@ -634,11 +634,14 @@
 .tracker-v2 .studio .fields>label:only-child{grid-column:1/-1}
 
 .studio .studio-fold{border-top:1px solid var(--stroke);padding-top:6px}
+.studio .paper.week-order.studio-fold{border:1px solid var(--tracker-line);padding:16px}
+.studio .preview-plan.studio-fold{border-top:0;padding-top:0}
 .studio .studio-fold>summary{
  display:flex;align-items:center;justify-content:space-between;gap:8px;
  min-height:44px;padding:6px 0;font-size:15px;font-weight:600;color:var(--ink);
  cursor:pointer;list-style:none
 }
+.studio .preview-plan.studio-fold>summary{color:var(--signal);padding:8px 0}
 .studio .studio-fold>summary::-webkit-details-marker{display:none}
 .studio .studio-fold>summary>span:first-child{flex:1;min-width:0}
 .studio .studio-fold>summary::after{
@@ -648,10 +651,28 @@
 }
 .studio .studio-fold[open]>summary::after{transform:rotate(225deg)}
 .studio .studio-fold-body{padding:10px 0 4px;gap:12px}
-@media(prefers-reduced-motion:no-preference){
- .studio .studio-fold>summary::after{transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
- .studio .studio-fold[open]>.studio-fold-body{animation:viewEnter 180ms ease-out both}
+
+.tracker-v2 .studio{padding-bottom:44px}
+.studio .line-actions{display:flex;align-items:center;gap:10px;flex:none}
+.studio .program-footer-actions{gap:10px}
+.tracker-v2 .studio .mini{gap:6px}
+.tracker-v2 .studio .mini .order-btn{
+ width:38px;height:38px;min-width:38px;min-height:38px;padding:0;
+ border-radius:50%;display:grid;place-items:center;
+ background:var(--flat);color:var(--ink);font-size:16px;font-weight:600;line-height:1
 }
+.tracker-v2 .studio .mini .order-btn:disabled{opacity:.32;cursor:default}
+.tracker-v2 .studio .week-trash{
+ --trash-ink:#a32e29;--glass-tint:#ffe8e5;
+ width:38px;height:38px;min-width:38px;min-height:38px;flex:0 0 38px;
+ padding:0;border-radius:50%;display:grid;place-items:center;
+ color:var(--trash-ink);background-color:var(--glass-tint)
+}
+.tracker-v2.apple-dark .studio .week-trash{
+ --trash-ink:#ff9587;--glass-tint:#28191b
+}
+.tracker-v2 .studio .week-trash svg{color:var(--trash-ink);stroke:currentColor}
+.studio .exercise-card-actions .week-trash{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px}
 
 .studio .week-status-badge{
  display:inline-flex;align-items:center;flex:none;
@@ -666,15 +687,9 @@
 
 .studio .exercise-card-actions{gap:8px}
 .studio .exercise-card-actions .quiet-key{min-height:44px}
-.studio .exercise-card-actions .week-trash{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
 
-.studio .draft-row,.studio .draft-discard,.studio .program-week-remove{
- display:flex;align-items:center;justify-content:space-between;gap:8px
-}
+.studio .draft-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .studio .draft-row .link{flex:1;min-width:0;text-align:left;line-height:1.3}
-.studio .draft-discard,.studio .program-week-remove{justify-content:flex-start}
-.studio .draft-discard .week-trash,.studio .program-week-remove .week-trash{width:40px;height:40px;flex:0 0 40px;border-radius:50%}
-.studio .draft-discard small,.studio .program-week-remove small{margin:0;color:var(--muted);font-size:13px}
 
 .studio .empty-plan{cursor:default;color:var(--ink)}
 .studio .empty-plan p{color:var(--muted);font-size:14px;margin:0}
@@ -713,10 +728,49 @@
 .studio .preview-item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--stroke)}
 .studio .policy-option{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
 
+/* Center icons and 1- or 2-line labels inside Workouts top tab bar while keeping uniform icon/label row alignment */
+.tracker-v2 .training-context .workout-picker [role=radio]{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ height:62px;padding:6px 4px;gap:4px
+}
+.tracker-v2 .training-context .workout-picker [role=radio]>span:last-child{
+ height:2.35em;line-height:1.15;text-align:center;
+ display:flex;align-items:center;justify-content:center;width:100%;
+ margin:0;flex:none;text-wrap:balance
+}
+.tracker-v2 .training-context .workout-picker [role=radio]:has(.workout-mark)>span:last-child{
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere
+}
+
+/* Liquid Glass compatible micro-animations */
+@media(prefers-reduced-motion:no-preference){
+ .studio .studio-fold>summary::after{transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
+ .studio .studio-fold[open]>.studio-fold-body,
+ .studio .week-order[open]>div,
+ .studio .preview-plan[open]>div{animation:viewEnter 200ms cubic-bezier(.2,.8,.2,1) both}
+ .studio .studio-pane{animation:viewEnter 210ms cubic-bezier(.2,.8,.2,1) both}
+ .tracker-v2 .studio .mini .order-btn,
+ .tracker-v2 .studio .week-trash{transition:transform 140ms ease-out,opacity 140ms ease-out}
+ .tracker-v2 .studio .mini .order-btn:active:not(:disabled),
+ .tracker-v2 .studio .week-trash:active{transform:scale(.92)}
+ .studio .program-list-row:active{transform:scale(.985);transition:transform 140ms ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+ .studio .studio-pane,
+ .studio .studio-fold[open]>.studio-fold-body,
+ .studio .week-order[open]>div,
+ .studio .preview-plan[open]>div{animation:none}
+ .studio .studio-fold>summary::after,
+ .tracker-v2 .studio .mini .order-btn,
+ .tracker-v2 .studio .week-trash{transition:none}
+}
+
 @media(hover:hover) and (pointer:fine){
  .studio .weekly-session:hover{color:var(--signal)}
+ .tracker-v2 .studio .mini .order-btn:hover:not(:disabled){opacity:.85}
 }
 @media(min-width:540px){
  .studio .empty-plan-actions{flex-direction:row}
 }
+
 

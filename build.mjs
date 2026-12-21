@@ -223,15 +223,21 @@ d==="home"&&f.default.createElement(NG.Home,{create:createWorkout,weeks:n,picker
 d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,weeks:n,
  updateWeek:(id,workouts)=>s(prev=>prev.map(w=>w.id===id?{...w,workouts}:w)),
  instantiate:plan=>od([structuredClone(plan)],Qa.number).workouts[0],
- apply:(start,changes)=>{
+ apply:(start,changes,mode="replace")=>{
+  const recorded=e=>e.checks?.some(Boolean)||e.note||e.weight||e.edge||e.reps||e.pullSets?.some(x=>Object.values(x).some(Boolean))||["skipped","rescheduled"].includes(e.status)
+  const started=w=>w.status==="done"||!!w.note?.trim()||w.exercises?.some(recorded)
   const updated=n.slice()
   for(const [offset,plans] of changes.entries()){
    const idx=start+offset
-   const target=updated[idx]||od([],updated.at(-1).number+1)
-   const workouts=target.workouts.slice()
+   while(updated.length<=idx)updated.push(od([],updated.at(-1).number+1))
+   const target=updated[idx]
+   if(!plans.length)continue
+   const workouts=mode==="replace"?target.workouts.filter(started):target.workouts.slice()
    for(const plan of plans){
     if(workouts.some(t=>t.id===plan.id||t.planId===plan.id))continue
-    workouts.push({...od([structuredClone(plan)],target.number).workouts[0],planId:plan.id,icon:plan.icon,tone:plan.tone,description:plan.description,groups:plan.groups})
+    const item={...od([structuredClone(plan)],target.number).workouts[0],planId:plan.id,icon:plan.icon,tone:plan.tone,description:plan.description,groups:plan.groups}
+    if(workouts.some(t=>t.id===item.id))item.id="w-"+ld()
+    workouts.push(item)
    }
    updated[idx]={...target,workouts}
   }

@@ -201,15 +201,18 @@ export const Settings = Object.assign(function Settings({open,onOpenChange,child
 })
 
 export function Notifications() {
-  return <GlassToaster side="top" align="center" title="Уведомления" labels={{less:"Свернуть",clear:"Очистить"}} />
+  return <GlassToaster gather={false} side="top" align="center" title="Уведомления" labels={{less:"Свернуть",clear:"Очистить"}} />
 }
 
-export function animateWeekCreation(button: HTMLButtonElement) {
+export function animateWave(target?: Element | null) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-  // Capture the tap before React inserts the trash button or replaces the picker.
-  const { left, top, width, height } = button.getBoundingClientRect()
-  const point = { x: left + width / 2, y: top + height / 2 }
+  // Capture the tap before React swaps or removes the triggering element.
+  let point = { x: innerWidth / 2, y: innerHeight / 2 }
+  if (target && target.isConnected) {
+    const { left, top, width, height } = target.getBoundingClientRect()
+    if (width > 0 || height > 0) point = { x: left + width / 2, y: top + height / 2 }
+  }
   requestAnimationFrame(() => {
     const radius = Math.hypot(Math.max(point.x, innerWidth - point.x),
       Math.max(point.y, innerHeight - point.y))
@@ -231,16 +234,20 @@ export function animateWeekCreation(button: HTMLButtonElement) {
       {duration:680,easing:'cubic-bezier(.2,.48,.42,1)',fill:'both'})
     ripple.onfinish = ripple.oncancel = () => wave.remove()
 
-    button.querySelector('svg')?.animate(
+    target?.querySelector('svg')?.animate(
       [{ scale: '0.86' }, { scale: '1.17', offset: 0.58 }, { scale: '1' }],
       { duration: 260, easing: 'cubic-bezier(.2,.7,.3,1)' },
     )
   })
 }
 
-export function notify(message: string) { toast(message) }
+export function animateWeekCreation(button: HTMLButtonElement) {
+  animateWave(button)
+}
+
+export function notify(message: string) { toast(message, { duration: 2000 }) }
 export function notifyAction(message: string, actionLabel: string, onAction: () => void) {
-  toast(message, { action: { label: actionLabel, onAction }, duration: 6000 })
+  toast(message, { action: { label: actionLabel, onAction }, duration: 3000 })
 }
 
 function exerciseVideoTarget(address: string) {
@@ -422,6 +429,24 @@ export function DeleteControl({number,onDelete,preset,plan,label,description,tit
       </div>
     </PopoverContent>
   </Popover>
+}
+
+export function TrashButton({ label, onClick, className = '' }: { label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      data-glass-host=""
+      className={`week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer ${className}`}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path className="trash-lid" style={{ transformOrigin: '5px 6px' }} d="M4 6h16M9 6V3h6v3" />
+        <path d="M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
+      </svg>
+    </button>
+  )
 }
 
 export function AddMark({selected=false}){

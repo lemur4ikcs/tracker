@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Button, Input, notify, notifyAction, Tabs, WeekButton, DeleteControl, AddMark } from './controls'
+import { Button, Input, notify, notifyAction, animateWave, Tabs, WeekButton, DeleteControl, TrashButton, AddMark } from './controls'
 
 import { Planner, matchesPlan } from './planner'
 
@@ -502,7 +502,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       ),
     )
   }
-  function save() {
+  function save(saveTarget?: Element | null) {
     if (!d.title.trim()) {
       titleRef.current?.focus()
       titleRef.current?.scrollIntoView({ block: 'center' })
@@ -552,7 +552,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       updateWeek(target.id, target.workouts.map((w) => (w === old ? item : w)))
       patch({ draft: null })
       screen('list')
-      notify('Изменена только неделя ' + target.number)
+      animateWave(saveTarget)
       return
     }
     patch({
@@ -568,12 +568,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       areaTo('programs')
       screen('program')
     } else screen('list')
-    notify('Тренировка сохранена')
+    animateWave(saveTarget)
   }
   function arrows(a, i, put) {
     return (
       <>
         <button
+          type="button"
+          className="order-btn"
           disabled={!i}
           aria-label="Выше"
           onClick={() => put(move(a, i, i - 1))}
@@ -581,6 +583,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           ↑
         </button>
         <button
+          type="button"
+          className="order-btn"
           disabled={i === a.length - 1}
           aria-label="Ниже"
           onClick={() => put(move(a, i, i + 1))}
@@ -626,7 +630,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       })
     }
   }
-  function addToWeek(plan) {
+  function addToWeek(plan, target?) {
     const item = instantiate(plan)
     item.tone = plan.tone ?? 0
     item.groups = plan.groups || []
@@ -635,7 +639,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     item.planId = plan.id
     if (week.workouts.some((t) => t.id === item.id)) item.id = 'w-' + uid()
     updateWeek(week.id, [...week.workouts, item])
-    notifyAction('Добавлено в неделю ' + week.number, 'Открыть', () => open(item.id))
+    animateWave(target)
   }
   function removeFromWeek(w) {
     const prevWorkouts = week.workouts
@@ -643,7 +647,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     if (!hasProgress(w)) {
       notifyAction('Тренировка убрана', 'Вернуть', () => updateWeek(week.id, prevWorkouts))
     } else {
-      notify('Тренировка удалена из недели ' + week.number)
+      animateWave()
     }
   }
   function workoutCard(t) {
@@ -659,8 +663,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     return (
       <article className="program-card" key={t.id}>
         <h3>{head(t.title)}</h3>
-        <details className="preview-plan">
-          <summary>Упражнения · {t.exercises.length}</summary>
+        <details className="preview-plan studio-fold">
+          <summary><span>Упражнения · {t.exercises.length}</span></summary>
           {t.description && <p>{t.description}</p>}
           {t.exercises.map((e, i) => (
             <div key={e.id}>
@@ -749,10 +753,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               Изменить
             </Button>
             <Button
-              onClick={() => {
+              onClick={(ev) => {
                 const dup = { ...structuredClone(e), id: uid(), name: e.name + ' · копия' }
                 patch({ library: [...library, dup] })
-                notify('Копия добавлена в «Мои»')
+                animateWave(ev.currentTarget)
               }}
             >
               Копия
@@ -763,7 +767,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               description="Упражнение исчезнет из библиотеки. Уже собранные тренировки сохранятся."
               onDelete={() => {
                 patch({ library: library.filter((x) => x.id !== e.id) })
-                notify('Упражнение удалено')
+                animateWave()
               }}
             />
           </div>
@@ -781,10 +785,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           {e.description && <p>{e.description}</p>}
           <div className="tools exercise-card-actions">
             <Button
-              onClick={() => {
+              onClick={(ev) => {
                 const saved = { ...structuredClone(e), id: uid() }
                 patch({ library: [...library, saved] })
-                notify('Добавлено в «Мои»')
+                animateWave(ev.currentTarget)
               }}
             >
               В мои
@@ -824,15 +828,15 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               onDelete={() => {
                 if (d?.id === t.id) patch({ draft: null })
                 else patch({ drafts: (data.drafts || []).filter((x) => x.id !== t.id) })
-                notify('Черновик удалён')
+                animateWave()
               }}
             />
           </div>
         ))}
       </section>
       {!!week.workouts.length && (
-        <details className="paper week-order" open>
-          <summary>Тренировки недели · {week.workouts.length}</summary>
+        <details className="paper week-order studio-fold" open>
+          <summary><span>Тренировки недели · {week.workouts.length}</span></summary>
           {week.workouts.map((w, i) => (
             <div key={w.id}>
               <button className="weekly-session" onClick={() => showSession(w)}>
@@ -901,8 +905,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 <h3>
                   {t.icon}　{t.title}
                 </h3>
-                <details className="preview-plan">
-                  <summary>{t.exercises.length} упр. · Посмотреть состав</summary>
+                <details className="preview-plan studio-fold">
+                  <summary><span>{t.exercises.length} упр. · Посмотреть состав</span></summary>
                   {t.description && <p>{t.description}</p>}
                   {t.exercises.map((e, j) => (
                     <div key={e.id}>
@@ -991,9 +995,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     onDelete={() => removeFromWeek(w)}
                   />
                 ) : (
-                  <button className="link danger" onClick={() => removeFromWeek(w)}>
-                    Убрать
-                  </button>
+                  <TrashButton
+                    label={'Удалить тренировку «' + head(w.title) + '»'}
+                    onClick={() => removeFromWeek(w)}
+                  />
                 )}
               </div>
             </div>
@@ -1048,7 +1053,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     {already && <> · <span className="week-already">В неделе</span></>}
                   </small>
                 </div>
-                <Button size="sm" onClick={() => addToWeek(t)}>
+                <Button size="sm" onClick={(ev) => addToWeek(t, ev.currentTarget)}>
                   {already ? '＋ Ещё раз' : '＋ Добавить'}
                 </Button>
               </div>
@@ -1157,6 +1162,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 exercises: list.map((e) => (e.id === x.id ? x : e)),
               })
             else insert([x], { library: [...library, x] })
+            animateWave()
           }}
         />
       </>
@@ -1168,9 +1174,22 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               ? 'Редактирование'
               : 'Новая тренировка'}
           </h1>
-          <button className="link" onClick={() => screen('list')}>
-            К списку
-          </button>
+          <div className="line-actions">
+            <button className="link" onClick={() => screen('list')}>
+              К списку
+            </button>
+            <DeleteControl
+              number={'discard-' + d.id}
+              label="черновик тренировки"
+              description="Несохранённые изменения исчезнут."
+              title="Удалить черновик"
+              onDelete={() => {
+                patch({ draft: null })
+                screen('list')
+                animateWave()
+              }}
+            />
+          </div>
         </div>
         <div className="compose">
           <div className="paper stack meta">
@@ -1266,12 +1285,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                           >
                             Изменить
                           </button>
-                          <button
-                            className="link danger"
+                          <TrashButton
+                            label={'Удалить этап «' + g + '»'}
                             onClick={() => removeGroupWithUndo(g)}
-                          >
-                            Убрать
-                          </button>
+                          />
                         </>
                       )}
                     </div>
@@ -1398,8 +1415,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                   >
                     Копия
                   </button>
-                  <button
-                    className="danger"
+                  <TrashButton
+                    label={'Удалить упражнение «' + e.name + '»'}
                     onClick={() => {
                       const idx = i
                       const removed = e
@@ -1415,33 +1432,17 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                         })
                       })
                     }}
-                  >
-                    Убрать
-                  </button>
+                  />
                 </div>
               </section>
             ))}
           </div>
         </div>
         <div className="tools compose-actions">
-          <Button variant="filled" onClick={save}>
+          <Button variant="filled" onClick={(ev) => save(ev.currentTarget)}>
             Сохранить
           </Button>
           <Button onClick={() => screen('preview')}>Просмотр</Button>
-        </div>
-        <div className="draft-discard">
-          <DeleteControl
-            number={'discard-' + d.id}
-            label="черновик тренировки"
-            description="Несохранённые изменения исчезнут."
-            title="Удалить черновик"
-            onDelete={() => {
-              patch({ draft: null })
-              screen('list')
-              notify('Черновик удалён')
-            }}
-          />
-          <small>Удалить черновик</small>
         </div>
       </>
     ))
@@ -1479,10 +1480,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         </>
       )}
       {mode === 'program' ? (
-        <Planner
-          {...{ plans, standard, weeks, week, data, patch, apply, arrows }}
-          create={() => begin({ ...fresh(), returnProgram: data.programId })}
-        />
+        <div key={data.programId ? 'program-edit' : 'programs-list'} className="stack studio-pane animate-viewEnter">
+          <Planner
+            {...{ plans, standard, weeks, week, data, patch, apply, arrows }}
+            create={() => begin({ ...fresh(), returnProgram: data.programId })}
+          />
+        </div>
       ) : mode === 'standalone' && data.exerciseDraft ? (
         <>
           <div className="line">
@@ -1509,12 +1512,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 exerciseDraft: null,
               })
               screen('list')
-              notify('Упражнение сохранено')
+              animateWave()
             }}
           />
         </>
       ) : mode === 'list' || !d ? (
-        area === 'exercises' ? exercises : area === 'week' ? weekEditor : menu
+        <div key={area} className="stack studio-pane animate-viewEnter">
+          {area === 'exercises' ? exercises : area === 'week' ? weekEditor : menu}
+        </div>
       ) : mode === 'library' ? (
         catalog
       ) : mode === 'preview' ? (
