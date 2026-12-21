@@ -1,5 +1,16 @@
 import React, { useState, useRef } from 'react'
-import { Button, notify, notifyAction, animateWave, AddMark, DeleteControl, TrashButton } from './controls'
+import {
+  Button,
+  Input,
+  WeekButton,
+  notify,
+  notifyAction,
+  animateWave,
+  AddMark,
+  DeleteControl,
+  TrashButton,
+  StudioIcon,
+} from './controls'
 
 // Programs reference templates (custom or ready-made). Each application creates independent week records.
 export const matchesPlan = (item, plan) => item.planId === plan.id || item.id === plan.id
@@ -14,13 +25,30 @@ const recorded = (e) =>
 const hasStarted = (w) =>
   w.status === 'done' || !!w.note?.trim() || w.exercises?.some(recorded)
 
+const policies = [
+  {
+    id: 'replace',
+    title: 'Заменить нетронутые',
+    hint: 'Начатые тренировки сохранятся',
+  },
+  {
+    id: 'append',
+    title: 'Добавить к текущим',
+    hint: 'Оставить все существующие в неделе',
+  },
+  {
+    id: 'skip',
+    title: 'Пропустить занятые недели',
+    hint: 'Изменять только пустые недели',
+  },
+]
+
 export function Planner({ plans, standard = [], weeks, week, data, patch, apply, arrows, create }) {
   const programs = data.programs || []
   const program = programs.find((p) => p.id === data.programId)
   const [preview, show] = useState(false)
   const first = weeks.some((w) => w.id === program?.firstWeek) ? program.firstWeek : week.id
   const [policy, choose] = useState('replace')
-  const titleRef = useRef<HTMLInputElement>(null)
   const weekRefs = useRef<(HTMLElement | null)[]>([])
   const edit = (fields) => patch({ programs: programs.map((p) => (p === program ? { ...p, ...fields } : p)) })
 
@@ -41,6 +69,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
         <section className="create-tools stack">
           <Button
             variant="filled"
+            icon={<StudioIcon name="plus" />}
             onClick={() => {
               const id = crypto.randomUUID()
               patch({ programId: id, programs: [...programs, { id, title: '', firstWeek: week.id, rows: [[]] }] })
@@ -59,11 +88,16 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
         )}
         {programs.map((p) => (
           <button key={p.id} className="weekly-session program-list-row" onClick={() => patch({ programId: p.id })}>
-            <span>
-              {p.title || 'Без названия'}
-              <small>
-                {p.rows.length} нед. · {p.rows.flat().length} тренировок
-              </small>
+            <span className="studio-session-lead">
+              <span className="studio-badge" data-tone="0">
+                <StudioIcon name="calendar" />
+              </span>
+              <span>
+                <strong>{p.title || 'Без названия'}</strong>
+                <small>
+                  {p.rows.length} нед. · {p.rows.flat().length} тренировок
+                </small>
+              </span>
             </span>
             <b>Открыть ›</b>
           </button>
@@ -73,6 +107,8 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
 
   const rows = program.rows
   const index = weeks.findIndex((w) => w.id === first)
+  const firstWeekObj = weeks[index] ?? week
+  const weekChoices = weeks.map((w) => ({ id: w.id, number: w.number, label: 'Неделя ' + w.number }))
   const changeRow = (i, ids) => edit({ rows: rows.map((row, j) => (i === j ? ids : row)) })
   const targets = rows.map((ids, i) => {
     const current = weeks[index + i]
@@ -98,7 +134,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
     if (policy === 'append') return t.pendingAppend
     return t.items
   })
-  const count = targets.reduce((sum, t, i) => {
+  const count = targets.reduce((sum, t) => {
     if (policy === 'skip') return sum + (t.current?.workouts.length ? 0 : t.items.length)
     if (policy === 'append') return sum + t.pendingAppend.length
     return sum + t.pendingReplace.length
@@ -109,27 +145,31 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       <div className="stack studio-pane animate-viewEnter">
         <div className="line">
           <h1>Применить?</h1>
-          <button className="link" onClick={() => show(false)}>
+          <Button size="sm" icon={<StudioIcon name="back" />} onClick={() => show(false)}>
             Изменить
-          </button>
+          </Button>
         </div>
         <h2>{program.title}</h2>
         {conflict && (
-          <fieldset className="paper stack">
-            <legend>В некоторых неделях уже есть тренировки</legend>
-            <label className="policy-option">
-              <input type="radio" name="policy" checked={policy === 'replace'} onChange={() => choose('replace')} />
-              <span>Заменить нетронутые (начатые сохранятся)</span>
-            </label>
-            <label className="policy-option">
-              <input type="radio" name="policy" checked={policy === 'append'} onChange={() => choose('append')} />
-              <span>Добавить к текущим</span>
-            </label>
-            <label className="policy-option">
-              <input type="radio" name="policy" checked={policy === 'skip'} onChange={() => choose('skip')} />
-              <span>Пропустить занятые недели</span>
-            </label>
-          </fieldset>
+          <div className="paper stack" role="radiogroup" aria-label="В некоторых неделях уже есть тренировки">
+            <strong className="policy-heading">В некоторых неделях уже есть тренировки</strong>
+            {policies.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={policy === opt.id}
+                className="policy-card"
+                onClick={() => choose(opt.id)}
+              >
+                <span className="policy-dot" aria-hidden="true" />
+                <span className="policy-copy">
+                  <strong>{opt.title}</strong>
+                  <small>{opt.hint}</small>
+                </span>
+              </button>
+            ))}
+          </div>
         )}
         {targets.map((t, i) => {
           const isSkipped = policy === 'skip' && !!t.current?.workouts.length
@@ -174,6 +214,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
           <Button
             variant="filled"
             disabled={!count}
+            icon={<StudioIcon name="check" />}
             onClick={(ev) => {
               animateWave(ev.currentTarget)
               apply(index, changes, policy === 'append' ? 'append' : 'replace')
@@ -198,10 +239,15 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
     }
   }
 
+  function focusProgramTitle() {
+    const el = document.getElementById('program-title-input')
+    el?.focus()
+    el?.scrollIntoView({ block: 'center' })
+  }
+
   function openPreview() {
     if (!program.title.trim()) {
-      titleRef.current?.focus()
-      titleRef.current?.scrollIntoView({ block: 'center' })
+      focusProgramTitle()
       return notify('Укажи название программы')
     }
     const emptyIdx = targets.findIndex((t, i) => !t.items.length || t.items.length !== rows[i].length)
@@ -224,13 +270,17 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
         aria-pressed={included}
         onClick={() => changeRow(i, included ? ids.filter((id) => id !== t.id) : [...ids, t.id])}
       >
-        <span>
-          {included && <b>{position + 1}. </b>}
-          <span className="workout-mark" data-tone={t.tone ?? 0}>
+        <span className="studio-session-lead">
+          <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
             {t.icon || '◈'}
-          </span>{' '}
-          {t.title}
-          <small>{t.exercises.length} упр.</small>
+          </span>
+          <span>
+            <strong>
+              {included && <b>{position + 1}. </b>}
+              {t.title}
+            </strong>
+            <small>{t.exercises.length} упр.</small>
+          </span>
         </span>
         <AddMark selected={included} />
       </button>
@@ -242,9 +292,9 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       <div className="line">
         <h1>Программа</h1>
         <div className="line-actions">
-          <button className="link" onClick={backToList}>
+          <Button size="sm" icon={<StudioIcon name="back" />} onClick={backToList}>
             К программам
-          </button>
+          </Button>
           <DeleteControl
             number={'prog-' + program.id}
             label={'программу «' + (program.title || 'Без названия') + '»'}
@@ -258,27 +308,31 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
         </div>
       </div>
       <section className="paper stack">
-        <label>
-          Название программы
-          <input
-            ref={titleRef}
+        <div className="studio-field">
+          <label htmlFor="program-title-input">Название программы</label>
+          <Input
+            id="program-title-input"
+            size="lg"
             maxLength={80}
             placeholder="Например, Подготовка к сезону"
             value={program.title}
-            onChange={(e) => edit({ title: e.target.value })}
+            onValueChange={(title) => edit({ title })}
           />
-        </label>
-        <label>
-          Начать с недели
-          <select value={first} onChange={(e) => edit({ firstWeek: e.target.value })}>
-            {weeks.map((w) => (
-              <option key={w.id} value={w.id}>
-                Неделя {w.number}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button onClick={create}>＋ Создать свою тренировку</Button>
+        </div>
+        <div className="load-field">
+          <span>Начать с недели</span>
+          <WeekButton
+            label="Начать с недели"
+            number={firstWeekObj.number}
+            weeks={weekChoices}
+            choose={(i) => edit({ firstWeek: weekChoices[i].id })}
+          >
+            <span>Неделя {firstWeekObj.number} ▾</span>
+          </WeekButton>
+        </div>
+        <Button size="sm" icon={<StudioIcon name="plus" />} onClick={create}>
+          Создать свою тренировку
+        </Button>
       </section>
       {rows.map((ids, i) => {
         const target = targets[i]
@@ -292,7 +346,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
           >
             <div className="line">
               <h3>Неделя {target.number}</h3>
-              <div className="mini" role="group" aria-label={'Управление неделей ' + target.number}>
+              <div className="studio-row-bar" role="group" aria-label={'Управление неделей ' + target.number}>
                 {rows.length > 1 && arrows(rows, i, (nextRows) => edit({ rows: nextRows }))}
                 {rows.length > 1 &&
                   (ids.length > 0 ? (
@@ -314,12 +368,12 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                   <div className="plan-row" key={t.id}>
                     <div className="program-selected-title">
                       <b>{pos + 1}.</b>
-                      <span className="workout-mark" data-tone={t.tone ?? 0}>
+                      <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
                         {t.icon || '◈'}
                       </span>
                       <span>{t.title}</span>
                     </div>
-                    <div className="mini" role="group" aria-label={'Порядок · ' + t.title}>
+                    <div className="studio-row-bar" role="group" aria-label={'Порядок · ' + t.title}>
                       {target.items.length > 1 && arrows(ids, pos, (next) => changeRow(i, next))}
                       <TrashButton
                         label={'Удалить · ' + t.title}
@@ -332,7 +386,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
             )}
             <details className="studio-fold" open={!ids.length}>
               <summary>
-                <span>＋ Выбрать тренировки</span>
+                <span>Выбрать тренировки</span>
                 <span className="week-status-badge" data-tone="neutral">
                   {target.items.length}
                 </span>
@@ -358,29 +412,30 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
               </div>
             </details>
             {ids.length !== target.items.length && (
-              <button
-                className="link"
+              <Button
+                size="sm"
                 onClick={() =>
                   edit({ rows: rows.map((r, j) => (i === j ? target.items.map((t) => t.id) : r)) })
                 }
               >
                 Очистить удалённые тренировки
-              </button>
+              </Button>
             )}
           </section>
         )
       })}
-      <Button onClick={() => edit({ rows: [...rows, []] })}>＋ Ещё неделя</Button>
+      <Button icon={<StudioIcon name="plus" />} onClick={() => edit({ rows: [...rows, []] })}>
+        Ещё неделя
+      </Button>
       <small className="studio-hint">Черновик сохраняется автоматически. Расписание изменится после применения.</small>
       <div className="stack program-footer-actions">
-        <Button variant="filled" onClick={openPreview}>
+        <Button variant="filled" icon={<StudioIcon name="check" />} onClick={openPreview}>
           Применить к расписанию
         </Button>
         <Button
           onClick={(ev) => {
             if (!program.title.trim()) {
-              titleRef.current?.focus()
-              titleRef.current?.scrollIntoView({ block: 'center' })
+              focusProgramTitle()
               return notify('Укажи название программы')
             }
             animateWave(ev.currentTarget)

@@ -35,6 +35,9 @@ import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogFooter, G
 import { ARRIVE, GlassToaster, toast } from './components/liquid-glass/glass-toast'
 import { GATHER, gatherPage } from './components/liquid-glass/glass-gather'
 
+import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from './components/liquid-glass/glass-button-group'
+export { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator }
+
 type TrackerProps = Record<string, any>
 const compactClass = /^(?:w|h)-(?:7|8|9|10|12)$/
 
@@ -53,6 +56,32 @@ function ControlIcon({ name }: { name: string }) {
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={glyphs[name]} />
   </svg>
+}
+
+const studioGlyphs: Record<string, string> = {
+  plus: 'M12 5v14M5 12h14',
+  back: 'M15 18l-6-6 6-6',
+  edit: 'M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z',
+  copy: 'M9 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  check: 'm5 12 4.5 4.5L19 7',
+  up: 'M12 19V5m0 0-6 6m6-6 6 6',
+  down: 'M12 5v14m0 0-6-6m6 6 6-6',
+  calendar: 'M7 3v3m10-3v3M4 9h16M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
+  layers: 'm2 9 10-5 10 5-10 5zM4 13l8 4 8-4M4 17l8 4 8-4',
+  timer: 'M12 8v5l3 2M9 2h6m-3 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z',
+  repeat: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
+  bars: 'M6 5v14M18 5v14M3 9v6M21 9v6M6 12h12',
+  chevron: 'm9 6 6 6-6 6',
+}
+
+export function StudioIcon({ name }: { name: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={studioGlyphs[name] ?? studioGlyphs.layers} />
+    </svg>
+  )
 }
 
 

@@ -1,7 +1,29 @@
 import React, { useState, useRef } from 'react'
-import { Button, Input, notify, notifyAction, animateWave, Tabs, WeekButton, DeleteControl, TrashButton, AddMark } from './controls'
+import {
+  Button,
+  Input,
+  notify,
+  notifyAction,
+  animateWave,
+  Tabs,
+  WeekButton,
+  DeleteControl,
+  TrashButton,
+  AddMark,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  StudioIcon,
+} from './controls'
 
 import { Planner, matchesPlan } from './planner'
+
+const exTypeIcon = {
+  block: 'check',
+  strength: 'bars',
+  hang: 'timer',
+  repeater: 'repeat',
+}
 
 const tones = ['Голубой', 'Зелёный', 'Янтарный', 'Фиолетовый', 'Розовый', 'Бирюзовый']
 const recorded = (e) =>
@@ -176,61 +198,41 @@ export const Compact = React.memo(function Compact({
   )
 })
 
-function Field({ label, value, on, type = 'text', max = 180, min = 1, placeholder, inputMode, inputRef }: any) {
+function Field({ label, value, on, type = 'text', max = 180, min = 1, placeholder, inputMode, inputId }: any) {
+  const autoId = React.useId()
+  const id = inputId ?? autoId
   return (
-    <label>
-      {label}
-      <input
-        ref={inputRef}
+    <div className="studio-field">
+      <label htmlFor={id}>{label}</label>
+      <Input
+        id={id}
+        size="lg"
         type={type}
         placeholder={placeholder}
         inputMode={inputMode}
         {...(type === 'number' ? { min, max } : { maxLength: max })}
         value={value ?? ''}
-        onChange={(e) =>
-          on(
-            type === 'number' && e.target.value !== ''
-              ? Number(e.target.value)
-              : e.target.value,
-          )
+        onValueChange={(val) =>
+          on(type === 'number' && val !== '' ? Number(val) : val)
         }
       />
-    </label>
+    </div>
   )
 }
 
 function Pick({ label, value, options, on }: any) {
-  if (options === types || label === 'Фильтр') {
-    const choices = Object.entries(options).map(([id, label]) => ({ id, number: 'option-' + id, label }))
-    return (
-      <div className="load-field">
-        {label}
-        <WeekButton label={label} number={'option-' + value} weeks={choices} choose={(i) => on(choices[i].id)}>
-          <span>{options[value]} ▾</span>
-        </WeekButton>
-      </div>
-    )
-  }
+  const choices = Object.entries(options).map(([id, label]) => ({ id, number: 'option-' + id, label }))
   return (
-    <label>
-      {label}
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => on(e.target.value)}
-      >
-        {Object.entries<string>(options).map(([v, s]) => (
-          <option key={v} value={v}>
-            {s}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="load-field">
+      <span>{label}</span>
+      <WeekButton label={label} number={'option-' + value} weeks={choices} choose={(i) => on(choices[i].id)}>
+        <span>{options[value] ?? Object.values(options)[0]} ▾</span>
+      </WeekButton>
+    </div>
   )
 }
 
 function Exercise({ e, save, cancel, update }) {
-  const nameRef = useRef<HTMLInputElement>(null)
   const hasExtra = Boolean(e.category || e.description || e.videoUrl || e.instruction)
   const field = (k, label, max?, min?, opts: any = {}) => (
     <Field
@@ -241,7 +243,7 @@ function Exercise({ e, save, cancel, update }) {
       min={min}
       inputMode={opts.inputMode ?? (max ? 'numeric' : undefined)}
       placeholder={opts.placeholder}
-      inputRef={opts.inputRef}
+      inputId={opts.inputId}
       on={(v) => update({ ...e, [k]: v })}
     />
   )
@@ -249,7 +251,7 @@ function Exercise({ e, save, cancel, update }) {
   function submit(ev) {
     ev.preventDefault()
     if (!(e.name || '').trim()) {
-      nameRef.current?.focus()
+      document.getElementById('studio-exercise-name')?.focus()
       return notify('Укажи название упражнения')
     }
     if (!ev.currentTarget.closest('form').reportValidity()) return
@@ -286,7 +288,7 @@ function Exercise({ e, save, cancel, update }) {
     <form className="stack paper" onSubmit={submit}>
       {field('name', 'Название упражнения', undefined, undefined, {
         placeholder: 'Например, Висы на планке',
-        inputRef: nameRef,
+        inputId: 'studio-exercise-name',
       })}
       <div className="stack" style={{ gap: 6 }}>
         <Pick
@@ -322,7 +324,7 @@ function Exercise({ e, save, cancel, update }) {
         {e.type !== 'block' && field('load', 'Вес, кг', undefined, undefined, { inputMode: 'decimal' })}
       </div>
       <details className="studio-fold" open={hasExtra}>
-        <summary>Дополнительно</summary>
+        <summary><span>Дополнительно</span></summary>
         <div className="stack studio-fold-body">
           {field('category', 'Категория')}
           {field('description', 'Описание')}
@@ -331,7 +333,7 @@ function Exercise({ e, save, cancel, update }) {
         </div>
       </details>
       <div className="tools">
-        <Button onClick={submit} variant="filled">
+        <Button onClick={submit} variant="filled" icon={<StudioIcon name="check" />}>
           Готово
         </Button>
         <Button onClick={cancel}>Отмена</Button>
@@ -504,8 +506,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   }
   function save(saveTarget?: Element | null) {
     if (!d.title.trim()) {
-      titleRef.current?.focus()
-      titleRef.current?.scrollIntoView({ block: 'center' })
+      const el = document.getElementById('studio-workout-title')
+      el?.focus()
+      el?.scrollIntoView({ block: 'center' })
       return notify('Укажи название тренировки')
     }
     if (!list.length) {
@@ -572,26 +575,23 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   }
   function arrows(a, i, put) {
     return (
-      <>
-        <button
-          type="button"
-          className="order-btn"
-          disabled={!i}
+      <GlassButtonGroup size="sm" material="tinted" className="studio-group bg-transparent" aria-label="Порядок">
+        <GlassButtonGroupItem
           aria-label="Выше"
+          disabled={!i}
           onClick={() => put(move(a, i, i - 1))}
         >
-          ↑
-        </button>
-        <button
-          type="button"
-          className="order-btn"
-          disabled={i === a.length - 1}
+          <StudioIcon name="up" />
+        </GlassButtonGroupItem>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupItem
           aria-label="Ниже"
+          disabled={i === a.length - 1}
           onClick={() => put(move(a, i, i + 1))}
         >
-          ↓
-        </button>
-      </>
+          <StudioIcon name="down" />
+        </GlassButtonGroupItem>
+      </GlassButtonGroup>
     )
   }
   function finish() {
@@ -695,6 +695,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       <section className="create-tools stack">
         <Button
           variant="filled"
+          icon={<StudioIcon name={data.exerciseDraft ? 'edit' : 'plus'} />}
           onClick={() => {
             if (!data.exerciseDraft) patch({ exerciseDraft: { id: uid(), type: 'block', sets: 1, name: '' } })
             screen('standalone')
@@ -710,6 +711,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       </section>
       <Input
         type="search"
+        size="lg"
         aria-label="Поиск упражнения"
         placeholder="Поиск упражнения"
         value={exerciseQuery}
@@ -735,7 +737,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       )}
       {visibleCustom.map((e) => (
         <section key={e.id} className="paper stack exercise-card">
-          <div className="line">
+          <div className="studio-card-head">
+            <span className="studio-badge" data-ex-type={e.type}>
+              <StudioIcon name={exTypeIcon[e.type] ?? 'check'} />
+            </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3>{e.name}</h3>
               <small>{[types[e.type], dose(e)].filter(Boolean).join(' · ')}</small>
@@ -745,6 +750,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           {e.description && <p>{e.description}</p>}
           <div className="tools exercise-card-actions">
             <Button
+              size="sm"
+              icon={<StudioIcon name="edit" />}
               onClick={() => {
                 patch({ exerciseDraft: structuredClone(e) })
                 screen('standalone')
@@ -753,6 +760,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               Изменить
             </Button>
             <Button
+              size="sm"
+              icon={<StudioIcon name="copy" />}
               onClick={(ev) => {
                 const dup = { ...structuredClone(e), id: uid(), name: e.name + ' · копия' }
                 patch({ library: [...library, dup] })
@@ -775,7 +784,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       ))}
       {exerciseSource === 'all' && visibleBase.map((e) => (
         <section key={e.id} className="paper stack exercise-card">
-          <div className="line">
+          <div className="studio-card-head">
+            <span className="studio-badge" data-ex-type={e.type}>
+              <StudioIcon name={exTypeIcon[e.type] ?? 'check'} />
+            </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3>{e.name}</h3>
               <small>{[types[e.type], dose(e)].filter(Boolean).join(' · ')}</small>
@@ -785,6 +797,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           {e.description && <p>{e.description}</p>}
           <div className="tools exercise-card-actions">
             <Button
+              size="sm"
+              icon={<StudioIcon name="plus" />}
               onClick={(ev) => {
                 const saved = { ...structuredClone(e), id: uid() }
                 patch({ library: [...library, saved] })
@@ -794,6 +808,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               В мои
             </Button>
             <Button
+              size="sm"
+              icon={<StudioIcon name="edit" />}
               onClick={() => {
                 patch({ exerciseDraft: { ...structuredClone(e), id: uid() } })
                 screen('standalone')
@@ -812,15 +828,15 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   const menu = (
     <>
       <section className="create-tools stack">
-        <Button variant="filled" onClick={() => begin(fresh())}>
+        <Button variant="filled" icon={<StudioIcon name="plus" />} onClick={() => begin(fresh())}>
           Создать тренировку
         </Button>
         {pendingDrafts.map((t) => (
           <div key={t.id} className="draft-row">
-            <button className="link" onClick={() => begin(t)}>
+            <Button size="sm" icon={<StudioIcon name="edit" />} className="draft-resume" onClick={() => begin(t)}>
               Продолжить черновик · {t.title || 'Без названия'}
               {t.localWeek ? ' · неделя ' + weeks.find((w) => w.id === t.localWeek)?.number : ''}
-            </button>
+            </Button>
             <DeleteControl
               number={'draft-' + t.id}
               label={'черновик «' + (t.title || 'Без названия') + '»'}
@@ -840,30 +856,40 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           {week.workouts.map((w, i) => (
             <div key={w.id}>
               <button className="weekly-session" onClick={() => showSession(w)}>
-                <span>
-                  <span className="workout-mark" data-tone={w.tone ?? 0}>{w.icon || icons[0]}</span>{' '}
-                  {head(w.title)}
-                  <small>{w.exercises.length} упр.</small>
+                <span className="studio-session-lead">
+                  <span className="studio-badge" data-tone={w.tone ?? 0}>{w.icon || icons[0]}</span>
+                  <span>
+                    <strong>{head(w.title)}</strong>
+                    <small>{w.exercises.length} упр.</small>
+                  </span>
                 </span>
                 <b>{w.status === 'done' ? 'Итоги' : stats(w).started ? 'Продолжить' : 'Начать'} ›</b>
               </button>
-              <div className="mini">
+              <div className="studio-row-bar">
                 {arrows(week.workouts, i, (nextRows) => updateWeek(week.id, nextRows))}
-                <button className="link" onClick={() => oneWeek(w)}>
-                  Изменить только эту неделю
-                </button>
+                <Button
+                  size="sm"
+                  icon={<StudioIcon name="edit" />}
+                  aria-label="Изменить только эту неделю"
+                  title="Изменить только эту неделю"
+                  onClick={() => oneWeek(w)}
+                >
+                  Эта неделя
+                </Button>
               </div>
             </div>
           ))}
-          <button
-            className="link week-shortcut"
+          <Button
+            size="sm"
+            icon={<StudioIcon name="calendar" />}
+            className="week-shortcut-btn"
             onClick={() => {
               areaTo('week')
               screen('list')
             }}
           >
-            Настроить неделю →
-          </button>
+            Настроить неделю
+          </Button>
         </details>
       )}
       <h2>Шаблоны тренировок</h2>
@@ -883,6 +909,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       {(section === 'mine' ? plans : standard).length > 4 && (
         <Input
           type="search"
+          size="lg"
           aria-label="Найти тренировку"
           value={term}
           onValueChange={searchPlans}
@@ -902,11 +929,15 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           (t, i) =>
             matches(t) && (
               <section className="paper stack" key={t.id}>
-                <h3>
-                  {t.icon}　{t.title}
-                </h3>
+                <div className="studio-card-head">
+                  <span className="studio-badge" data-tone={t.tone ?? 0}>{t.icon || icons[0]}</span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3>{t.title}</h3>
+                    <small>{t.exercises.length} упр.</small>
+                  </div>
+                </div>
                 <details className="preview-plan studio-fold">
-                  <summary><span>{t.exercises.length} упр. · Посмотреть состав</span></summary>
+                  <summary><span>Посмотреть состав</span></summary>
                   {t.description && <p>{t.description}</p>}
                   {t.exercises.map((e, j) => (
                     <div key={e.id}>
@@ -918,6 +949,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 <div className="tools">
                   <Button
                     variant="filled"
+                    icon={<StudioIcon name={week.workouts.some((w) => matchesPlan(w, t)) ? 'chevron' : 'plus'} />}
                     onClick={() => {
                       const found = week.workouts.find((w) => matchesPlan(w, t))
                       found ? open(found.id) : add(t)
@@ -925,15 +957,18 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                   >
                     {week.workouts.some((w) => matchesPlan(w, t)) ? 'Открыть в неделе' : 'В неделю ' + week.number}
                   </Button>
-                  <Button onClick={() => begin(t)}>Изменить</Button>
+                  <Button icon={<StudioIcon name="edit" />} onClick={() => begin(t)}>Изменить</Button>
                 </div>
-                <div className="mini">
+                <div className="studio-row-bar">
                   {arrows(plans, i, (nextPlans) => patch({ plans: nextPlans }))}
-                  <button onClick={() => begin(copy(t))}>Дублировать</button>
+                  <Button size="sm" icon={<StudioIcon name="copy" />} onClick={() => begin(copy(t))}>Дублировать</Button>
                   <DeleteControl
                     number={t.id}
                     plan={t.title}
-                    onDelete={() => patch({ plans: plans.filter((x) => x.id !== t.id) })}
+                    onDelete={() => {
+                      patch({ plans: plans.filter((x) => x.id !== t.id) })
+                      animateWave()
+                    }}
                   />
                 </div>
               </section>
@@ -972,21 +1007,23 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           return (
             <div className="week-editor-item" key={w.id}>
               <button className="weekly-session" onClick={() => showSession(w)}>
-                <span>
-                  <span className="workout-mark" data-tone={w.tone ?? 0}>{w.icon || icons[0]}</span>{' '}
-                  {head(w.title)}
-                  <small>
-                    {w.exercises.length} упр. ·{' '}
-                    <span className="week-status-badge" data-tone={statusTone}>{statusText}</span>
-                  </small>
+                <span className="studio-session-lead">
+                  <span className="studio-badge" data-tone={w.tone ?? 0}>{w.icon || icons[0]}</span>
+                  <span>
+                    <strong>{head(w.title)}</strong>
+                    <small>
+                      {w.exercises.length} упр. ·{' '}
+                      <span className="week-status-badge" data-tone={statusTone}>{statusText}</span>
+                    </small>
+                  </span>
                 </span>
                 <b>Открыть ›</b>
               </button>
-              <div className="mini">
+              <div className="studio-row-bar">
                 {arrows(week.workouts, i, (nextRows) => updateWeek(week.id, nextRows))}
-                <button className="link" onClick={() => oneWeek(w)}>
+                <Button size="sm" icon={<StudioIcon name="edit" />} onClick={() => oneWeek(w)}>
                   Изменить
-                </button>
+                </Button>
                 {started ? (
                   <DeleteControl
                     number={'wk-' + w.id}
@@ -1024,6 +1061,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         {weekSourceList.length > 4 && (
           <Input
             type="search"
+            size="lg"
             aria-label="Найти тренировку для недели"
             placeholder="Название или упражнение"
             value={weekQuery}
@@ -1043,9 +1081,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             const already = week.workouts.some((w) => matchesPlan(w, t))
             return (
               <div className="week-add-row" key={t.id}>
+                <span className="studio-badge" data-tone={t.tone ?? 0}>{t.icon || icons[0]}</span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="week-add-title">
-                    <span className="workout-mark" data-tone={t.tone ?? 0}>{t.icon || icons[0]}</span>{' '}
                     <strong>{head(t.title)}</strong>
                   </div>
                   <small>
@@ -1053,14 +1091,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     {already && <> · <span className="week-already">В неделе</span></>}
                   </small>
                 </div>
-                <Button size="sm" onClick={(ev) => addToWeek(t, ev.currentTarget)}>
-                  {already ? '＋ Ещё раз' : '＋ Добавить'}
+                <Button size="sm" icon={<StudioIcon name="plus" />} onClick={(ev) => addToWeek(t, ev.currentTarget)}>
+                  {already ? 'Ещё раз' : 'Добавить'}
                 </Button>
               </div>
             )
           })}
         </div>
-        <Button onClick={() => begin(fresh())}>＋ Создать новую тренировку</Button>
+        <Button icon={<StudioIcon name="plus" />} onClick={() => begin(fresh())}>Создать новую тренировку</Button>
       </section>
     </>
   )
@@ -1081,12 +1119,13 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         <small>{pool.length} упр.</small>
       </div>
       <Button
+        icon={<StudioIcon name="plus" />}
         onClick={() => {
           change({ edit: { id: uid(), type: 'block', name: '', sets: 1 } })
           screen('edit')
         }}
       >
-        ＋ Своё упражнение
+        Своё упражнение
       </Button>
       <div className="filters">
         <Field label="Поиск" value={query} on={find} placeholder="Название" />
@@ -1109,11 +1148,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         <Button
           variant="filled"
           disabled={!chosen.length}
+          icon={<StudioIcon name="check" />}
           onClick={() => insert(chosen)}
         >
           Добавить · {chosen.length}
         </Button>
-        <Button onClick={() => screen('edit')}>Назад</Button>
+        <Button icon={<StudioIcon name="back" />} onClick={() => screen('edit')}>Назад</Button>
       </div>
       <section className="paper roll">
         {filteredPool.map((e) => (
@@ -1128,9 +1168,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               )
             }
           >
-            <span>
-              {e.name}
-              <small>{dose(e) || e.description || types[e.type]}</small>
+            <span className="studio-roll-lead">
+              <span className="studio-badge studio-badge-sm" data-ex-type={e.type}>
+                <StudioIcon name={exTypeIcon[e.type] ?? 'check'} />
+              </span>
+              <span>
+                {e.name}
+                <small>{dose(e) || e.description || types[e.type]}</small>
+              </span>
             </span>
             <AddMark selected={chosen.includes(e)} />
           </button>
@@ -1175,9 +1220,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               : 'Новая тренировка'}
           </h1>
           <div className="line-actions">
-            <button className="link" onClick={() => screen('list')}>
+            <Button size="sm" icon={<StudioIcon name="back" />} onClick={() => screen('list')}>
               К списку
-            </button>
+            </Button>
             <DeleteControl
               number={'discard-' + d.id}
               label="черновик тренировки"
@@ -1199,12 +1244,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               on={(title) => change({ title })}
               max={64}
               placeholder="Например, Сила пальцев"
-              inputRef={titleRef}
+              inputId="studio-workout-title"
             />
             <details className="studio-fold">
               <summary>
                 <span>Оформление и детали</span>
-                <span className="workout-mark" data-tone={d.tone ?? 0}>{d.icon}</span>
+                <span className="studio-badge studio-badge-sm" data-tone={d.tone ?? 0}>{d.icon}</span>
               </summary>
               <div className="stack studio-fold-body">
                 <div className="line"><strong>Значок и цвет</strong></div>
@@ -1244,11 +1289,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     <div key={g} className="stage-row">
                       {editingGroup === g ? (
                         <>
-                          <input
+                          <Input
                             type="text"
+                            size="md"
                             aria-label="Новое название этапа"
                             value={editingGroupValue}
-                            onChange={(ev) => setEditingGroupValue(ev.target.value)}
+                            onValueChange={setEditingGroupValue}
                             onKeyDown={(ev) => {
                               if (ev.key === 'Enter' && editingGroupValue.trim()) {
                                 group(g, editingGroupValue)
@@ -1260,31 +1306,33 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                             maxLength={60}
                             autoFocus
                           />
-                          <button
-                            className="link"
+                          <Button
+                            size="sm"
+                            variant="filled"
                             onClick={() => {
                               if (editingGroupValue.trim()) group(g, editingGroupValue)
                               setEditingGroup(null)
                             }}
                           >
-                            Сохранить
-                          </button>
-                          <button className="link" onClick={() => setEditingGroup(null)}>
+                            Ок
+                          </Button>
+                          <Button size="sm" onClick={() => setEditingGroup(null)}>
                             Отмена
-                          </button>
+                          </Button>
                         </>
                       ) : (
                         <>
                           <span className="stage-name">{g}</span>
-                          <button
-                            className="link"
+                          <Button
+                            size="sm"
+                            icon={<StudioIcon name="edit" />}
                             onClick={() => {
                               setEditingGroup(g)
                               setEditingGroupValue(g)
                             }}
                           >
                             Изменить
-                          </button>
+                          </Button>
                           <TrashButton
                             label={'Удалить этап «' + g + '»'}
                             onClick={() => removeGroupWithUndo(g)}
@@ -1296,6 +1344,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                   <div className="stage-add">
                     <Field label="Название этапа" value={groupName} on={name} placeholder="Например, Разминка" />
                     <Button
+                      size="sm"
+                      icon={<StudioIcon name="plus" />}
                       onClick={() => {
                         const trimmed = groupName.trim()
                         if (!trimmed) return notify('Укажи название этапа')
@@ -1304,7 +1354,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                         name('')
                       }}
                     >
-                      ＋ Добавить этап
+                      Добавить этап
                     </Button>
                   </div>
                 </div>
@@ -1319,16 +1369,17 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           <div className="arrange" ref={arrangeRef}>
             <div className="line">
               <h2>Упражнения · {list.length}</h2>
-              <Button onClick={() => choose(list.length)}>＋ Добавить упражнение</Button>
+              <Button size="sm" icon={<StudioIcon name="plus" />} onClick={() => choose(list.length)}>Добавить упражнение</Button>
             </div>
             {!list.length && (
               <div className="empty-plan stack">
                 <p>Добавь упражнения, чтобы собрать тренировку.</p>
                 <div className="empty-plan-actions">
-                  <Button variant="filled" onClick={() => choose(0)}>
+                  <Button variant="filled" icon={<StudioIcon name="layers" />} onClick={() => choose(0)}>
                     Выбрать из библиотеки
                   </Button>
                   <Button
+                    icon={<StudioIcon name="plus" />}
                     onClick={() => {
                       change({ edit: { id: uid(), type: 'block', name: '', sets: 1 } })
                       screen('edit')
@@ -1399,12 +1450,18 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     }
                   />
                 )}
-                <div className="mini">
+                <div className="studio-row-bar">
                   {arrows(list, i, rows)}
-                  <Button className="insert-exercise" onClick={() => choose(i + 1)} aria-label="Вставить ниже">
-                    ＋
-                  </Button>
-                  <button
+                  <Button
+                    size="sm"
+                    className="insert-exercise"
+                    icon={<StudioIcon name="plus" />}
+                    onClick={() => choose(i + 1)}
+                    aria-label="Вставить ниже"
+                  />
+                  <Button
+                    size="sm"
+                    icon={<StudioIcon name="copy" />}
                     onClick={() =>
                       rows([
                         ...list.slice(0, i + 1),
@@ -1414,7 +1471,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     }
                   >
                     Копия
-                  </button>
+                  </Button>
                   <TrashButton
                     label={'Удалить упражнение «' + e.name + '»'}
                     onClick={() => {
@@ -1439,10 +1496,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           </div>
         </div>
         <div className="tools compose-actions">
-          <Button variant="filled" onClick={(ev) => save(ev.currentTarget)}>
+          <Button variant="filled" icon={<StudioIcon name="check" />} onClick={(ev) => save(ev.currentTarget)}>
             Сохранить
           </Button>
-          <Button onClick={() => screen('preview')}>Просмотр</Button>
+          <Button icon={<StudioIcon name="eye" />} onClick={() => screen('preview')}>Просмотр</Button>
         </div>
       </>
     ))
@@ -1490,9 +1547,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         <>
           <div className="line">
             <h1>{existing ? 'Упражнение' : 'Новое упражнение'}</h1>
-            <button className="link" onClick={() => screen('list')}>
+            <Button size="sm" icon={<StudioIcon name="back" />} onClick={() => screen('list')}>
               К списку
-            </button>
+            </Button>
           </div>
           <small className="studio-hint">
             Черновик сохраняется автоматически. Изменения не затронут уже собранные тренировки.
@@ -1524,20 +1581,25 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         catalog
       ) : mode === 'preview' ? (
         <>
-          <h1>
-            {d.icon} {d.title}
-          </h1>
-          <p>{d.description}</p>
+          <div className="line">
+            <h1>
+              {d.icon} {d.title}
+            </h1>
+            <Button size="sm" icon={<StudioIcon name="back" />} onClick={() => screen('edit')}>
+              Назад
+            </Button>
+          </div>
+          {d.description && <p>{d.description}</p>}
           {list.map((e, i) => (
             <div className="paper" key={e.id}>
-              <small>{e.group}</small>
-              {i + 1}. {e.name}
+              {e.group && <small>{e.group}</small>}
+              <strong>{i + 1}. {e.name}</strong>
               <small>
                 {dose(e)} {e.description}
               </small>
             </div>
           ))}
-          <Button onClick={() => screen('edit')}>Вернуться</Button>
+          <Button icon={<StudioIcon name="back" />} onClick={() => screen('edit')}>Вернуться</Button>
         </>
       ) : (
         editor
