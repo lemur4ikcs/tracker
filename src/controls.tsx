@@ -49,13 +49,13 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
   }
  },[children,runKey])
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
- if(status || runKey){
+ if(status || runKey || check){
   const userClick=props.onClick
   attrs.onClick=(e:any)=>{
    userClick?.(e)
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    if(status) pop(true)
-    setCascadeTurn(t=>t+1)
+    if(status || check) pop(true)
+    if(status || runKey) setCascadeTurn(t=>t+1)
    }
   }
   attrs.onAnimationEnd=(e:any)=>{if(e.animationName==='springPop')pop(false)}

@@ -1070,7 +1070,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         })}
       </section>
 
-      <section className="stack">
+      <section className="stack week-add-section">
         <h2>Добавить в неделю {week.number}</h2>
         <Tabs
           className="shelf-tabs"
@@ -1119,9 +1119,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     {already && <> · <span className="week-already">В неделе</span></>}
                   </small>
                 </div>
-                <button
-                  type="button"
-                  className="week-add-trigger"
+                <Button
+                  className="check-control week-check-control"
                   aria-label={(already ? 'Убрать из недели · ' : 'Добавить в неделю · ') + head(t.title)}
                   title={already ? 'Убрать из недели' : 'Добавить в неделю'}
                   aria-pressed={already}
@@ -1130,13 +1129,17 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     else addToWeek(t)
                   }}
                 >
-                  <AddMark selected={already} />
-                </button>
+                  <svg className="week-check-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {already
+                      ? <path key="check" className="add-mark-check" d="m5 12.5 4.5 4.5L19 7.5" />
+                      : <path key="plus" className="add-mark-plus" d="M12 5v14M5 12h14" />}
+                  </svg>
+                </Button>
               </div>
             )
           })}
         </div>
-        <Button icon={<StudioIcon name="plus" />} onClick={() => begin(fresh())}>Создать новую тренировку</Button>
+        <Button className="week-create-workout-btn" icon={<StudioIcon name="plus" />} onClick={() => begin(fresh())}>Создать новую тренировку</Button>
       </section>
     </>
   )

@@ -1036,6 +1036,37 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
  border-radius:14px;touch-action:manipulation
 }
 .tracker-v2 .studio .week-add-row .week-add-trigger:active .add-mark{transform:scale(.92)}
+.tracker-v2 .studio[data-mode=list] section.week-add-section{
+ display:flex;flex-direction:column;gap:16px;padding-block:4px 0
+}
+.tracker-v2 .studio .week-add-section .week-create-workout-btn{
+ width:100%;min-height:48px
+}
+.tracker-v2 .studio .check-control.week-check-control{
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+ border-radius:15px;flex:none;
+ background:var(--flat);--glass-tint:var(--flat);
+ color:var(--signal);position:relative;isolation:isolate
+}
+.tracker-v2 .studio .check-control.week-check-control>*{pointer-events:none}
+.tracker-v2 .studio .check-control.week-check-control[aria-pressed=true]{
+ background:#0076c8;--glass-tint:#0076c8;color:#fff
+}
+.tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=true]{
+ background:#0e4f7e;--glass-tint:#0e4f7e;color:#67d2ff
+}
+@media(prefers-reduced-motion:no-preference){
+ .tracker-v2 .studio .check-control.week-check-control.animate-springPop{
+  animation:springPop 220ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2 .studio .check-control.week-check-control[aria-pressed=true].animate-springPop{
+  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleLight 340ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=true].animate-springPop{
+  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleDark 340ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2 .studio .check-control.week-check-control svg{color:inherit;width:19px;height:19px}
+}
 .studio .week-copy-btn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border-radius:50%}
 .studio .program-copy-row{margin-top:2px}
 .studio .program-preview-actions{padding-top:8px}
