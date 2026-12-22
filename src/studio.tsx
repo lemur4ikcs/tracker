@@ -1515,7 +1515,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     aria-label="Вставить ниже"
                     title="Вставить ниже"
                   >
-                    <AddMark />
+                    <AddMark compact />
                   </button>
                   <Button
                     size="sm"

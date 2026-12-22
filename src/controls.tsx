@@ -608,7 +608,7 @@ export function TrashButton({ label, onClick, className = '', subtle = false }: 
   )
 }
 
-export function AddMark({ selected = false }: { selected?: boolean }) {
+export function AddMark({ selected = false, compact = false }: { selected?: boolean; compact?: boolean }) {
   const [pop, setPop] = React.useState(false)
   const prev = React.useRef(selected)
   React.useEffect(() => {
@@ -616,18 +616,26 @@ export function AddMark({ selected = false }: { selected?: boolean }) {
       prev.current = selected
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setPop(true)
-        const t = window.setTimeout(() => setPop(false), 320)
+        const t = window.setTimeout(() => setPop(false), 360)
         return () => window.clearTimeout(t)
       }
     }
   }, [selected])
   return (
     <span
-      className={`add-mark${pop ? ' animate-springPop' : ''}`}
+      data-glass-host=""
+      className={`add-mark${compact ? ' add-mark-compact' : ''}${pop ? ' animate-springPop' : ''}`}
       data-selected={selected ? 'true' : undefined}
       aria-hidden="true"
     >
-      <svg className="add-mark-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <GlassLayer
+        material="tinted"
+        optics={selected ? completionOptics : resetOptics}
+        blur={0}
+        swell={false}
+        pull={false}
+      />
+      <svg className="add-mark-svg" width={compact ? 17 : 19} height={compact ? 17 : 19} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {selected
           ? <path key="check" className="add-mark-check" d="m5 12.5 4.5 4.5L19 7.5" />
           : <path key="plus" className="add-mark-plus" d="M12 5v14M5 12h14" />}
