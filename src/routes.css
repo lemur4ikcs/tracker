@@ -7,7 +7,7 @@
 .route-nav .route-brand{display:flex;align-items:center;justify-content:start;gap:9px;font-size:19px;font-weight:720;letter-spacing:-.7px;background:none;width:auto;height:44px;border:0;color:var(--ink);box-shadow:none}
 .route-nav .route-brand svg{width:26px;height:26px;color:var(--signal)}
 .route-nav .tracker-settings-button{width:44px;height:44px;min-width:44px}
-.route-nav nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));inset-inline:clamp(12px,4.2vw,21px);max-width:460px;margin:auto;z-index:38}
+.route-nav nav{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));inset-inline:clamp(12px,4.2vw,21px);max-width:460px;margin:auto;z-index:38}
 .tracker-v2 .route-nav .main-navigation{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:5px;width:100%;background:var(--flat);border-radius:29px;box-shadow:0 6px 26px #0004}
 .tracker-v2 .route-nav .main-navigation [role=radio]{display:flex;flex-direction:column;min-width:0;gap:4px;padding:0;height:52px;color:var(--muted)}
 .tracker-v2 .route-nav .main-navigation [role=radio]>span{font-size:clamp(9px,2.52vw,12px);line-height:1.13}
@@ -220,8 +220,8 @@
 .session .pinned-picker{min-width:0;background:var(--page);padding:4px 0 10px}
 @media(max-width:979px){
  .session-rail{display:contents}
- .session .pinned-picker{position:sticky;top:env(safe-area-inset-top,0px);z-index:16}
- .session :is(.compact,.reveal,#workout-summary){scroll-margin-top:94px}
+ .session .pinned-picker{position:static;z-index:auto}
+ .session :is(.compact,.reveal,#workout-summary){scroll-margin-top:16px}
  .tracker-v2 .route-nav .main-navigation [role=radio]>span:last-child{font-size:clamp(8px,2.4vw,11px);letter-spacing:-.02em}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -502,7 +502,7 @@
 .tracker-v2 .chronos .interval-step .quiet-key{min-height:40px}
 .tracker-v2.apple-light .chrono-read strong{color:var(--ink)}
 .tracker-v2.apple-light .training-context .workout-picker [role=radio]:nth-of-type(3){--accent:#00763b}
-.tracker-v2 .program-choices .quiet-key.tracker-control{padding:0 12px;line-height:1.2;font-size:14px;min-width:98px;height:48px}
+.tracker-v2 .program-choices .quiet-key.tracker-control{padding:8px 12px;line-height:1.2;font-size:14px;min-width:98px;height:auto;min-height:50px}
 .tracker-v2 .program-choices .tracker-control-primary{flex:1.25}
 .tracker-v2.apple-light .session .brief .check-control[aria-pressed=true]{color:#041c11;--glass-tint:var(--checked-fill);background:var(--checked-fill)}
 .tracker-v2.apple-light .starts .start-icon[data-sport=w2]{color:#6941ab}
@@ -530,7 +530,7 @@
 .studio .week-order summary{padding-block:8px;font-weight:600;cursor:pointer}
 .studio .week-order .mini button{min-height:40px}
 .studio .week-order .mini .link{flex:1;white-space:normal;line-height:1.2}
-.studio .weekly-session[aria-pressed=true]{background:color-mix(in srgb,var(--signal) 12%,transparent);color:var(--signal)}
+.studio .weekly-session[aria-pressed=true]{background:transparent;color:var(--ink)}
 .studio fieldset input[type=radio]{width:20px;height:20px;accent-color:#00a8ff}
 .studio .meta .mini:has([aria-label^="Значок"]),.studio .palette{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .studio .meta .mini button[data-tone],.studio .meta .mini [aria-label^="Значок"]{min-width:0;padding:0;height:42px;font-size:20px}
@@ -616,7 +616,7 @@
 .tracker-v2 .training-context .workout-picker [role=radio]>span:last-child{width:100%;text-align:center}
 .tracker-v2 .training-context .workout-picker [role=radio][data-tone][aria-checked=true]{color:var(--accent)}
 .tracker-v2 .training-context .workout-picker [role=radio][data-tone] .tracker-tab-highlight{
- background:color-mix(in srgb,var(--accent) 12%,var(--flat))
+ background:transparent
 }
 .tracker-v2.apple-light .journal-search{clip-path:inset(-1px round 25px);box-shadow:inset 0 0 0 1px #00000012}
 
@@ -635,7 +635,11 @@
 /* Redesigned Builder (mobile-first, Liquid Glass compatible) */
 .tracker-v2 .studio :is(button,summary){touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .tracker-v2 .studio .studio-hint{font-size:13px;line-height:1.45;color:var(--muted);margin:0}
-.tracker-v2 .studio .tracker-glass-input{width:100%;min-width:0;clip-path:inset(-2px round 28px)}
+.tracker-v2 .studio .tracker-glass-input{width:100%;min-width:0;overflow:visible}
+.tracker-v2 .tracker-glass-input:focus-within{outline:none}
+.tracker-v2 .tracker-glass-input>[data-glass-drop]{top:0;bottom:0;right:0;margin-block:auto;transform:none;translate:none}
+.tracker-v2 .tracker-glass-input input[type="search"]::-webkit-search-cancel-button,
+.tracker-v2 .tracker-glass-input input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 .tracker-v2 .studio .tracker-glass-input input.tracker-input-native{
  display:block;width:100%;min-width:0;min-height:0;height:auto;
  margin:0;padding:0;border:0;border-radius:0;background:transparent;
@@ -898,5 +902,48 @@
  .studio .policy-card:hover{border-color:color-mix(in srgb,var(--signal) 40%,var(--stroke))}
 }
 
+/* Ensure AddMark glyph always stays visible above GlassLayer canvas */
+.tracker-v2 .studio .add-mark-glyph{
+ position:relative;z-index:2;
+ display:inline-flex;align-items:center;justify-content:center;
+ line-height:1;color:inherit;pointer-events:none
+}
+.tracker-v2 .studio .add-mark-glyph>span[aria-hidden]{
+ display:inline-flex;align-items:center;justify-content:center;line-height:1
+}
 
+/* Quiet secondary trash icon for items inside a program week */
+.tracker-v2 .studio .week-trash.week-trash-subtle{
+ width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px;
+ background:transparent;
+ border:1px solid color-mix(in srgb,var(--trash-ink) 22%,transparent);
+ opacity:.76
+}
+.tracker-v2 .studio .week-trash.week-trash-subtle svg{width:14px;height:14px}
 
+/* Refined Liquid Glass toasts: no top-left close button, centered text */
+[data-slot="toast"]>button[aria-label="Закрыть уведомление"]{display:none!important}
+[data-slot="toast"]{padding-inline:18px;text-align:center}
+[data-slot="toast"] [data-slot="toast-title"],
+[data-slot="toast"] [data-slot="toast-description"]{text-align:center}
+[data-slot="toast"]>div:has([data-slot="toast-title"]){align-items:center;text-align:center}
+
+/* Program assignment dropdown inside Ready template cards */
+.studio .program-assign-menu{
+ margin-top:10px;padding-top:10px;border-top:1px solid var(--stroke);gap:4px
+}
+.studio .program-assign-menu .weekly-session{min-height:50px;padding:6px 0}
+.studio .program-assign-menu .quiet-key{width:100%;margin-top:4px}
+
+/* Empty week action card on Home and Workouts */
+.tracker-v2 .empty-week-card{
+ padding:18px;border-radius:22px;background:var(--paper);
+ border:1px solid var(--stroke);gap:14px
+}
+.tracker-v2 .empty-week-card p{
+ margin:0;font-size:14.5px;line-height:1.45;color:var(--muted)
+}
+.tracker-v2 .empty-week-actions{gap:8px}
+.tracker-v2 .empty-week-actions .quiet-key{width:100%;min-height:46px}
+.studio .summary-mode-field{display:grid;gap:6px}
+.studio .summary-mode-field>span{font-size:13px;font-weight:550;color:var(--muted)}

@@ -53,7 +53,8 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
   const [preview, show] = useState(false)
   const [openWeeks, setOpenWeeks] = useState<Record<number, boolean>>({})
   const [pickerSource, setPickerSource] = useState<'mine' | 'base'>(plans.length ? 'mine' : 'base')
-  const first = weeks.some((w) => w.id === program?.firstWeek) ? program.firstWeek : week.id
+  const isFutureId = typeof program?.firstWeek === 'string' && /^future-\d+$/.test(program.firstWeek)
+  const first = weeks.some((w) => w.id === program?.firstWeek) || isFutureId ? program.firstWeek : week.id
   const [policy, choose] = useState('replace')
   const weekRefs = useRef<(HTMLElement | null)[]>([])
   const edit = (fields) => patch({ programs: programs.map((p) => (p === program ? { ...p, ...fields } : p)) })
@@ -124,9 +125,21 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
   }
 
   const rows = program.rows
-  const index = weeks.findIndex((w) => w.id === first)
-  const firstWeekObj = weeks[index] ?? week
-  const weekChoices = weeks.map((w) => ({ id: w.id, number: w.number, label: 'Неделя ' + w.number }))
+  const lastWeekNum = weeks.at(-1)?.number ?? 0
+  const nextWeekNum = lastWeekNum + 1
+  const nextWeekId = 'future-' + nextWeekNum
+  const weekChoices = [
+    ...weeks.map((w) => ({ id: w.id, number: w.number, label: 'Неделя ' + w.number })),
+    { id: nextWeekId, number: nextWeekNum, label: 'Неделя ' + nextWeekNum + ' (новая)' },
+  ]
+  const existingIdx = weeks.findIndex((w) => w.id === first)
+  const futureMatch = typeof first === 'string' && first.match(/^future-(\d+)$/)
+  const index = existingIdx >= 0
+    ? existingIdx
+    : futureMatch
+      ? weeks.length + Math.max(0, Number(futureMatch[1]) - nextWeekNum)
+      : Math.max(0, weeks.findIndex((w) => w.id === week.id))
+  const firstWeekObj = weekChoices.find((w) => w.id === first) ?? weekChoices[index] ?? weekChoices[0]
   const changeRow = (i, ids) => edit({ rows: rows.map((row, j) => (i === j ? ids : row)) })
   const activeSource = pickerSource === 'mine' && plans.length ? 'mine' : standard.length ? 'base' : 'mine'
   const pickerItems = activeSource === 'mine' ? plans : standard
@@ -144,7 +157,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       removed,
       pendingAppend,
       pendingReplace,
-      number: current?.number ?? weeks.at(-1).number + index + i - weeks.length + 1,
+      number: current?.number ?? lastWeekNum + (index + i - weeks.length + 1),
     }
   })
 
@@ -406,6 +419,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                     <div className="studio-row-bar" role="group" aria-label={'Порядок · ' + head(t.title)}>
                       {target.items.length > 1 && arrows(ids, pos, (next) => changeRow(i, next))}
                       <TrashButton
+                        subtle
                         label={'Удалить · ' + head(t.title)}
                         onClick={() => changeRow(i, ids.filter((id) => id !== t.id))}
                       />

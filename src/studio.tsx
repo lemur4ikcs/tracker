@@ -57,6 +57,7 @@ const fresh = () => ({
   title: '',
   icon: icons[0],
   tone: 0,
+  summaryMode: 'feeling',
   description: '',
   exercises: [],
   groups: [],
@@ -68,6 +69,7 @@ const copy = (t) => ({
   description: t.description || '',
   icon: t.icon || icons[0],
   tone: t.tone ?? 0,
+  summaryMode: t.summaryMode || 'feeling',
   groups: t.groups || [],
   exercises: t.exercises.map(duplicate),
 })
@@ -385,11 +387,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   const [exerciseQuery, setExerciseQuery] = useState('')
   const [weekSource, setWeekSource] = useState(plans.length ? 'mine' : 'base')
   const [weekQuery, setWeekQuery] = useState('')
-  const [justAddedId, setJustAddedId] = useState<string | null>(null)
-  const addedTimer = useRef<number | null>(null)
-  React.useEffect(() => () => {
-    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
-  }, [])
+  const [pickingProgramFor, setPickingProgramFor] = useState<string | null>(null)
   const [term, searchPlans] = useState('')
   const [mode, setModeState] = useState(startLoc.mode),
     [query, find] = useState(''),
@@ -646,14 +644,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     item.icon = plan.icon || icons[0]
     item.description = plan.description || ''
     item.planId = plan.id
+    item.summaryMode = plan.summaryMode
     if (week.workouts.some((t) => t.id === item.id)) item.id = 'w-' + uid()
     updateWeek(week.id, [...week.workouts, item])
-    setJustAddedId(plan.id)
-    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
-    addedTimer.current = window.setTimeout(() => {
-      addedTimer.current = null
-      setJustAddedId(null)
-    }, 700)
     animateWave(target)
   }
   function removeFromWeek(w) {
@@ -665,16 +658,39 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       animateWave()
     }
   }
+  function assignToNewProgram(plan, target?) {
+    const id = uid()
+    const clean = (data.programs || []).filter((p) => p?.title?.trim() || p?.rows?.some((r) => r?.length))
+    setPickingProgramFor(null)
+    patch({
+      programId: id,
+      programs: [...clean, { id, title: head(plan.title), firstWeek: week.id, rows: [[plan.id]] }],
+      lastArea: 'programs',
+      lastMode: 'program',
+    })
+    setAreaState('programs')
+    setModeState('program')
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    animateWave(target)
+  }
+  function assignToExistingProgram(prog, plan, target?) {
+    const rows = prog.rows.length ? prog.rows.map((r, i) => (i === 0 && !r.includes(plan.id) ? [...r, plan.id] : r)) : [[plan.id]]
+    const clean = (data.programs || []).filter((p) => p?.title?.trim() || p?.rows?.some((r) => r?.length))
+    setPickingProgramFor(null)
+    patch({
+      programId: prog.id,
+      programs: clean.map((p) => (p.id === prog.id ? { ...p, rows } : p)),
+      lastArea: 'programs',
+      lastMode: 'program',
+    })
+    setAreaState('programs')
+    setModeState('program')
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    animateWave(target)
+  }
   function workoutCard(t) {
-    const current = week.workouts.find((w) => matchesPlan(w, t))
-    const progress = current && stats(current)
-    const action = !current
-      ? 'Добавить и начать'
-      : current.status === 'done'
-        ? 'Посмотреть итоги'
-        : progress.started
-          ? 'Продолжить'
-          : 'Начать'
+    const existingPrograms = (data.programs || []).filter((p) => p?.title?.trim() || p?.rows?.some((r) => r?.length))
+    const openMenu = pickingProgramFor === t.id
     return (
       <article className="program-card" key={t.id}>
         <h3>{head(t.title)}</h3>
@@ -689,11 +705,44 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           ))}
         </details>
         <div className="program-choices">
-          <Button variant="filled" onClick={() => (current ? showSession(current) : add(t))}>
-            {action}
+          <Button
+            variant="filled"
+            icon={<StudioIcon name="calendar" />}
+            onClick={(ev) => {
+              if (!existingPrograms.length) assignToNewProgram(t, ev.currentTarget)
+              else setPickingProgramFor(openMenu ? null : t.id)
+            }}
+          >
+            Добавить в программу
           </Button>
-          <Button onClick={() => begin(copy(t))}>Создать копию</Button>
+          <Button icon={<StudioIcon name="copy" />} onClick={() => begin(copy(t))}>Создать копию</Button>
         </div>
+        {openMenu && existingPrograms.length > 0 && (
+          <div className="program-assign-menu stack animate-viewEnter" role="group" aria-label="Выбрать программу">
+            {existingPrograms.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="weekly-session"
+                onClick={(ev) => assignToExistingProgram(p, t, ev.currentTarget)}
+              >
+                <span className="studio-session-lead">
+                  <span className="studio-badge studio-badge-sm" data-tone="0">
+                    <StudioIcon name="calendar" />
+                  </span>
+                  <span>
+                    <strong>{p.title || 'Без названия'}</strong>
+                    <small>{p.rows.length} нед. · {p.rows.flat().length} тр.</small>
+                  </span>
+                </span>
+                <b>Добавить ›</b>
+              </button>
+            ))}
+            <Button size="sm" icon={<StudioIcon name="plus" />} onClick={(ev) => assignToNewProgram(t, ev.currentTarget)}>
+              Новая программа
+            </Button>
+          </div>
+        )}
       </article>
     )
   }
@@ -1111,10 +1160,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                   className="week-add-trigger"
                   aria-label={(already ? 'Добавить ещё раз · ' : 'Добавить · ') + head(t.title)}
                   title={already ? 'Добавить ещё раз' : 'Добавить в неделю'}
-                  aria-pressed={justAddedId === t.id}
+                  aria-pressed={already}
                   onClick={(ev) => addToWeek(t, ev.currentTarget)}
                 >
-                  <AddMark selected={justAddedId === t.id} />
+                  <AddMark selected={already} />
                 </button>
               </div>
             )
@@ -1268,6 +1317,20 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               placeholder="Например, Сила пальцев"
               inputId="studio-workout-title"
             />
+            <div className="summary-mode-field">
+              <span>Итоги тренировки</span>
+              <Tabs
+                className="shelf-tabs"
+                aria-label="Итоги тренировки"
+                value={d.summaryMode || 'feeling'}
+                onValueChange={(summaryMode) => change({ summaryMode })}
+                items={[
+                  { value: 'feeling', label: 'Усталость' },
+                  { value: 'skin', label: 'Пальцы' },
+                  { value: 'both', label: 'Оба' },
+                ]}
+              />
+            </div>
             <details className="studio-fold">
               <summary>
                 <span>Оформление и детали</span>

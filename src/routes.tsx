@@ -215,13 +215,13 @@ function patternIndex(t: any, prev: number) {
 
 const record=e=>[e.weight&&e.weight+' кг',e.edge&&e.edge+' мм',e.reps&&'Повторы: '+e.reps,e.note].filter(Boolean).join(' · ')
 const normalize=s=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
-export function Home({create,week,weeks,picker,open,go,stats,studio}){
+export function Home({create,week,weeks,picker,open,openStudio,go,stats,studio}){
  return <div className="launch animate-viewEnter">
   <div className="route-title"><h1>Главная</h1>{picker}</div>
-  <HomeContent key={week.id} {...{create,week,weeks,open,go,stats,studio}}/>
+  <HomeContent key={week.id} {...{create,week,weeks,open,openStudio,go,stats,studio}}/>
  </div>
 }
-function HomeContent({create,week,weeks,open,go,stats,studio}){
+function HomeContent({create,week,weeks,open,openStudio,go,stats,studio}){
  const [query,search]=React.useState('')
  const rows=week.workouts
  const history=React.useMemo(()=>{
@@ -257,20 +257,27 @@ function HomeContent({create,week,weeks,open,go,stats,studio}){
   </HomeRow>
  }
  const saved=entries.filter(x=>x.last)
- const featured=active[0]??rows.find(t=>t.status==='in_progress'&&t.exercises.length)
  const ordered=[...active,...rows.filter(t=>!active.includes(t))]
  let prevPattern=-1
+ const goStudioArea=(area)=>{if(openStudio)openStudio(area);else go('studio')}
  return <div className="launch-grid">
    <section>
     <h2>{active.length?'Продолжить тренировку':'Выбери тренировку'}</h2>
-    {!rows.length&&<p>На этой неделе пока нет тренировок. Создай свою или выбери готовую в конструкторе.</p>}
+    {!rows.length&&<div className="empty-week-card stack">
+     <p>На этой неделе пока нет тренировок. Выбери готовые, создай свою или собери программу.</p>
+     <div className="empty-week-actions stack">
+      <Button variant="filled" onClick={()=>goStudioArea('week')}>Выбрать тренировки</Button>
+      <Button onClick={create}>Создать свою тренировку</Button>
+      <Button onClick={()=>goStudioArea('programs')}>Составить программу</Button>
+     </div>
+    </div>}
     <div className="starts">
      {ordered.map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
       const isCustom=!(t.id in sports)
       const variant=patternIndex(t,prevPattern)
       prevPattern=variant
-      return <HomeRow key={t.id} data-featured={t===featured} data-resume={resume} data-tone={isCustom?(t.tone??0):undefined} onClick={()=>visit(t,resume?i:null)}>
+      return <HomeRow key={t.id} data-featured={resume} data-resume={resume} data-tone={isCustom?(t.tone??0):undefined} onClick={()=>visit(t,resume?i:null)}>
        <WorkoutPattern variant={variant}/>
        <span className="start-icon" data-sport={t.id} data-tone={isCustom?(t.tone??0):undefined}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
        <span className="start-copy"><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
@@ -278,10 +285,10 @@ function HomeContent({create,week,weeks,open,go,stats,studio}){
       </HomeRow>
      })}
     </div>
-    <div className="launch-tools">
-     {!rows.length&&!studio.draft?<Button variant="filled" onClick={create}>Создать тренировку</Button>:<Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</Button>}
-      {!rows.length?<Button onClick={()=>go('studio')}>Конструктор</Button>:<Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>}
-    </div>
+    {rows.length>0&&<div className="launch-tools">
+     <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</Button>
+     <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
+    </div>}
    </section>
    <section className="finder">
     <h2>Быстрый доступ</h2>

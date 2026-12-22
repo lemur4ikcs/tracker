@@ -2,7 +2,7 @@
 from guest import *
 fit()
 expect(f.locator('.starts button')).to_have_count(0)
-click('Создать тренировку')
+click('Создать свою тренировку')
 fill('Название тренировки','Бег')
 nav(1)
 click('Упражнения')

@@ -207,9 +207,9 @@ swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link re
 swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.template||Us);i(data.weeks[data.activeWeekIndex]?data.activeWeekIndex:0);Le(data.timers||[]);if(data.theme!==paletteRef.current)location.reload()};const saveTracker=()=>`)
 // Adapt the bundled legacy tracker at stable, asserted anchors.
 swap('template:Us,weeks:v.length?v:[od(Us,1)]','template:Us,studio:{...NG.emptyStudio(),blankWeeks:!v.length},weeks:v.length?v:[od([],1)]')
-swap('B=od(o,v);','B=od(studio.blankWeeks?[]:o,v);')
+swap('B=od(o,v);','B=od([],v);')
 swap('workouts[0].id)', 'workouts[0]?.id||"w1")')
-swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),createWorkout=()=>{studioMenu.current="create";c("studio")},[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
+swap('[d,c]=(0,f.useState)("workouts")','[d,c]=(0,f.useState)("home"),[rootVisit,resetRoot]=f.default.useState(0),studioMenu=f.default.useRef(false),createWorkout=()=>{studioMenu.current="create";c("studio")},openStudio=area=>{setStudio(prev=>({...prev,lastArea:area,lastMode:area==="programs"?"program":"list",programId:null}));c("studio")},[studio,setStudio]=f.default.useState(()=>a.studio||NG.emptyStudio())')
 swap('window.applyTracker=data=>{','window.applyTracker=data=>{setStudio(data.studio||NG.emptyStudio());')
 html=html.replaceAll('template:o,weeks:n,activeWeekIndex:u','studio,template:o,weeks:n,activeWeekIndex:u')
 swap('saved=true}catch{}window.dispatchEvent','saved=true}catch{qt("Не удалось сохранить изменения")}window.dispatchEvent')
@@ -219,7 +219,7 @@ swap('className:"brand-title font-semibold','onClick:()=>c("home"),className:"br
 swap('d==="builder"?null:d','["home","studio","builder"].includes(d)?null:d')
 swap('onClick:()=>c("builder")','onClick:()=>c("studio")')
 swap('d==="workouts"&&f.default.createElement("div",{className:"workout-view',`
-d==="home"&&f.default.createElement(NG.Home,{create:createWorkout,weeks:n,picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
+d==="home"&&f.default.createElement(NG.Home,{create:createWorkout,openStudio,weeks:n,picker:weekPicker(),week:Qa,stats:td,studio,go:c,open:id=>{m(id);c("workouts")}}),
 d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,data:studio,set:setStudio,standard:o,week:Qa,weeks:n,
  updateWeek:(id,workouts)=>s(prev=>prev.map(w=>w.id===id?{...w,workouts}:w)),
  instantiate:plan=>od([structuredClone(plan)],Qa.number).workouts[0],
@@ -235,16 +235,17 @@ d==="studio"&&f.default.createElement(NG.Studio,{rootVisit:studioMenu.current,da
    const workouts=mode==="replace"?target.workouts.filter(started):target.workouts.slice()
    for(const plan of plans){
     if(workouts.some(t=>t.id===plan.id||t.planId===plan.id))continue
-    const item={...od([structuredClone(plan)],target.number).workouts[0],planId:plan.id,icon:plan.icon,tone:plan.tone,description:plan.description,groups:plan.groups}
+    const item={...od([structuredClone(plan)],target.number).workouts[0],planId:plan.id,icon:plan.icon,tone:plan.tone,description:plan.description,groups:plan.groups,summaryMode:plan.summaryMode}
     if(workouts.some(t=>t.id===item.id))item.id="w-"+ld()
     workouts.push(item)
    }
    updated[idx]={...target,workouts}
   }
+  while(updated.length<=start)updated.push(od([],updated.at(-1).number+1))
   s(updated);i(start);m(updated[start].workouts[0]?.id||"w1");c("workouts")
  },stats:td,open:id=>{m(id);c("workouts")},picker:weekPicker(),go:c,add:plan=>{
  const item=od([structuredClone(plan)],Qa.number).workouts[0];
- item.tone=plan.tone;item.groups=plan.groups;item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;
+ item.tone=plan.tone;item.groups=plan.groups;item.icon=plan.icon;item.description=plan.description;item.planId=plan.id;item.summaryMode=plan.summaryMode;
  if(Qa.workouts.some(t=>t.id===plan.id))item.id="w-"+ld();
  s(prev=>prev.map(t=>t.id===Qa.id?{...t,workouts:[...t.workouts,item]}:t));m(item.id);c("workouts")
 }}),
@@ -270,6 +271,9 @@ swap('f.default.createElement(NG.Journal,null,','f.default.createElement(NG.Jour
 swap('className:"exercise-list"},Ze?.exercises.map', 'className:"exercise-list"},f.default.createElement(NG.Jump,{rows:Ze.exercises,status:Ze.status}),Ze?.exercises.map')
 
 swap('window.scrollTo({top:0,behavior:"instant"})},[d]);let[b,S]', 'window.scrollTo({top:0,behavior:"instant"})},[d]);f.default.useEffect(()=>{studioMenu.current=false;if(d!=="progress")G("")},[d,rootVisit]);NG.useReturnPosition(d,n[u]?.id+"-"+p);let[b,S]')
+swap('{id:"done",label:"\\u0412\\u044B\\u043F\\u043E\\u043B\\u043D\\u0435\\u043D\\u043E"}', '{id:"done",label:"\\u0417\\u0430\\u0432\\u0435\\u0440\\u0448\\u0438\\u0442\\u044C"}')
+swap('f.default.createElement("div",{className:"space-y-2"},f.default.createElement("div",{className:"flex items-center gap-2 text-xs apple-text-secondary font-medium"},f.default.createElement(Cs,', 'NG.showFeeling(Ze)&&f.default.createElement("div",{className:"space-y-2"},f.default.createElement("div",{className:"flex items-center gap-2 text-xs apple-text-secondary font-medium"},f.default.createElement(Cs,')
+swap('f.default.createElement("div",{className:"space-y-2"},f.default.createElement("div",{className:"flex items-center gap-2 text-xs apple-text-secondary font-medium"},f.default.createElement(Ss,', 'NG.showSkin(Ze)&&f.default.createElement("div",{className:"space-y-2"},f.default.createElement("div",{className:"flex items-center gap-2 text-xs apple-text-secondary font-medium"},f.default.createElement(Ss,')
 // The model, timers and original row editors stay mounted in the tracker runtime.
 changeBlock('f.default.createElement("header",{className:"site-header"}','f.default.createElement("main",{"data-lightweight-glass"',`
 f.default.createElement(NG.Navigation,{view:d,go:c,settings:()=>L(true),reset:()=>{
@@ -287,7 +291,7 @@ const choices=cut(element+'tm,{items:Wv', '),'+element+'"div",{key:`${Qa.id}-${Z
 const dateRow=cut(element+'"div",{className:"tracker-date-row"',','+element+'NG.Button,{className:"summary-shortcut"')
 const statuses=cut(element+'"div",{className:"status-row',','+element+'"div",{className:"h-1.5 rounded-full overflow-hidden apple-track"')
 changeBlock('d==="workouts"&&'+element,element+'"div",{className:"exercise-list"',`
-d==="workouts"&&!Ze&&f.default.createElement("div",{className:"studio stack"},weekPicker(),f.default.createElement("h1",null,"Неделя без тренировок"),f.default.createElement(NG.Button,{variant:"filled",onClick:createWorkout},"Создать тренировку"),f.default.createElement(NG.Button,{onClick:()=>c("studio")},"Открыть конструктор")),d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
+d==="workouts"&&!Ze&&f.default.createElement("div",{className:"studio stack"},weekPicker(),f.default.createElement("h1",null,"Неделя без тренировок"),f.default.createElement("div",{className:"empty-week-card stack"},f.default.createElement("p",null,"Выбери тренировки для этой недели, создай свою или собери программу."),f.default.createElement("div",{className:"empty-week-actions stack"},f.default.createElement(NG.Button,{variant:"filled",onClick:()=>openStudio("week")},"Выбрать тренировки"),f.default.createElement(NG.Button,{onClick:createWorkout},"Создать свою тренировку"),f.default.createElement(NG.Button,{onClick:()=>openStudio("programs")},"Составить программу")))),d==="workouts"&&Ze&&f.default.createElement(NG.Session,{week:Qa,item:Ze,stats:Hs,picker:weekPicker(),tabs:${choices},go:c},`)
 swap('id:"workout-summary",className:"rounded-[24px] p-5 sm:p-6 space-y-4"},','id:"workout-summary",className:"session-summary space-y-4"},'+dateRow+','+statuses+',')
 swap('f.default.createElement("main",{"data-lightweight-glass"', 'f.default.createElement("main",{key:rootVisit,"data-lightweight-glass"')
 for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(js)

@@ -461,7 +461,22 @@ export function DeleteControl({number,onDelete,preset,plan,label,description,tit
   </Popover>
 }
 
-export function TrashButton({ label, onClick, className = '' }: { label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; className?: string }) {
+export function showFeeling(w: any) {
+  const key = w?.planId || w?.id
+  if (['w1', 'w2', 'w3', 'w4'].includes(key)) return true
+  const mode = w?.summaryMode || 'feeling'
+  return mode === 'feeling' || mode === 'both'
+}
+
+export function showSkin(w: any) {
+  const key = w?.planId || w?.id
+  if (['w1', 'w2', 'w4'].includes(key)) return true
+  if (key === 'w3') return false
+  const mode = w?.summaryMode || 'feeling'
+  return mode === 'skin' || mode === 'both'
+}
+
+export function TrashButton({ label, onClick, className = '', subtle = false }: { label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; className?: string; subtle?: boolean }) {
   const popup = useGlassPopup({ tempo: 'quick' })
   const [lifting, setLifting] = React.useState(false)
   const timerRef = React.useRef<number | null>(null)
@@ -471,9 +486,9 @@ export function TrashButton({ label, onClick, className = '' }: { label: string;
   return (
     <button
       type="button"
-      data-glass-host=""
+      data-glass-host={subtle ? undefined : ''}
       data-lifting={lifting ? 'true' : undefined}
-      className={`week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer ${className}`}
+      className={`week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer ${subtle ? 'week-trash-subtle' : ''} ${className}`}
       aria-label={label}
       title={label}
       onPointerDown={() => {
@@ -494,8 +509,8 @@ export function TrashButton({ label, onClick, className = '' }: { label: string;
         }, 160)
       }}
     >
-      <GlassPopupAnchor popup={popup} />
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {!subtle && <GlassPopupAnchor popup={popup} />}
+      <svg width={subtle ? '14' : '16'} height={subtle ? '14' : '16'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path className="trash-lid" style={{ transformOrigin: '5px 6px' }} d="M4 6h16M9 6V3h6v3" />
         <path d="M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
       </svg>
@@ -505,10 +520,12 @@ export function TrashButton({ label, onClick, className = '' }: { label: string;
 
 export function AddMark({ selected = false }: { selected?: boolean }) {
   return (
-    <b className="add-mark" data-glass-host="" data-selected={selected ? 'true' : undefined} aria-hidden="true">
-      <GlassLayer material="tinted" optics={quietOptics} pull={false} />
-      <GlassSwap>{selected ? '✓' : '＋'}</GlassSwap>
-    </b>
+    <span className="add-mark" data-glass-host="" data-selected={selected ? 'true' : undefined} aria-hidden="true">
+      <GlassLayer material="tinted" optics={selected ? completionOptics : resetOptics} blur={0} pull={false} />
+      <span className="add-mark-glyph">
+        <GlassSwap>{selected ? '✓' : '＋'}</GlassSwap>
+      </span>
+    </span>
   )
 }
 
