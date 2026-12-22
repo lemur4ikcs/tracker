@@ -1,4 +1,5 @@
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle, PopoverDescription, PopoverClose } from "@ui-sdk/react/popover"
+import { Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogClose } from "@ui-sdk/react/dialog"
 import { Select as WeekSelect, SelectContent, SelectItem, SelectList, SelectTrigger } from "@ui-sdk/react/select"
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "./components/liquid-glass/glass-popup"
 import React from 'react'
@@ -12,12 +13,12 @@ const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,cau
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
 const resetOptics={...quietOptics,colorSpeed:1.3}
 function CascadeLabel({ text, turn }: { text: string; turn: number }) {
- if (turn === 0) return <GlassSwap>{text}</GlassSwap>
+ if (turn === 0) return <span className="btn-label-text">{text}</span>
  return (
   <>
-   <span key={turn} aria-hidden>
+   <span key={turn} className="cascade-text" aria-hidden="true">
     {Array.from(text, (ch, i) => (
-     <span key={i} data-glass-letter="" style={{ '--glass-c': i } as React.CSSProperties}>
+     <span key={i} className="cascade-char" style={{ '--c': i } as React.CSSProperties}>
       {ch === ' ' ? '\u00A0' : ch}
      </span>
     ))}
@@ -30,35 +31,43 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
  const [popping,pop]=React.useState(false)
  const [cascadeTurn,setCascadeTurn]=React.useState(0)
  const prevPressed=React.useRef(props['aria-pressed'])
+ const prevText=React.useRef(typeof children==='string'?children:null)
  const status=!!props['data-status']
  const check=className.includes('check-control')
  const runKey=className.includes('run-key')
+ const cascade=status || runKey || className.includes('cascade-btn')
  const feedback=status || check
  const completed=feedback && props['aria-pressed']===true
  React.useEffect(()=>{
-  if(prevPressed.current!==props['aria-pressed']){
+  const nextText=typeof children==='string'?children:null
+  if(prevPressed.current!==props['aria-pressed'] || (cascade && prevText.current!==nextText)){
    prevPressed.current=props['aria-pressed']
-   if((status||runKey) && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+   prevText.current=nextText
+   if(cascade && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     setCascadeTurn(t=>t+1)
    }
   }
- },[props['aria-pressed'],status,runKey])
+ },[props['aria-pressed'],children,cascade])
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
- if(status){
-  attrs.onClickCapture=()=>{
+ if(status || runKey){
+  const userClick=props.onClick
+  attrs.onClick=(e:any)=>{
+   userClick?.(e)
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    pop(true)
+    if(status) pop(true)
     setCascadeTurn(t=>t+1)
    }
   }
-  attrs.onAnimationEnd=e=>{if(e.animationName==='springPop')pop(false)}
+  attrs.onAnimationEnd=(e:any)=>{if(e.animationName==='springPop')pop(false)}
  }
- const renderLabel=(label:any)=>typeof label==='string' && (status||runKey)
+ const renderLabel=(label:any)=>typeof label==='string' && cascade
   ? <CascadeLabel text={label} turn={cascadeTurn}/>
-  : <GlassSwap>{label}</GlassSwap>
+  : typeof label==='string'
+   ? <span className="btn-label-text">{label}</span>
+   : <GlassSwap>{label}</GlassSwap>
  const content=label=><><GlassLayer material={material}
    optics={feedback?(completed?completionOptics:resetOptics):quietOptics}
-   blur={0} pull={status || pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}{renderLabel(label)}</>
+   blur={0} pull={status || pull}/>{icon&&<span className="btn-icon-slot" aria-hidden="true">{icon}</span>}{renderLabel(label)}</>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }
 import { GlassTabs } from './components/liquid-glass/glass-tabs'
@@ -167,24 +176,24 @@ function GlassListButton({ icon, children, className, type = 'button', ...props 
 }
 
 export const WORKOUT_ICONS = [
-  { id: 'bolt', label: 'Молния', path: 'M13.8 2.4 4.2 13h6.9l-1 8.6L20 10.1h-7.3z' },
-  { id: 'board', label: 'Борд', path: 'M3 20.5h18L15 3.8H8.9L3 20.5Z M9 4l6 16.5 M11.8 8.2l.8-.3 M14 13l1-.4' },
-  { id: 'mountain', label: 'Вершина', path: 'M2 20 9 5l4 7 3-4 6 12H2Z' },
-  { id: 'flame', label: 'Огонь', path: 'M12 2c.5 4-3 6-3 10a4.5 4.5 0 0 0 9 0c0-3.2-2-5.5-3.3-7.4-.2 1.7-1.1 2.9-2.2 3.1.5-2.1.5-4.1-.5-5.7Z' },
-  { id: 'dumbbell', label: 'Сила', path: 'M6 5h1.5A1.5 1.5 0 0 1 9 6.5v11A1.5 1.5 0 0 1 7.5 19H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM15 6.5A1.5 1.5 0 0 1 16.5 5H18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-1.5a1.5 1.5 0 0 1-1.5-1.5ZM9 12h6M2 9v6m20-6v6' },
-  { id: 'timer', label: 'Таймер', path: 'M12 8v5l3 2M9 2h6m-3 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z' },
-  { id: 'grip', label: 'Хват', path: 'M6 12V7a1.5 1.5 0 0 1 3 0v4m0-5V5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-12 0v-2' },
-  { id: 'target', label: 'Цель', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z' },
-  { id: 'heart', label: 'Кардио', path: 'M12 20.5s-7.5-4.7-9-9.2A5.1 5.1 0 0 1 12 7a5.1 5.1 0 0 1 9 4.3c-1.5 4.5-9 9.2-9 9.2Z' },
-  { id: 'stretch', label: 'Растяжка', path: 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 11l7 2 7-2M12 13v4l-4 4m4-4 4 4' },
-  { id: 'compass', label: 'Маршрут', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.5 5.5-2.1 5-5 2.1 2.1-5 5-2.1Z' },
-  { id: 'star', label: 'Звезда', path: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z' },
-  { id: 'crown', label: 'Корона', path: 'm3 18 2-10 5 4 2-6 2 6 5-4 2 10H3Z' },
-  { id: 'shield', label: 'Защита', path: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z' },
-  { id: 'wave', label: 'Выносливость', path: 'M2 10c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0M2 16c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0' },
-  { id: 'home', label: 'Дома', path: 'M3 10.8 10.8 4a1.8 1.8 0 0 1 2.4 0l7.8 6.8M5 9.5V19a1.5 1.5 0 0 0 1.5 1.5H10v-6h4v6h3.5A1.5 1.5 0 0 0 19 19V9.5' },
-  { id: 'feather', label: 'Баланс', path: 'M20 4c-6 0-11 4-13 10l-3 6 6-3c6-2 10-7 10-13ZM9 15l6-6' },
-  { id: 'medal', label: 'Рекорд', path: 'M8 3h8l-2 6h-4L8 3Zm4 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z' },
+  { id: 'bolt', label: 'Динамика', path: 'M13.8 2.4 4.2 13h6.9l-1 8.6L20 10.1h-7.3z' },
+  { id: 'board', label: 'Борд', path: 'M3 20.5h18L15.2 3.8H8.8L3 20.5Z M8 9h2m4 1.5h2m-7 4h2m4 1.5h2' },
+  { id: 'mountain', label: 'Скала', path: 'M2 20 8.5 6l4 6.5 3-4.5L22 20H2Zm6.5-14 2.2 3.5-2.2 1.5' },
+  { id: 'dumbbell', label: 'Гантели', path: 'M6.5 6v12M17.5 6v12M3.5 8.5v7M20.5 8.5v7M6.5 12h11' },
+  { id: 'barbell', label: 'Штанга', path: 'M2 12h20M5 7v10M8 8.5v7M16 8.5v7M19 7v10' },
+  { id: 'kettlebell', label: 'Гиря', path: 'M9 7V6a3 3 0 0 1 6 0v1M6.5 14a5.5 5.5 0 0 1 11 0c0 3.2-2.2 5.5-5.5 5.5S6.5 17.2 6.5 14Zm3.5-2.5h4' },
+  { id: 'pullup', label: 'Турник', path: 'M3 5h18M8 5v4m8-4v4M12 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 3V16m-3 4 3-4 3 4' },
+  { id: 'grip', label: 'Хват', path: 'M6 12V7.5a1.5 1.5 0 0 1 3 0V11m0-4.5V5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-12 0v-2' },
+  { id: 'rope', label: 'Скакалка', path: 'M5 5v3m14-3v3M5 8c0 9 4 12 7 12s7-3 7-12M7.5 11.5c1.5 1.5 3 2 4.5 2s3-.5 4.5-2' },
+  { id: 'runner', label: 'Бег', path: 'M14.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10l4-1 3 3 3.5-1M10 15l-3 5m6-8 2 4 3 3' },
+  { id: 'stretch', label: 'Растяжка', path: 'M12 4.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM4.5 11.5l7.5 1.5 7.5-1.5M12 13v3.5l-4.5 3.5m4.5-3.5 4.5 3.5' },
+  { id: 'core', label: 'Кор', path: 'M4 17l4.5-5.5 6 1.5 5-3M7 17h13M18.5 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z' },
+  { id: 'timer', label: 'Интервалы', path: 'M12 8v5l3 2M9 2.5h6M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z' },
+  { id: 'heart', label: 'Пульс', path: 'M12 20s-7-4.5-8.5-9A5 5 0 0 1 12 6.8 5 5 0 0 1 20.5 11c-1.5 4.5-8.5 9-8.5 9ZM6 12h3l1.5-2.5 2 5 1.5-2.5H18' },
+  { id: 'flame', label: 'Интенсив', path: 'M12 2.5c.5 3.8-3 5.8-3 9.7a4.5 4.5 0 0 0 9 0c0-3.2-2-5.4-3.3-7.2-.2 1.6-1.1 2.8-2.2 3 .5-2 .5-3.9-.5-5.5Z' },
+  { id: 'rings', label: 'Кольца', path: 'M8 3v6m8-6v6M8 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z' },
+  { id: 'home', label: 'Дома', path: 'M3 11l9-7 9 7M5.5 9.8V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.8M9 14h6m-5-2v4m4-4v4' },
+  { id: 'trophy', label: 'Рекорд', path: 'M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3m-5 3v4m-3.5 0h7' },
 ] as const
 
 const workoutIconMap: Record<string, string> = Object.fromEntries(WORKOUT_ICONS.map((x) => [x.id, x.path]))
@@ -279,20 +288,18 @@ export function Details({ open, children, id }: TrackerProps) {
 }
 
 export const Settings = Object.assign(function Settings({open,onOpenChange,children}: TrackerProps) {
-  React.useLayoutEffect(() => {
-    if (!open) return
-    document.body.classList.add("settings-visible")
-    return () => document.body.classList.remove("settings-visible")
-  }, [open])
-  return <GlassDialog open={open} onOpenChange={onOpenChange}>
-    <GlassDialogContent data-glass-frost="" className="tracker-settings-pane">
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogBackdrop className="settings-scrim" />
+    <DialogContent className="tracker-settings-pane settings-glass-sheet">
       {children}
-      <GlassDialogFooter><GlassDialogClose>Закрыть</GlassDialogClose></GlassDialogFooter>
-    </GlassDialogContent>
-  </GlassDialog>
+      <div className="settings-sheet-footer">
+        <DialogClose className="settings-close-btn">Закрыть</DialogClose>
+      </div>
+    </DialogContent>
+  </Dialog>
 }, {
-  Header: ({children}: TrackerProps) => <>{children}</>,
-  Title: GlassDialogTitle,
+  Header: ({children}: TrackerProps) => <div className="settings-sheet-header">{children}</div>,
+  Title: ({children, className=''}: TrackerProps) => <DialogTitle className={`settings-sheet-title ${className}`}>{children}</DialogTitle>,
   Close: () => null,
   Body: ({children,className}: TrackerProps) => {
     const [account,theme,backup]=React.Children.toArray(children)

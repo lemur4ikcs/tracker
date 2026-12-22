@@ -58,11 +58,35 @@ function PrimeControls(){
   <Button className="prime-clock" icon={<Sign name="timer"/>}/>
  </div>:null
 }
+function BackButton({ canBack, onBack }: { canBack?: boolean; onBack?: () => void }) {
+ const [pulse, setPulse] = React.useState(0)
+ return (
+  <button
+   type="button"
+   className="route-back-button"
+   aria-label="Назад"
+   title="Назад"
+   disabled={!canBack}
+   data-pulsing={pulse > 0 ? 'true' : undefined}
+   onClick={() => {
+    if (!canBack) return
+    setPulse((p) => p + 1)
+    onBack?.()
+   }}
+  >
+   {pulse > 0 && <span key={pulse} className="back-glass-ring" aria-hidden="true" />}
+   <span className="back-glass-sheen" aria-hidden="true" />
+   <svg key={'a-' + pulse} className="back-glass-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M15 18l-6-6 6-6" />
+   </svg>
+  </button>
+ )
+}
 export function Navigation({view,go,settings,reset,canBack,onBack}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
   <PrimeControls/>
-  {!wide&&<Button className="route-back-button" aria-label="Назад" title="Назад" disabled={!canBack} onClick={onBack} icon={<StudioIcon name="back"/>}/>}
+  {!wide&&<BackButton canBack={canBack} onBack={onBack}/>}
   <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Tracker</button>
   <nav aria-label="Навигация" onClickCapture={event=>{
     if(!event.target.closest('[role=radio][aria-checked=true]'))return

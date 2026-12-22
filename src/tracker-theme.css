@@ -1101,16 +1101,7 @@
  @keyframes preset-arrive { from { opacity:0; translate:0 6px; } }
 }
 
-/* Apply the palette in a single paint. The dialog keeps its own entrance and exit. */
-body.settings-visible .tracker-v2 :is(main,.site-header) * {
-  transition: none !important;
-}
-body.settings-visible .tracker-v2 > :not(.tracker-settings-pane),
-body.settings-visible .tracker-v2 .tracker-settings-pane *,
-body.settings-visible .tracker-v2 *::before,
-body.settings-visible .tracker-v2 *::after {
-  transition-property: transform, translate, scale, rotate, opacity !important;
-}
+/* Settings sheet uses its own GPU-composited entrance/exit. */
 .settings-theme .theme-picker { touch-action:pan-y; }
 .settings-theme .theme-picker .tracker-tab-highlight { will-change:transform; }
 .theme-rim {

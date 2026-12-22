@@ -27,7 +27,7 @@ const exTypeIcon = {
   repeater: 'repeat',
 }
 
-const tones = ['Голубой', 'Зелёный', 'Янтарный', 'Фиолетовый', 'Розовый', 'Бирюзовый']
+const tones = ['Голубой', 'Зелёный', 'Янтарный', 'Фиолетовый', 'Розовый', 'Бирюзовый', 'Коралловый', 'Лайм', 'Индиго', 'Золотой', 'Графитовый', 'Вишнёвый']
 const recorded = (e) =>
   e.checks?.some(Boolean) ||
   e.note ||
@@ -565,13 +565,13 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       updateWeek(target.id, target.workouts.map((w) => (w === old ? item : w)))
       patch({ draft: null })
       screen('list')
-      animateWave(saveTarget)
       return
     }
+    const isNewPlan = !plans.some((p) => p.id === d.id)
     patch({
-      plans: plans.some((p) => p.id === d.id)
-        ? plans.map((p) => (p.id === d.id ? plan : p))
-        : [...plans, plan],
+      plans: isNewPlan
+        ? [...plans, plan]
+        : plans.map((p) => (p.id === d.id ? plan : p)),
       draft: null,
       programId: d.returnProgram || null,
     })
@@ -581,7 +581,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       areaTo('programs')
       screen('program')
     } else screen('list')
-    animateWave(saveTarget)
+    if (isNewPlan) animateWave(saveTarget)
   }
   function arrows(a, i, put) {
     return (
@@ -640,7 +640,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       })
     }
   }
-  function addToWeek(plan, target?) {
+  function addToWeek(plan) {
     const item = instantiate(plan)
     item.tone = plan.tone ?? 0
     item.groups = plan.groups || []
@@ -650,15 +650,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     item.summaryMode = plan.summaryMode
     if (week.workouts.some((t) => t.id === item.id)) item.id = 'w-' + uid()
     updateWeek(week.id, [...week.workouts, item])
-    animateWave(target)
   }
-  function removeFromWeek(w, targetEl?) {
+  function removeFromWeek(w) {
     const prevWorkouts = week.workouts
     updateWeek(week.id, prevWorkouts.filter((x) => x.id !== w.id))
     if (!hasProgress(w)) {
       notifyAction('Тренировка убрана', 'Вернуть', () => updateWeek(week.id, prevWorkouts))
-    } else {
-      animateWave(targetEl)
     }
   }
   function assignToNewProgram(plan, target?) {
@@ -676,7 +673,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     window.scrollTo({ top: 0, behavior: 'instant' })
     animateWave(target)
   }
-  function assignToExistingProgram(prog, plan, target?) {
+  function assignToExistingProgram(prog, plan) {
     const rows = prog.rows.length ? prog.rows.map((r, i) => (i === 0 && !r.includes(plan.id) ? [...r, plan.id] : r)) : [[plan.id]]
     const clean = (data.programs || []).filter((p) => p?.title?.trim() || p?.rows?.some((r) => r?.length))
     setPickingProgramFor(null)
@@ -689,14 +686,21 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     setAreaState('programs')
     setModeState('program')
     window.scrollTo({ top: 0, behavior: 'instant' })
-    animateWave(target)
   }
   function workoutCard(t) {
     const existingPrograms = (data.programs || []).filter((p) => p?.title?.trim() || p?.rows?.some((r) => r?.length))
     const openMenu = pickingProgramFor === t.id
     return (
-      <article className="program-card" key={t.id}>
-        <h3>{head(t.title)}</h3>
+      <article className="program-card stack" key={t.id}>
+        <div className="studio-card-head">
+          <span className="studio-badge" data-tone={t.tone ?? 0}>
+            <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} />
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h3>{head(t.title)}</h3>
+            <small>{t.exercises.length} упр.</small>
+          </div>
+        </div>
         <details className="preview-plan studio-fold">
           <summary><span>Упражнения · {t.exercises.length}</span></summary>
           {t.description && <p>{t.description}</p>}
@@ -829,10 +833,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             <Button
               size="sm"
               icon={<StudioIcon name="copy" />}
-              onClick={(ev) => {
+              onClick={() => {
                 const dup = { ...structuredClone(e), id: uid(), name: e.name + ' · копия' }
                 patch({ library: [...library, dup] })
-                animateWave(ev.currentTarget)
               }}
             >
               Копия
@@ -841,9 +844,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               number={'ex-' + e.id}
               label={'упражнение «' + e.name + '»'}
               description="Упражнение исчезнет из библиотеки. Уже собранные тренировки сохранятся."
-              onDelete={(el) => {
+              onDelete={() => {
                 patch({ library: library.filter((x) => x.id !== e.id) })
-                animateWave(el)
               }}
             />
           </div>
@@ -866,10 +868,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             <Button
               size="sm"
               icon={<StudioIcon name="plus" />}
-              onClick={(ev) => {
+              onClick={() => {
                 const saved = { ...structuredClone(e), id: uid() }
                 patch({ library: [...library, saved] })
-                animateWave(ev.currentTarget)
               }}
             >
               В мои
@@ -908,57 +909,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               number={'draft-' + t.id}
               label={'черновик «' + (t.title || 'Без названия') + '»'}
               description="Несохранённые изменения исчезнут."
-              onDelete={(el) => {
+              onDelete={() => {
                 if (d?.id === t.id) patch({ draft: null })
                 else patch({ drafts: (data.drafts || []).filter((x) => x.id !== t.id) })
-                animateWave(el)
               }}
             />
           </div>
         ))}
       </section>
-      {!!week.workouts.length && (
-        <details className="paper week-order studio-fold" open>
-          <summary><span>Тренировки недели · {week.workouts.length}</span></summary>
-          {week.workouts.map((w, i) => (
-            <div key={w.id}>
-              <button className="weekly-session" onClick={() => showSession(w)}>
-                <span className="studio-session-lead">
-                  <span className="studio-badge" data-tone={w.tone ?? 0}><WorkoutGlyph icon={w.icon} id={w.planId || w.id} size={20} /></span>
-                  <span>
-                    <strong>{head(w.title)}</strong>
-                    <small>{w.exercises.length} упр.</small>
-                  </span>
-                </span>
-                <b>{w.status === 'done' ? 'Итоги' : stats(w).started ? 'Продолжить' : 'Начать'} ›</b>
-              </button>
-              <div className="studio-row-bar">
-                {arrows(week.workouts, i, (nextRows) => updateWeek(week.id, nextRows))}
-                <Button
-                  size="sm"
-                  icon={<StudioIcon name="edit" />}
-                  aria-label="Изменить только эту неделю"
-                  title="Изменить только эту неделю"
-                  onClick={() => oneWeek(w)}
-                >
-                  Эта неделя
-                </Button>
-              </div>
-            </div>
-          ))}
-          <Button
-            size="sm"
-            icon={<StudioIcon name="calendar" />}
-            className="week-shortcut-btn"
-            onClick={() => {
-              areaTo('week')
-              screen('list')
-            }}
-          >
-            Настроить неделю
-          </Button>
-        </details>
-      )}
       <h2>Шаблоны тренировок</h2>
       <Tabs
         className="shelf-tabs"
@@ -993,18 +951,30 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       )}
       {section === 'mine' &&
         plans.map(
-          (t, i) =>
-            matches(t) && (
-              <section className="paper stack" key={t.id}>
+          (t, i) => {
+            if (!matches(t)) return null
+            const inWeek = week.workouts.find((w) => matchesPlan(w, t))
+            const label = t.title?.trim() || 'Без названия'
+            return (
+              <section className="paper stack template-card" key={t.id}>
                 <div className="studio-card-head">
-                  <span className="studio-badge" data-tone={t.tone ?? 0}><WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} /></span>
+                  <span className="studio-badge" data-tone={t.tone ?? 0}>
+                    <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} />
+                  </span>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <h3>{t.title}</h3>
-                    <small>{t.exercises.length} упр.</small>
+                    <h3>{label}</h3>
+                    <small>{t.exercises.length} упр.{inWeek ? ' · В неделе ' + week.number : ''}</small>
                   </div>
+                  <DeleteControl
+                    number={t.id}
+                    plan={label}
+                    onDelete={() => {
+                      patch({ plans: plans.filter((x) => x.id !== t.id) })
+                    }}
+                  />
                 </div>
                 <details className="preview-plan studio-fold">
-                  <summary><span>Посмотреть состав</span></summary>
+                  <summary><span>Упражнения · {t.exercises.length}</span></summary>
                   {t.description && <p>{t.description}</p>}
                   {t.exercises.map((e, j) => (
                     <div key={e.id}>
@@ -1013,33 +983,23 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     </div>
                   ))}
                 </details>
-                <div className="tools">
+                <div className="template-actions">
                   <Button
                     variant="filled"
-                    icon={<StudioIcon name={week.workouts.some((w) => matchesPlan(w, t)) ? 'chevron' : 'plus'} />}
-                    onClick={() => {
-                      const found = week.workouts.find((w) => matchesPlan(w, t))
-                      found ? open(found.id) : add(t)
-                    }}
+                    icon={<StudioIcon name={inWeek ? 'chevron' : 'plus'} />}
+                    onClick={() => (inWeek ? open(inWeek.id) : add(t))}
                   >
-                    {week.workouts.some((w) => matchesPlan(w, t)) ? 'Открыть в неделе' : 'В неделю ' + week.number}
+                    {inWeek ? 'Открыть в неделе' : 'В неделю ' + week.number}
                   </Button>
-                  <Button icon={<StudioIcon name="edit" />} onClick={() => begin(t)}>Изменить</Button>
-                </div>
-                <div className="studio-row-bar">
-                  {arrows(plans, i, (nextPlans) => patch({ plans: nextPlans }))}
-                  <Button size="sm" icon={<StudioIcon name="copy" />} onClick={() => begin(copy(t))}>Дублировать</Button>
-                  <DeleteControl
-                    number={t.id}
-                    plan={t.title}
-                    onDelete={(el) => {
-                      patch({ plans: plans.filter((x) => x.id !== t.id) })
-                      animateWave(el)
-                    }}
-                  />
+                  <div className="template-secondary-row">
+                    <Button icon={<StudioIcon name="edit" />} onClick={() => begin(t)}>Изменить</Button>
+                    <Button icon={<StudioIcon name="copy" />} onClick={() => begin(copy(t))}>Копия</Button>
+                    {plans.length > 1 && arrows(plans, i, (nextPlans) => patch({ plans: nextPlans }))}
+                  </div>
                 </div>
               </section>
-            ),
+            )
+          },
         )}
       {section === 'base' && <div className="program-grid">{standard.filter(matches).map(workoutCard)}</div>}
     </>
@@ -1274,14 +1234,13 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           e={d.edit}
           update={(edit) => change({ edit })}
           cancel={() => change({ edit: null })}
-          save={(x, targetEl) => {
+          save={(x) => {
             if (list.some((e) => e.id === x.id))
               change({
                 edit: null,
                 exercises: list.map((e) => (e.id === x.id ? x : e)),
               })
             else insert([x], { library: [...library, x] })
-            animateWave(targetEl)
           }}
         />
       </>
@@ -1302,10 +1261,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               label="черновик тренировки"
               description="Несохранённые изменения исчезнут."
               title="Удалить черновик"
-              onDelete={(el) => {
+              onDelete={() => {
                 patch({ draft: null })
                 screen('list')
-                animateWave(el)
               }}
             />
           </div>
@@ -1680,7 +1638,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 exerciseDraft: null,
               })
               screen('list')
-              animateWave(targetEl)
+              if (!existing) animateWave(targetEl)
             }}
           />
         </>

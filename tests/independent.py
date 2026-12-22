@@ -56,7 +56,7 @@ expect(f.get_by_label('Название программы')).to_have_value('Д�
 assert not state()['weeks'][0]['workouts']
 click('К программам')
 area(1)
-click('Дублировать')
+click('Копия')
 fill('Название тренировки','Гибкость')
 click('Сохранить')
 f.locator('.week-add-button').click()

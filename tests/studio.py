@@ -61,7 +61,7 @@ click('Черновик →')
 assert f.get_by_label('Название тренировки').input_value()=='Сила пальцев'
 click('Сохранить')
 shot('saved')
-f.locator('.studio section.paper .tools button').first.click()
+f.locator('.studio section.paper .template-actions button').first.click()
 shot('plan')
 f.locator('.brief .check-control').first.click()
 page.wait_for_timeout(250)
@@ -93,7 +93,7 @@ assert st['weeks'][0]['workouts'][-1]['exercises'][2]['seconds']==7
 assert st['weeks'][0]['workouts'][-1]['title']=='Сила пальцев'
 f.locator('.week-add-button').click()
 page.wait_for_timeout(750)
-f.locator('.studio section.paper .tools button').first.click()
+f.locator('.studio section.paper .template-actions button').first.click()
 page.wait_for_timeout(500)
 assert state()['weeks'][1]['workouts'][-1]['title']=='Изменённая'
 f.locator('.main-navigation [role=radio]').nth(1).click()
