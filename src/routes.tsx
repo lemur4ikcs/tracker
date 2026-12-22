@@ -61,9 +61,9 @@ function PrimeControls(){
 function BackButton({ canBack, onBack }: { canBack?: boolean; onBack?: () => void }) {
  const [pulse, setPulse] = React.useState(0)
  return (
-  <button
-   type="button"
+  <Button
    className="route-back-button"
+   material="clear"
    aria-label="Назад"
    title="Назад"
    disabled={!canBack}
@@ -73,13 +73,12 @@ function BackButton({ canBack, onBack }: { canBack?: boolean; onBack?: () => voi
     setPulse((p) => p + 1)
     onBack?.()
    }}
-  >
-   {pulse > 0 && <span key={pulse} className="back-glass-ring" aria-hidden="true" />}
-   <span className="back-glass-sheen" aria-hidden="true" />
-   <svg key={'a-' + pulse} className="back-glass-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M15 18l-6-6 6-6" />
-   </svg>
-  </button>
+   icon={
+    <svg key={'a-' + pulse} className="back-glass-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+     <path d="M15 18l-6-6 6-6" />
+    </svg>
+   }
+  />
  )
 }
 export function Navigation({view,go,settings,reset,canBack,onBack}){

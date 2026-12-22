@@ -1105,7 +1105,8 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
         )}
         <div className="paper stack week-add-list">
           {weekSourceList.filter(weekMatches).map((t) => {
-            const already = week.workouts.some((w) => matchesPlan(w, t))
+            const matching = week.workouts.filter((w) => matchesPlan(w, t))
+            const already = matching.length > 0
             return (
               <div className="week-add-row" key={t.id}>
                 <span className="studio-badge" data-tone={t.tone ?? 0}><WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} /></span>
@@ -1121,10 +1122,13 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 <button
                   type="button"
                   className="week-add-trigger"
-                  aria-label={(already ? 'Добавить ещё раз · ' : 'Добавить · ') + head(t.title)}
-                  title={already ? 'Добавить ещё раз' : 'Добавить в неделю'}
+                  aria-label={(already ? 'Убрать из недели · ' : 'Добавить в неделю · ') + head(t.title)}
+                  title={already ? 'Убрать из недели' : 'Добавить в неделю'}
                   aria-pressed={already}
-                  onClick={(ev) => addToWeek(t, ev.currentTarget)}
+                  onClick={() => {
+                    if (already) removeFromWeek(matching[matching.length - 1])
+                    else addToWeek(t)
+                  }}
                 >
                   <AddMark selected={already} />
                 </button>

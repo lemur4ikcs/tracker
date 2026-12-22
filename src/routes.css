@@ -6,70 +6,30 @@
 .route-nav{padding:calc(8px + env(safe-area-inset-top)) 5% 0}
 .route-nav .route-brand{display:flex;align-items:center;justify-content:center;gap:9px;font-size:19px;font-weight:720;letter-spacing:-.7px;background:none;width:auto;height:44px;border:0;color:var(--ink);box-shadow:none}
 .route-nav .route-brand svg{width:26px;height:26px;color:var(--signal)}
-.route-nav .route-back-button,.route-nav .tracker-settings-button{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%}
+.route-nav .route-back-button,.route-nav .tracker-settings-button{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:grid;place-items:center}
 .tracker-v2 .route-nav .route-back-button{
- position:relative;isolation:isolate;overflow:visible;
- display:grid;place-items:center;border:0;cursor:pointer;
+ --glass-tint:color-mix(in srgb,var(--signal) 10%,var(--flat));
  color:var(--signal);
- background:
-  radial-gradient(circle at 30% 24%,rgba(255,255,255,.32),transparent 58%),
-  color-mix(in srgb,var(--signal) 15%,var(--flat));
- box-shadow:
-  inset 0 1px 1px rgba(255,255,255,.38),
-  inset 0 -1px 2px color-mix(in srgb,var(--signal) 22%,transparent),
-  0 0 0 1px color-mix(in srgb,var(--signal) 30%,var(--stroke)),
-  0 4px 14px color-mix(in srgb,var(--signal) 18%,transparent);
- -webkit-backdrop-filter:blur(16px) saturate(160%);
- backdrop-filter:blur(16px) saturate(160%);
- transition:transform 180ms cubic-bezier(.22,1,.36,1),opacity 180ms ease,box-shadow 200ms ease;
- -webkit-tap-highlight-color:transparent;
- touch-action:manipulation
+ transition:opacity 160ms ease,transform 140ms cubic-bezier(.22,1,.36,1)
 }
 .tracker-v2.apple-light .route-nav .route-back-button{
- background:
-  radial-gradient(circle at 30% 24%,rgba(255,255,255,.92),transparent 58%),
-  color-mix(in srgb,var(--signal) 11%,rgba(255,255,255,.84));
- box-shadow:
-  inset 0 1px 1px #fff,
-  inset 0 -1px 2px color-mix(in srgb,var(--signal) 14%,transparent),
-  0 0 0 1px color-mix(in srgb,var(--signal) 24%,rgba(0,0,0,.08)),
-  0 4px 14px color-mix(in srgb,var(--signal) 14%,rgba(0,0,0,.08))
+ --glass-tint:color-mix(in srgb,var(--signal) 8%,rgba(255,255,255,.88));
+ color:var(--signal)
 }
-.tracker-v2 .route-nav .route-back-button:disabled{
- opacity:.32;cursor:default;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px var(--stroke)
-}
-.tracker-v2 .route-nav .route-back-button:not(:disabled):active{
- transform:scale(.9);
- box-shadow:
-  inset 0 1px 2px rgba(255,255,255,.45),
-  0 0 0 1px color-mix(in srgb,var(--signal) 50%,transparent),
-  0 2px 18px color-mix(in srgb,var(--signal) 34%,transparent)
-}
-.route-nav .back-glass-sheen{
- position:absolute;inset:0;border-radius:50%;pointer-events:none;
- background:linear-gradient(145deg,rgba(255,255,255,.28) 0%,transparent 48%,color-mix(in srgb,var(--signal) 14%,transparent) 100%)
-}
-.route-nav .back-glass-arrow{position:relative;z-index:1;margin-left:-1px;transition:transform 180ms cubic-bezier(.22,1,.36,1)}
-.route-nav .route-back-button:not(:disabled):active .back-glass-arrow{transform:translateX(-2.5px)}
-.route-nav .back-glass-ring{
- position:absolute;inset:-2px;border-radius:50%;pointer-events:none;
- border:2px solid color-mix(in srgb,var(--signal) 65%,white);
- animation:backGlassRing 480ms cubic-bezier(.22,1,.36,1) forwards
-}
+.tracker-v2 .route-nav .route-back-button:disabled{opacity:.32;cursor:default}
+.tracker-v2 .route-nav .route-back-button:not(:disabled):active{transform:scale(.94)}
+.route-nav .back-glass-arrow{margin-left:-1px;transition:transform 160ms cubic-bezier(.22,1,.36,1)}
+.route-nav .route-back-button:not(:disabled):active .back-glass-arrow{transform:translateX(-2px)}
 .route-nav .route-back-button[data-pulsing=true] .back-glass-arrow{
- animation:backArrowSlide 340ms cubic-bezier(.22,1,.36,1)
-}
-@keyframes backGlassRing{
- from{opacity:.85;transform:scale(.92)}
- to{opacity:0;transform:scale(1.52)}
+ animation:backArrowSlide 260ms cubic-bezier(.22,1,.36,1)
 }
 @keyframes backArrowSlide{
  0%{transform:translateX(0)}
- 38%{transform:translateX(-4px)}
+ 40%{transform:translateX(-3.5px)}
  100%{transform:translateX(0)}
 }
 @media(prefers-reduced-motion:reduce){
- .route-nav .back-glass-ring,.route-nav .route-back-button[data-pulsing=true] .back-glass-arrow{animation:none}
+ .route-nav .route-back-button[data-pulsing=true] .back-glass-arrow{animation:none}
  .tracker-v2 .route-nav .route-back-button,.route-nav .back-glass-arrow{transition:none}
 }
 @media(max-width:979px){
@@ -311,8 +271,7 @@
 .tracker-v2 .load-menu.week-menu [role=option][aria-selected=true]{
  color:var(--signal);background:color-mix(in srgb,var(--signal) 13%,transparent)
 }
-.tracker-v2 .studio .roll button .add-mark{position:relative;display:grid;place-items:center;border-radius:50%;flex:none;width:36px;height:36px;min-width:36px;min-height:36px;background:var(--flat);color:var(--signal);font-size:20px;padding:0}
-.tracker-v2 .studio .roll button[aria-pressed=true] .add-mark{background:var(--signal);color:var(--page)}
+
 
 /* Only long workout lists need a separate horizontal scroll surface — keep the outer capsule rounded and intact. */
 .session-rail .switcher{border-bottom:0}
@@ -325,9 +284,6 @@
 }
 .tracker-v2 .session .pinned-picker .segment-scroll[data-section=workout]:not(:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"])) .workout-picker{
  border:0!important;background:transparent!important;box-shadow:none!important;padding-inline:2px
-}
-.tracker-v2 .session .pinned-picker .segment-scroll[data-section=workout]:not(:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"])) .workout-picker>canvas{
- opacity:0!important
 }
 @media(max-width:979px){
  .tracker-v2 .session .pinned-picker .segment-scroll:is([data-tab-count="1"],[data-tab-count="2"],[data-tab-count="3"],[data-tab-count="4"]){
@@ -610,7 +566,7 @@
 .studio .week-order .mini .link{flex:1;white-space:normal;line-height:1.2}
 .studio .weekly-session[aria-pressed=true]{background:transparent;color:var(--ink)}
 .studio fieldset input[type=radio]{width:20px;height:20px;accent-color:#00a8ff}
-.studio .meta .mini:has([aria-label^="Значок"]),.studio .palette{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.studio .palette{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 .studio .meta .mini button[data-tone],.studio .meta .mini [aria-label^="Значок"]{min-width:0;padding:0;height:42px;font-size:20px}
 .palette span{display:grid;place-items:center;border-radius:50%;width:26px;height:26px;background:var(--tone);color:var(--page);font-size:14px;font-weight:700;margin:auto;box-shadow:inset 0 1px 1px #ffffff40,0 1px 3px #00000028}
 [data-tone]{--tone:var(--signal)}
@@ -708,8 +664,7 @@
 .studio .plan-row .weekly-session{min-width:0;flex:1;overflow-wrap:anywhere}
 .studio .plan-row .mini,.studio .line .mini{display:flex;gap:0;flex:none}
 .studio :is(.plan-row,.line) .mini button{width:40px;min-width:40px}
-.studio .plan-row .add-mark{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;flex:none;background:var(--flat);color:var(--signal)}
-.studio .plan-row [aria-pressed=true] .add-mark{background:var(--accent-fill);color:var(--on-fill)}
+
 .tracker-v2 .studio .builder-tabs button[role=radio]>span{font-size:clamp(10px,2.85vw,13px);letter-spacing:-.03em;white-space:nowrap}
 .studio .create-tools,.studio .paper.stack{overflow-wrap:anywhere}
 
@@ -921,22 +876,43 @@
 .studio .studio-row-bar>.week-trash{margin-left:auto}
 .studio .studio-row-bar>.quiet-key{min-height:38px;padding-inline:12px;font-size:13px}
 .tracker-v2 .studio .add-mark{
- position:relative;display:grid;place-items:center;border-radius:50%;flex:none;
- width:36px;height:36px;min-width:36px;min-height:36px;padding:0;
+ position:relative;display:grid;place-items:center;border-radius:13px;flex:none;
+ width:38px;height:38px;min-width:38px;min-height:38px;padding:0;
  background:var(--flat);color:var(--signal);
  border:1px solid var(--stroke);
- box-shadow:inset 0 1px 1px #ffffff24,0 2px 6px #00000018
+ box-shadow:inset 0 1px 1px #ffffff1f
 }
 .tracker-v2 .studio .add-mark-svg{display:block;pointer-events:none}
 .tracker-v2 .studio .add-mark[data-selected=true]{
- background:var(--signal);color:var(--page);border-color:transparent;
- box-shadow:inset 0 1px 1px #ffffff45,0 3px 10px color-mix(in srgb,var(--signal) 35%,transparent)
+ background:#0076c8;color:#fff;border-color:transparent;
+ box-shadow:inset 0 1px 1px #ffffff45,0 3px 10px color-mix(in srgb,#00a8ff 32%,transparent)
+}
+.tracker-v2.apple-dark .studio .add-mark[data-selected=true]{
+ background:#0e4f7e;color:#67d2ff;border-color:transparent;
+ box-shadow:inset 0 1px 1px #98e0ff38,0 3px 10px #00000040
 }
 @media(prefers-reduced-motion:no-preference){
- .tracker-v2 .studio .add-mark{transition:background-color 200ms ease-out,color 200ms ease-out,border-color 200ms ease-out,box-shadow 200ms ease-out,transform 150ms cubic-bezier(.2,.8,.2,1)}
- .tracker-v2 .studio .add-mark-check{animation:markPop 220ms cubic-bezier(.2,.8,.2,1) both;transform-origin:center}
- .tracker-v2 .studio .add-mark-plus{animation:markPop 180ms cubic-bezier(.2,.8,.2,1) both;transform-origin:center}
- @keyframes markPop{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+ .tracker-v2 .studio .add-mark{
+  transition:background-color 220ms cubic-bezier(.22,1,.36,1),color 220ms cubic-bezier(.22,1,.36,1),border-color 200ms ease-out,box-shadow 220ms ease-out,transform 140ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2 .studio .add-mark.animate-springPop{animation-duration:220ms}
+ .tracker-v2 .studio .add-mark[data-selected=true].animate-springPop{
+  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleDark 320ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2.apple-light .studio .add-mark[data-selected=true].animate-springPop{
+  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleLight 320ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2 .studio .add-mark-check{
+  stroke-dasharray:28;stroke-dashoffset:0;
+  animation:checkDraw 240ms cubic-bezier(.22,1,.36,1) both
+ }
+ .tracker-v2 .studio .add-mark-plus{
+  animation:markPop 160ms cubic-bezier(.22,1,.36,1) both;transform-origin:center
+ }
+ @keyframes markPop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
+ @keyframes checkDraw{from{stroke-dashoffset:28;opacity:.4}to{stroke-dashoffset:0;opacity:1}}
+ @keyframes blueCheckSettleDark{from{background-color:#00a8ff;color:#062338}to{background-color:#0e4f7e;color:#67d2ff}}
+ @keyframes blueCheckSettleLight{from{background-color:#3ec0ff;color:#04243a}to{background-color:#0076c8;color:#fff}}
 }
 .studio .studio-row-bar>.insert-exercise{
  width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border:0;
@@ -1029,12 +1005,37 @@
 .studio .summary-mode-field{display:grid;gap:6px}
 .studio .summary-mode-field>span{font-size:13px;font-weight:550;color:var(--muted)}
 
-/* Workout SVG icon pack picker, week duplication/copy, and centered button labels */
-.studio .icon-pack-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+/* Workout SVG icon pack picker (symmetric 4x4), week duplication/copy, and centered button labels */
+.studio .meta .icon-pack-grid,.studio .icon-pack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .studio .icon-pack-grid button{
- display:grid;place-items:center;height:44px;min-width:0;padding:0;
- border-radius:14px;color:var(--ink)
+ display:grid;place-items:center;height:48px;min-width:0;padding:0;
+ border-radius:14px;color:var(--ink);
+ border:1px solid var(--stroke);
+ transition:transform 120ms cubic-bezier(.22,1,.36,1),border-color 160ms ease,background-color 160ms ease
 }
+.studio .icon-pack-grid button[aria-pressed=true]{
+ border-color:color-mix(in srgb,var(--signal) 55%,transparent);
+ background:color-mix(in srgb,var(--signal) 15%,var(--flat));
+ color:var(--signal)
+}
+.studio .icon-pack-grid button:active{transform:scale(.95)}
+/* Builder refinement: calm hairline borders, nested radii, tabular numbers, mobile-native tap feel */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+.tracker-v2 .studio .paper:not(.roll,.item){
+ border:1px solid var(--stroke);border-radius:22px;padding:16px
+}
+.tracker-v2 .studio .studio-badge{border-radius:12px}
+.tracker-v2 .studio .studio-badge-sm{border-radius:10px}
+.tracker-v2 .studio .week-status-badge{font-variant-numeric:tabular-nums}
+.tracker-v2 .studio .template-card h3,.tracker-v2 .studio .program-card h3{
+ font-size:16px;font-weight:650;letter-spacing:-.015em;line-height:1.25
+}
+.tracker-v2 .studio .preview-plan.studio-fold>summary{font-size:14px;font-weight:560;min-height:40px;padding:4px 0}
+.tracker-v2 .studio .week-add-row .week-add-trigger{
+ width:44px;height:44px;min-width:44px;min-height:44px;
+ border-radius:14px;touch-action:manipulation
+}
+.tracker-v2 .studio .week-add-row .week-add-trigger:active .add-mark{transform:scale(.92)}
 .studio .week-copy-btn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border-radius:50%}
 .studio .program-copy-row{margin-top:2px}
 .studio .program-preview-actions{padding-top:8px}

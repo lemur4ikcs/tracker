@@ -30,7 +30,6 @@ function CascadeLabel({ text, turn }: { text: string; turn: number }) {
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const [popping,pop]=React.useState(false)
  const [cascadeTurn,setCascadeTurn]=React.useState(0)
- const prevPressed=React.useRef(props['aria-pressed'])
  const prevText=React.useRef(typeof children==='string'?children:null)
  const status=!!props['data-status']
  const check=className.includes('check-control')
@@ -40,14 +39,15 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
  const completed=feedback && props['aria-pressed']===true
  React.useEffect(()=>{
   const nextText=typeof children==='string'?children:null
-  if(prevPressed.current!==props['aria-pressed'] || (cascade && prevText.current!==nextText)){
-   prevPressed.current=props['aria-pressed']
+  if(runKey && prevText.current!==nextText){
    prevText.current=nextText
-   if(cascade && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     setCascadeTurn(t=>t+1)
    }
+  } else {
+   prevText.current=nextText
   }
- },[props['aria-pressed'],children,cascade])
+ },[children,runKey])
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
  if(status || runKey){
   const userClick=props.onClick
@@ -184,14 +184,12 @@ export const WORKOUT_ICONS = [
   { id: 'kettlebell', label: 'Гиря', path: 'M9 7V6a3 3 0 0 1 6 0v1M6.5 14a5.5 5.5 0 0 1 11 0c0 3.2-2.2 5.5-5.5 5.5S6.5 17.2 6.5 14Zm3.5-2.5h4' },
   { id: 'pullup', label: 'Турник', path: 'M3 5h18M8 5v4m8-4v4M12 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 3V16m-3 4 3-4 3 4' },
   { id: 'grip', label: 'Хват', path: 'M6 12V7.5a1.5 1.5 0 0 1 3 0V11m0-4.5V5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-12 0v-2' },
-  { id: 'rope', label: 'Скакалка', path: 'M5 5v3m14-3v3M5 8c0 9 4 12 7 12s7-3 7-12M7.5 11.5c1.5 1.5 3 2 4.5 2s3-.5 4.5-2' },
   { id: 'runner', label: 'Бег', path: 'M14.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6 10l4-1 3 3 3.5-1M10 15l-3 5m6-8 2 4 3 3' },
   { id: 'stretch', label: 'Растяжка', path: 'M12 4.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM4.5 11.5l7.5 1.5 7.5-1.5M12 13v3.5l-4.5 3.5m4.5-3.5 4.5 3.5' },
   { id: 'core', label: 'Кор', path: 'M4 17l4.5-5.5 6 1.5 5-3M7 17h13M18.5 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z' },
   { id: 'timer', label: 'Интервалы', path: 'M12 8v5l3 2M9 2.5h6M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z' },
   { id: 'heart', label: 'Пульс', path: 'M12 20s-7-4.5-8.5-9A5 5 0 0 1 12 6.8 5 5 0 0 1 20.5 11c-1.5 4.5-8.5 9-8.5 9ZM6 12h3l1.5-2.5 2 5 1.5-2.5H18' },
   { id: 'flame', label: 'Интенсив', path: 'M12 2.5c.5 3.8-3 5.8-3 9.7a4.5 4.5 0 0 0 9 0c0-3.2-2-5.4-3.3-7.2-.2 1.6-1.1 2.8-2.2 3 .5-2 .5-3.9-.5-5.5Z' },
-  { id: 'rings', label: 'Кольца', path: 'M8 3v6m8-6v6M8 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z' },
   { id: 'home', label: 'Дома', path: 'M3 11l9-7 9 7M5.5 9.8V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.8M9 14h6m-5-2v4m4-4v4' },
   { id: 'trophy', label: 'Рекорд', path: 'M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3m-5 3v4m-3.5 0h7' },
 ] as const
@@ -225,6 +223,7 @@ function workoutIcon(id:string) {
 }
 
 export function Tabs({ items, value, onValueChange, className = '', size, ...props }: TrackerProps) {
+  const touchStart = React.useRef<{ id: number; x: number; y: number } | null>(null)
   if (className !== 'workout-picker' && props.orientation !== 'vertical' && items.length >= 2) {
     return <div className="tracker-tab-scope">
       <Dock key={items.map(i=>i.value).join('|')} items={items} value={value} onValueChange={onValueChange}
@@ -233,9 +232,19 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
   }
   const isWorkoutPicker = className === 'workout-picker'
   return <div className="tracker-tab-scope"
-    onPointerDownCapture={isWorkoutPicker ? (e) => {
-      if ((e.target as Element)?.closest?.('[role=radio]')) e.stopPropagation()
-    } : undefined}>
+    onPointerDown={isWorkoutPicker ? (e) => {
+      if (e.pointerType === 'touch') touchStart.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    } : undefined}
+    onPointerMove={isWorkoutPicker ? (e) => {
+      const start = touchStart.current
+      if (!start || e.pointerId !== start.id) return
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) {
+        touchStart.current = null
+        e.currentTarget.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }))
+      }
+    } : undefined}
+    onPointerUp={isWorkoutPicker ? () => { touchStart.current = null } : undefined}
+    onPointerCancel={isWorkoutPicker ? () => { touchStart.current = null } : undefined}>
     <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, tone, icon:isWorkoutPicker ? (mark?<span className='workout-mark' data-icon={mark} data-tone={tone}><WorkoutGlyph icon={mark} size={20} /></span>:workoutIcon(value)) : icon, disabled }))}
       value={value} onValueChange={onValueChange} size={size ?? 'md'}
       aria-label={props['aria-label']} highlightClassName="tracker-tab-highlight"
@@ -600,9 +609,25 @@ export function TrashButton({ label, onClick, className = '', subtle = false }: 
 }
 
 export function AddMark({ selected = false }: { selected?: boolean }) {
+  const [pop, setPop] = React.useState(false)
+  const prev = React.useRef(selected)
+  React.useEffect(() => {
+    if (prev.current !== selected) {
+      prev.current = selected
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setPop(true)
+        const t = window.setTimeout(() => setPop(false), 320)
+        return () => window.clearTimeout(t)
+      }
+    }
+  }, [selected])
   return (
-    <span className="add-mark" data-selected={selected ? 'true' : undefined} aria-hidden="true">
-      <svg className="add-mark-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <span
+      className={`add-mark${pop ? ' animate-springPop' : ''}`}
+      data-selected={selected ? 'true' : undefined}
+      aria-hidden="true"
+    >
+      <svg className="add-mark-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {selected
           ? <path key="check" className="add-mark-check" d="m5 12.5 4.5 4.5L19 7.5" />
           : <path key="plus" className="add-mark-plus" d="M12 5v14M5 12h14" />}
