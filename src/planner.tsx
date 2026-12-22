@@ -11,6 +11,7 @@ import {
   DeleteControl,
   TrashButton,
   StudioIcon,
+  WorkoutGlyph,
 } from './controls'
 
 // Programs reference templates (custom or ready-made). Each application creates independent week records.
@@ -229,13 +230,15 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                 if (isSkipped) state = 'skip'
                 else if (policy === 'append' && !t.pendingAppend.includes(plan)) state = 'exists'
                 else if (policy === 'replace' && !t.pendingReplace.includes(plan)) state = 'exists'
-                const label = state === 'exists' ? 'уже есть' : state === 'add' ? 'добавить' : 'пропустить'
+                const label = state === 'exists' ? 'уже есть' : state === 'skip' ? 'пропустить' : null
                 return (
                   <div className="preview-item-row" key={plan.id}>
-                    <span>{plan.title}</span>
-                    <span className="week-status-badge" data-tone={state === 'add' ? 'active' : state === 'exists' ? 'done' : 'neutral'}>
-                      {label}
-                    </span>
+                    <span>{head(plan.title)}</span>
+                    {label && (
+                      <span className="week-status-badge" data-tone={state === 'exists' ? 'done' : 'neutral'}>
+                        {label}
+                      </span>
+                    )}
                   </div>
                 )
               })}
@@ -243,7 +246,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
           )
         })}
         {!count && <p role="status" className="studio-hint">Новых тренировок для добавления нет.</p>}
-        <div className="tools compose-actions">
+        <div className="tools program-preview-actions">
           <Button
             variant="filled"
             disabled={!count}
@@ -261,15 +264,21 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       </div>
     )
 
-  function removeWeekRow(i) {
+  function removeWeekRow(i, targetEl?) {
     const prevRows = rows.slice()
     const nextRows = rows.filter((_, j) => j !== i)
     edit({ rows: nextRows })
     if (!rows[i].length) {
       notifyAction('Неделя убрана из программы', 'Вернуть', () => edit({ rows: prevRows }))
     } else {
-      animateWave()
+      animateWave(targetEl)
     }
+  }
+
+  function duplicateWeekRow(i, targetEl?) {
+    const nextRows = [...rows.slice(0, i + 1), rows[i].slice(), ...rows.slice(i + 1)]
+    edit({ rows: nextRows })
+    animateWave(targetEl)
   }
 
   function focusProgramTitle() {
@@ -309,7 +318,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       >
         <span className="studio-session-lead">
           <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
-            {t.icon || '◈'}
+            <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={17} />
           </span>
           <span>
             <strong>
@@ -337,9 +346,9 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
             label={'программу «' + (program.title || 'Без названия') + '»'}
             description="Уже добавленные в недели тренировки сохранятся."
             title="Удалить программу"
-            onDelete={() => {
+            onDelete={(el) => {
               patch({ programId: null, programs: programs.filter((p) => p !== program) })
-              animateWave()
+              animateWave(el)
             }}
           />
         </div>
@@ -374,6 +383,9 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
       {rows.map((ids, i) => {
         const target = targets[i]
         const isOpen = openWeeks[i] !== undefined ? openWeeks[i] : !ids.length
+        const copySources = rows
+          .map((r, j) => ({ id: 'copy-' + j, number: targets[j].number, label: 'Неделя ' + targets[j].number + ' (' + r.length + ' тр.)', ids: r }))
+          .filter((_, j) => j !== i && rows[j].length > 0)
         return (
           <section
             key={i}
@@ -390,6 +402,16 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                 </span>
               </div>
               <div className="studio-row-bar" role="group" aria-label={'Управление неделей ' + target.number}>
+                {ids.length > 0 && (
+                  <Button
+                    size="sm"
+                    className="week-copy-btn"
+                    icon={<StudioIcon name="copy" />}
+                    aria-label={'Дублировать неделю ' + target.number}
+                    title="Дублировать неделю"
+                    onClick={(ev) => duplicateWeekRow(i, ev.currentTarget)}
+                  />
+                )}
                 {rows.length > 1 && arrows(rows, i, (nextRows) => edit({ rows: nextRows }))}
                 {rows.length > 1 &&
                   (ids.length > 0 ? (
@@ -398,13 +420,29 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                       label={'неделю ' + target.number + ' из программы'}
                       description="Расписание уже применённых недель сохранится."
                       title="Удалить неделю"
-                      onDelete={() => removeWeekRow(i)}
+                      onDelete={(el) => removeWeekRow(i, el)}
                     />
                   ) : (
-                    <TrashButton label={'Удалить неделю ' + target.number} onClick={() => removeWeekRow(i)} />
+                    <TrashButton label={'Удалить неделю ' + target.number} onClick={(ev) => removeWeekRow(i, ev.currentTarget)} />
                   ))}
               </div>
             </div>
+            {!ids.length && copySources.length > 0 && (
+              <div className="program-copy-row">
+                <WeekButton
+                  label={'Скопировать в неделю ' + target.number}
+                  number=""
+                  weeks={copySources}
+                  choose={(idx) => {
+                    changeRow(i, copySources[idx].ids.slice())
+                    setOpenWeeks((prev) => ({ ...prev, [i]: false }))
+                    animateWave(weekRefs.current[i])
+                  }}
+                >
+                  <span>Скопировать из другой недели ▾</span>
+                </WeekButton>
+              </div>
+            )}
             {target.items.length > 0 && (
               <div className="stack program-selected-list">
                 {target.items.map((t, pos) => (
@@ -412,7 +450,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                     <div className="program-selected-title">
                       <b>{pos + 1}.</b>
                       <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
-                        {t.icon || '◈'}
+                        <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={17} />
                       </span>
                       <span>{head(t.title)}</span>
                     </div>

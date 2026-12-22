@@ -1,6 +1,6 @@
 import {Dock} from './dock'
 import React from 'react'
-import {Button,Tabs,Input} from './controls'
+import {Button,Tabs,Input,StudioIcon,WorkoutGlyph} from './controls'
 
 import {GlassLayer} from './components/liquid-glass/glass-layer'
 
@@ -58,10 +58,11 @@ function PrimeControls(){
   <Button className="prime-clock" icon={<Sign name="timer"/>}/>
  </div>:null
 }
-export function Navigation({view,go,settings,reset}){
+export function Navigation({view,go,settings,reset,canBack,onBack}){
  const wide=React.useSyncExternalStore(listen,()=>desktop.matches)
  return <header className="route-nav">
   <PrimeControls/>
+  {!wide&&<Button className="route-back-button" aria-label="Назад" title="Назад" disabled={!canBack} onClick={onBack} icon={<StudioIcon name="back"/>}/>}
   <button className="route-brand" onClick={()=>{go('home');window.scrollTo(0,0)}} aria-label="Главная"><Sign name="logo"/>Tracker</button>
   <nav aria-label="Навигация" onClickCapture={event=>{
     if(!event.target.closest('[role=radio][aria-checked=true]'))return
@@ -279,7 +280,7 @@ function HomeContent({create,week,weeks,open,openStudio,go,stats,studio}){
       prevPattern=variant
       return <HomeRow key={t.id} data-featured={resume} data-resume={resume} data-tone={isCustom?(t.tone??0):undefined} onClick={()=>visit(t,resume?i:null)}>
        <WorkoutPattern variant={variant}/>
-       <span className="start-icon" data-sport={t.id} data-tone={isCustom?(t.tone??0):undefined}><Sign name={t.status==='done'?'done':t.id in sports?sports[t.id]:'workouts'}/></span>
+       <span className="start-icon" data-sport={t.id} data-tone={isCustom?(t.tone??0):undefined}>{t.status==='done'?<Sign name="done"/>:t.id in sports?<Sign name={sports[t.id]}/>:t.icon?<WorkoutGlyph icon={t.icon} size={22}/>:<Sign name="workouts"/>}</span>
        <span className="start-copy"><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
        <span className="start-next" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
       </HomeRow>
@@ -314,7 +315,7 @@ export function Session({week,item,stats,picker,tabs,go,children}){
    <div className="training-context pinned-picker">{tabs}</div>
    <div className="workout-overview" key={item.id}>
     <h1>{title(item)}</h1>{item.description&&<p>{item.description}</p>}
-    <div className="meter">{item.exercises.map(e=><span key={e.id} data-ok={item.status==='done'||e.checks?.every(Boolean)} data-part={e.checks?.some(Boolean)}/>)}</div>
+    <div className="meter">{item.exercises.map(e=><span key={e.id} data-ok={!!e.checks?.every(Boolean)} data-part={e.checks?.some(Boolean)}/>)}</div>
     <div className="spread"><span>{label(item,stats)} · {stats.done} из {stats.total}</span>
      <button onClick={()=>document.getElementById('workout-summary')?.scrollIntoView({block:'start'})}>К итогам ↓</button></div>
    </div>

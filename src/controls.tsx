@@ -11,20 +11,54 @@ export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
 const resetOptics={...quietOptics,colorSpeed:1.3}
+function CascadeLabel({ text, turn }: { text: string; turn: number }) {
+ if (turn === 0) return <GlassSwap>{text}</GlassSwap>
+ return (
+  <>
+   <span key={turn} aria-hidden>
+    {Array.from(text, (ch, i) => (
+     <span key={i} data-glass-letter="" style={{ '--glass-c': i } as React.CSSProperties}>
+      {ch === ' ' ? '\u00A0' : ch}
+     </span>
+    ))}
+   </span>
+   <span className="sr-only">{text}</span>
+  </>
+ )
+}
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const [popping,pop]=React.useState(false)
- const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
+ const [cascadeTurn,setCascadeTurn]=React.useState(0)
+ const prevPressed=React.useRef(props['aria-pressed'])
  const status=!!props['data-status']
  const check=className.includes('check-control')
+ const runKey=className.includes('run-key')
  const feedback=status || check
  const completed=feedback && props['aria-pressed']===true
+ React.useEffect(()=>{
+  if(prevPressed.current!==props['aria-pressed']){
+   prevPressed.current=props['aria-pressed']
+   if((status||runKey) && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    setCascadeTurn(t=>t+1)
+   }
+  }
+ },[props['aria-pressed'],status,runKey])
+ const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
  if(status){
-  attrs.onClickCapture=()=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)pop(true)}
+  attrs.onClickCapture=()=>{
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    pop(true)
+    setCascadeTurn(t=>t+1)
+   }
+  }
   attrs.onAnimationEnd=e=>{if(e.animationName==='springPop')pop(false)}
  }
+ const renderLabel=(label:any)=>typeof label==='string' && (status||runKey)
+  ? <CascadeLabel text={label} turn={cascadeTurn}/>
+  : <GlassSwap>{label}</GlassSwap>
  const content=label=><><GlassLayer material={material}
    optics={feedback?(completed?completionOptics:resetOptics):quietOptics}
-   blur={0} pull={status || pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}<GlassSwap>{label}</GlassSwap></>
+   blur={0} pull={status || pull}/>{icon&&<GlassSwap>{icon}</GlassSwap>}{renderLabel(label)}</>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }
 import { GlassTabs } from './components/liquid-glass/glass-tabs'
@@ -132,16 +166,52 @@ function GlassListButton({ icon, children, className, type = 'button', ...props 
   )
 }
 
-const workoutGlyphs:Record<string,string> = {
-  w1:'M13.8 2.4 4.2 13h6.9l-1 8.6L20 10.1h-7.3z',
-  w2:'M3 20.5h18L15 3.8H8.9L3 20.5Z M9 4l6 16.5 M11.8 8.2l.8-.3 M14 13l1-.4 M7.6 16l.9-.3',
-  w3:'M3 10.8 10.8 4a1.8 1.8 0 0 1 2.4 0l7.8 6.8M5 9.5V19a1.5 1.5 0 0 0 1.5 1.5H10v-6h4v6h3.5A1.5 1.5 0 0 0 19 19V9.5',
-  w4:'M6 4h1.5A1.5 1.5 0 0 1 9 5.5v13A1.5 1.5 0 0 1 7.5 20H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM15 5.5A1.5 1.5 0 0 1 16.5 4H18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-1.5a1.5 1.5 0 0 1-1.5-1.5ZM9 12h6M2 9v6m20-6v6'
+export const WORKOUT_ICONS = [
+  { id: 'bolt', label: 'Молния', path: 'M13.8 2.4 4.2 13h6.9l-1 8.6L20 10.1h-7.3z' },
+  { id: 'board', label: 'Борд', path: 'M3 20.5h18L15 3.8H8.9L3 20.5Z M9 4l6 16.5 M11.8 8.2l.8-.3 M14 13l1-.4' },
+  { id: 'mountain', label: 'Вершина', path: 'M2 20 9 5l4 7 3-4 6 12H2Z' },
+  { id: 'flame', label: 'Огонь', path: 'M12 2c.5 4-3 6-3 10a4.5 4.5 0 0 0 9 0c0-3.2-2-5.5-3.3-7.4-.2 1.7-1.1 2.9-2.2 3.1.5-2.1.5-4.1-.5-5.7Z' },
+  { id: 'dumbbell', label: 'Сила', path: 'M6 5h1.5A1.5 1.5 0 0 1 9 6.5v11A1.5 1.5 0 0 1 7.5 19H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM15 6.5A1.5 1.5 0 0 1 16.5 5H18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-1.5a1.5 1.5 0 0 1-1.5-1.5ZM9 12h6M2 9v6m20-6v6' },
+  { id: 'timer', label: 'Таймер', path: 'M12 8v5l3 2M9 2h6m-3 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z' },
+  { id: 'grip', label: 'Хват', path: 'M6 12V7a1.5 1.5 0 0 1 3 0v4m0-5V5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-12 0v-2' },
+  { id: 'target', label: 'Цель', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z' },
+  { id: 'heart', label: 'Кардио', path: 'M12 20.5s-7.5-4.7-9-9.2A5.1 5.1 0 0 1 12 7a5.1 5.1 0 0 1 9 4.3c-1.5 4.5-9 9.2-9 9.2Z' },
+  { id: 'stretch', label: 'Растяжка', path: 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 11l7 2 7-2M12 13v4l-4 4m4-4 4 4' },
+  { id: 'compass', label: 'Маршрут', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.5 5.5-2.1 5-5 2.1 2.1-5 5-2.1Z' },
+  { id: 'star', label: 'Звезда', path: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z' },
+  { id: 'crown', label: 'Корона', path: 'm3 18 2-10 5 4 2-6 2 6 5-4 2 10H3Z' },
+  { id: 'shield', label: 'Защита', path: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z' },
+  { id: 'wave', label: 'Выносливость', path: 'M2 10c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0M2 16c2-2.5 4-2.5 6 0s4 2.5 6 0 4-2.5 6 0' },
+  { id: 'home', label: 'Дома', path: 'M3 10.8 10.8 4a1.8 1.8 0 0 1 2.4 0l7.8 6.8M5 9.5V19a1.5 1.5 0 0 0 1.5 1.5H10v-6h4v6h3.5A1.5 1.5 0 0 0 19 19V9.5' },
+  { id: 'feather', label: 'Баланс', path: 'M20 4c-6 0-11 4-13 10l-3 6 6-3c6-2 10-7 10-13ZM9 15l6-6' },
+  { id: 'medal', label: 'Рекорд', path: 'M8 3h8l-2 6h-4L8 3Zm4 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z' },
+] as const
+
+const workoutIconMap: Record<string, string> = Object.fromEntries(WORKOUT_ICONS.map((x) => [x.id, x.path]))
+
+const workoutGlyphs: Record<string, string> = {
+  w1: workoutIconMap.bolt,
+  w2: workoutIconMap.board,
+  w3: workoutIconMap.home,
+  w4: workoutIconMap.dumbbell,
+}
+
+export function WorkoutGlyph({ icon, id, size = 20 }: { icon?: string; id?: string; size?: number }) {
+  const path = (icon && workoutIconMap[icon]) || (id && workoutGlyphs[id]) || (!icon ? workoutIconMap.bolt : undefined)
+  if (path) {
+    return (
+      <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d={path} />
+      </svg>
+    )
+  }
+  return <span aria-hidden="true">{icon}</span>
 }
 function workoutIcon(id:string) {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d={workoutGlyphs[id] ?? 'M4 20 9 5l4 7 3-4 5 12Z'}/>
+    <path d={workoutGlyphs[id] ?? workoutIconMap.mountain}/>
   </svg>
 }
 
@@ -152,8 +222,12 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
         group={'tracker-glass-tabs '+className} name={props['aria-label']} />
     </div>
   }
-  return <div className="tracker-tab-scope">
-    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, tone, icon:className==='workout-picker' ? (mark?<span className='workout-mark' data-tone={tone}>{mark}</span>:workoutIcon(value)) : icon, disabled }))}
+  const isWorkoutPicker = className === 'workout-picker'
+  return <div className="tracker-tab-scope"
+    onPointerDownCapture={isWorkoutPicker ? (e) => {
+      if ((e.target as Element)?.closest?.('[role=radio]')) e.stopPropagation()
+    } : undefined}>
+    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, tone, icon:isWorkoutPicker ? (mark?<span className='workout-mark' data-icon={mark} data-tone={tone}><WorkoutGlyph icon={mark} size={20} /></span>:workoutIcon(value)) : icon, disabled }))}
       value={value} onValueChange={onValueChange} size={size ?? 'md'}
       aria-label={props['aria-label']} highlightClassName="tracker-tab-highlight"
       className={`tracker-glass-tabs ${className}`} />
@@ -424,19 +498,20 @@ export function DeleteWeek({number,onDelete}: {number:number; onDelete:()=>void}
   return <DeleteControl number={number} onDelete={onDelete}/>
 }
 
-export function DeleteControl({number,onDelete,preset,plan,label,description,title}: {number:number|string; onDelete:()=>void; preset?:string; plan?:string; label?:string; description?:string; title?:string}) {
+export function DeleteControl({number,onDelete,preset,plan,label,description,title}: {number:number|string; onDelete:(el?: Element | null)=>void; preset?:string; plan?:string; label?:string; description?:string; title?:string}) {
   const subject = label ?? (plan!==undefined ? 'шаблон «'+plan+'»' : preset === undefined ? 'неделю '+number : 'пресет «'+preset+'»')
   const tip = title ?? (label!==undefined ? 'Удалить' : plan!==undefined ? 'Удалить шаблон' : preset===undefined ? 'Удалить неделю' : 'Удалить пресет')
   const body = description ?? (label!==undefined ? 'Отменить удаление нельзя.' : plan!==undefined ? 'Тренировки в неделях сохранятся.' : preset === undefined ? 'Все тренировки, результаты и заметки этой недели исчезнут из трекера и дневника. Отменить удаление нельзя.' : 'Пресет исчезнет из списка. Текущие интервалы и отсчёт сохранятся.')
   const popup = useGlassPopup({tempo:'quick'})
   const confirmed = React.useRef<string|number|null>(null)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
   return <Popover modal="trap-focus" onOpenChangeComplete={open=>{
     if (open || confirmed.current === null) return
     const target = confirmed.current
     confirmed.current = null
-    if (target === number) onDelete()
+    if (target === number) onDelete(triggerRef.current)
   }}>
-    <PopoverTrigger data-glass-host="" className="week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer"
+    <PopoverTrigger ref={triggerRef} data-glass-host="" className="week-trash tracker-control tracker-control-icon relative grid place-items-center cursor-pointer"
       aria-label={'Удалить '+subject} title={tip}>
       <GlassPopupAnchor popup={popup}/>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -470,8 +545,7 @@ export function showFeeling(w: any) {
 
 export function showSkin(w: any) {
   const key = w?.planId || w?.id
-  if (['w1', 'w2', 'w4'].includes(key)) return true
-  if (key === 'w3') return false
+  if (['w1', 'w2', 'w3', 'w4'].includes(key)) return true
   const mode = w?.summaryMode || 'feeling'
   return mode === 'skin' || mode === 'both'
 }
@@ -520,11 +594,12 @@ export function TrashButton({ label, onClick, className = '', subtle = false }: 
 
 export function AddMark({ selected = false }: { selected?: boolean }) {
   return (
-    <span className="add-mark" data-glass-host="" data-selected={selected ? 'true' : undefined} aria-hidden="true">
-      <GlassLayer material="tinted" optics={selected ? completionOptics : resetOptics} blur={0} pull={false} />
-      <span className="add-mark-glyph">
-        <GlassSwap>{selected ? '✓' : '＋'}</GlassSwap>
-      </span>
+    <span className="add-mark" data-selected={selected ? 'true' : undefined} aria-hidden="true">
+      <svg className="add-mark-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        {selected
+          ? <path key="check" className="add-mark-check" d="m5 12.5 4.5 4.5L19 7.5" />
+          : <path key="plus" className="add-mark-plus" d="M12 5v14M5 12h14" />}
+      </svg>
     </span>
   )
 }
@@ -612,17 +687,15 @@ function DialReading({clock,format,phase,prep,running,idle,label}:TrackerProps) 
   </div>
 }
 export function TimerView({series,phase,label,running,sound,toggleSound,start,next,reset,arc,circ,clock,format,set,rep,settings,mode,choose,saved,save,remove,name,rename}:TrackerProps) {
-  const [focus,setFocus]=React.useState(false)
   const [pane,showPane]=React.useState('setup')
   const [prep,...values]=settings.map((s:any[])=>s[2])
   const [hang,pause,rest,reps,sets]=series.index<0?values:series.configuration
 
   const idle=phase==='idle'||phase==='done'
   const title=mode==='repeaters'?'Серийные висы':mode==='maxhang'?'Тяжёлые висы':saved[mode]?.name ?? 'Свои интервалы'
-  return <div className="timer-view chronos animate-viewEnter" data-phase={phase} data-focus={focus}>
+  return <div className="timer-view chronos animate-viewEnter" data-phase={phase}>
     <section className="clock-face">
       <header><div><h1>Таймер</h1><p>{title}</p></div>
-        <Button className="focus-toggle" aria-pressed={focus} onClick={()=>{setFocus(!focus);window.scrollTo(0,0)}}>{focus?'Настроить':'Фокус'}</Button>
         <Button className="sound-key" aria-pressed={sound} title={sound?'Выключить звук':'Включить звук'} onClick={toggleSound} icon={<TimerIcon name={sound?'sound':'muted'}/>}/>
       </header>
       <div className="chrono-dial">

@@ -14,6 +14,8 @@ import {
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
   StudioIcon,
+  WORKOUT_ICONS,
+  WorkoutGlyph,
 } from './controls'
 
 import { Planner, matchesPlan } from './planner'
@@ -51,11 +53,11 @@ const typeHints = {
   hang: 'Подходы с таймером виса',
   repeater: 'Серии интервалов работа / пауза',
 }
-const icons = ['◈', '◎', '△', '✦', '◉', '☆', '◇', '✳︎', '♡', '⚡︎', '∞', '✚', '◒', '☀︎', '↑', '↔︎', '◷', '≋']
+const defaultIcon = 'bolt'
 const fresh = () => ({
   id: 'w-' + uid(),
   title: '',
-  icon: icons[0],
+  icon: defaultIcon,
   tone: 0,
   summaryMode: 'feeling',
   description: '',
@@ -67,7 +69,7 @@ const copy = (t) => ({
   ...fresh(),
   title: t.title + ' · копия',
   description: t.description || '',
-  icon: t.icon || icons[0],
+  icon: t.icon || defaultIcon,
   tone: t.tone ?? 0,
   summaryMode: t.summaryMode || 'feeling',
   groups: t.groups || [],
@@ -126,7 +128,8 @@ export const Compact = React.memo(function Compact({
     const release = setTimeout(() => show(false), 350)
     return () => clearTimeout(release)
   }, [mounted, open])
-  const done = status === 'done' || (entry.checks?.length && entry.checks.every(Boolean))
+  const checked = !!(entry.checks?.length && entry.checks.every(Boolean))
+  const finished = status === 'done'
   const count = entry.checks?.filter(Boolean).length
   const hint = dose(entry)
   return (
@@ -135,9 +138,9 @@ export const Compact = React.memo(function Compact({
       <div className="brief">
         <Button
           aria-label={'Отметить ' + entry.name}
-          aria-pressed={!!done}
+          aria-pressed={checked}
           disabled={
-            status !== 'done' &&
+            !finished &&
             ['skipped', 'rescheduled'].includes(entry.status)
           }
           className={
@@ -146,7 +149,7 @@ export const Compact = React.memo(function Compact({
           }
           onClick={() => actions.sd(entry.id, 'all')}
         >
-          {done ? '✓' : B + 1}
+          {checked ? '✓' : finished ? '' : B + 1}
         </Button>
         <button
           className="reveal"
@@ -157,13 +160,13 @@ export const Compact = React.memo(function Compact({
           }}
         >
           <span>
-            <strong style={{ textDecoration: done ? 'line-through' : 'none' }}>
+            <strong style={{ textDecoration: checked ? 'line-through' : 'none' }}>
               {entry.name}
             </strong>
-            {(hint || (count > 0 && !done)) && (
+            {(hint || (count > 0 && !checked)) && (
               <small>
                 {hint}
-                {count > 0 && !done
+                {count > 0 && !checked
                   ? ' · ' + count + '/' + entry.checks.length
                   : ''}
               </small>
@@ -284,7 +287,7 @@ function Exercise({ e, save, cancel, update }) {
       delete x.load
       delete x.breakSec
     }
-    save(x)
+    save(x, ev.currentTarget)
   }
   return (
     <form className="stack paper" onSubmit={submit}>
@@ -641,7 +644,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     const item = instantiate(plan)
     item.tone = plan.tone ?? 0
     item.groups = plan.groups || []
-    item.icon = plan.icon || icons[0]
+    item.icon = plan.icon || defaultIcon
     item.description = plan.description || ''
     item.planId = plan.id
     item.summaryMode = plan.summaryMode
@@ -649,13 +652,13 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     updateWeek(week.id, [...week.workouts, item])
     animateWave(target)
   }
-  function removeFromWeek(w) {
+  function removeFromWeek(w, targetEl?) {
     const prevWorkouts = week.workouts
     updateWeek(week.id, prevWorkouts.filter((x) => x.id !== w.id))
     if (!hasProgress(w)) {
       notifyAction('Тренировка убрана', 'Вернуть', () => updateWeek(week.id, prevWorkouts))
     } else {
-      animateWave()
+      animateWave(targetEl)
     }
   }
   function assignToNewProgram(plan, target?) {
@@ -838,9 +841,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               number={'ex-' + e.id}
               label={'упражнение «' + e.name + '»'}
               description="Упражнение исчезнет из библиотеки. Уже собранные тренировки сохранятся."
-              onDelete={() => {
+              onDelete={(el) => {
                 patch({ library: library.filter((x) => x.id !== e.id) })
-                animateWave()
+                animateWave(el)
               }}
             />
           </div>
@@ -905,10 +908,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               number={'draft-' + t.id}
               label={'черновик «' + (t.title || 'Без названия') + '»'}
               description="Несохранённые изменения исчезнут."
-              onDelete={() => {
+              onDelete={(el) => {
                 if (d?.id === t.id) patch({ draft: null })
                 else patch({ drafts: (data.drafts || []).filter((x) => x.id !== t.id) })
-                animateWave()
+                animateWave(el)
               }}
             />
           </div>
@@ -921,7 +924,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             <div key={w.id}>
               <button className="weekly-session" onClick={() => showSession(w)}>
                 <span className="studio-session-lead">
-                  <span className="studio-badge" data-tone={w.tone ?? 0}>{w.icon || icons[0]}</span>
+                  <span className="studio-badge" data-tone={w.tone ?? 0}><WorkoutGlyph icon={w.icon} id={w.planId || w.id} size={20} /></span>
                   <span>
                     <strong>{head(w.title)}</strong>
                     <small>{w.exercises.length} упр.</small>
@@ -994,7 +997,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             matches(t) && (
               <section className="paper stack" key={t.id}>
                 <div className="studio-card-head">
-                  <span className="studio-badge" data-tone={t.tone ?? 0}>{t.icon || icons[0]}</span>
+                  <span className="studio-badge" data-tone={t.tone ?? 0}><WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} /></span>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <h3>{t.title}</h3>
                     <small>{t.exercises.length} упр.</small>
@@ -1029,9 +1032,9 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                   <DeleteControl
                     number={t.id}
                     plan={t.title}
-                    onDelete={() => {
+                    onDelete={(el) => {
                       patch({ plans: plans.filter((x) => x.id !== t.id) })
-                      animateWave()
+                      animateWave(el)
                     }}
                   />
                 </div>
@@ -1072,7 +1075,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             <div className="week-editor-item" key={w.id}>
               <button className="weekly-session" onClick={() => showSession(w)}>
                 <span className="studio-session-lead">
-                  <span className="studio-badge" data-tone={w.tone ?? 0}>{w.icon || icons[0]}</span>
+                  <span className="studio-badge" data-tone={w.tone ?? 0}><WorkoutGlyph icon={w.icon} id={w.planId || w.id} size={20} /></span>
                   <span>
                     <strong>{head(w.title)}</strong>
                     <small>
@@ -1145,7 +1148,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             const already = week.workouts.some((w) => matchesPlan(w, t))
             return (
               <div className="week-add-row" key={t.id}>
-                <span className="studio-badge" data-tone={t.tone ?? 0}>{t.icon || icons[0]}</span>
+                <span className="studio-badge" data-tone={t.tone ?? 0}><WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} /></span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="week-add-title">
                     <strong>{head(t.title)}</strong>
@@ -1271,14 +1274,14 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           e={d.edit}
           update={(edit) => change({ edit })}
           cancel={() => change({ edit: null })}
-          save={(x) => {
+          save={(x, targetEl) => {
             if (list.some((e) => e.id === x.id))
               change({
                 edit: null,
                 exercises: list.map((e) => (e.id === x.id ? x : e)),
               })
             else insert([x], { library: [...library, x] })
-            animateWave()
+            animateWave(targetEl)
           }}
         />
       </>
@@ -1299,10 +1302,10 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               label="черновик тренировки"
               description="Несохранённые изменения исчезнут."
               title="Удалить черновик"
-              onDelete={() => {
+              onDelete={(el) => {
                 patch({ draft: null })
                 screen('list')
-                animateWave()
+                animateWave(el)
               }}
             />
           </div>
@@ -1334,19 +1337,23 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             <details className="studio-fold">
               <summary>
                 <span>Оформление и детали</span>
-                <span className="studio-badge studio-badge-sm" data-tone={d.tone ?? 0}>{d.icon}</span>
+                <span className="studio-badge studio-badge-sm" data-tone={d.tone ?? 0}>
+                  <WorkoutGlyph icon={d.icon} size={17} />
+                </span>
               </summary>
               <div className="stack studio-fold-body">
                 <div className="line"><strong>Значок и цвет</strong></div>
-                <div className="mini" role="group" aria-label="Значок тренировки">
-                  {icons.map((icon, i) => (
+                <div className="mini icon-pack-grid" role="group" aria-label="Значок тренировки">
+                  {WORKOUT_ICONS.map((item, i) => (
                     <button
-                      key={icon}
-                      aria-label={'Значок ' + (i + 1)}
-                      aria-pressed={d.icon === icon}
-                      onClick={() => change({ icon })}
+                      key={item.id}
+                      type="button"
+                      aria-label={'Значок ' + (i + 1) + ' · ' + item.label}
+                      title={item.label}
+                      aria-pressed={d.icon === item.id}
+                      onClick={() => change({ icon: item.id })}
                     >
-                      {icon}
+                      <WorkoutGlyph icon={item.id} size={20} />
                     </button>
                   ))}
                 </div>
@@ -1454,7 +1461,6 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
           <div className="arrange" ref={arrangeRef}>
             <div className="line">
               <h2>Упражнения · {list.length}</h2>
-              <Button size="sm" icon={<StudioIcon name="plus" />} onClick={() => choose(list.length)}>Добавить упражнение</Button>
             </div>
             {!list.length && (
               <div className="empty-plan stack">
@@ -1580,6 +1586,22 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 </div>
               </section>
             ))}
+            {list.length > 0 && (
+              <div className="empty-plan-actions workout-add-actions">
+                <Button icon={<StudioIcon name="layers" />} onClick={() => choose(list.length)}>
+                  Выбрать из библиотеки
+                </Button>
+                <Button
+                  icon={<StudioIcon name="plus" />}
+                  onClick={() => {
+                    change({ edit: { id: uid(), type: 'block', name: '', sets: 1 } })
+                    screen('edit')
+                  }}
+                >
+                  Создать своё упражнение
+                </Button>
+              </div>
+            )}
           </div>
         </div>
         <div className="tools compose-actions">
@@ -1650,7 +1672,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
               patch({ exerciseDraft: null })
               screen('list')
             }}
-            save={(x) => {
+            save={(x, targetEl) => {
               patch({
                 library: existing
                   ? library.map((e) => (e.id === x.id ? x : e))
@@ -1658,7 +1680,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 exerciseDraft: null,
               })
               screen('list')
-              animateWave()
+              animateWave(targetEl)
             }}
           />
         </>
@@ -1671,8 +1693,11 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
       ) : mode === 'preview' ? (
         <>
           <div className="line">
-            <h1>
-              {d.icon} {d.title}
+            <h1 className="preview-heading">
+              <span className="studio-badge studio-badge-sm" data-tone={d.tone ?? 0}>
+                <WorkoutGlyph icon={d.icon} size={18} />
+              </span>
+              <span>{d.title}</span>
             </h1>
             <Button size="sm" icon={<StudioIcon name="back" />} onClick={() => screen('edit')}>
               Назад
