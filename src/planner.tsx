@@ -12,6 +12,7 @@ import {
   TrashButton,
   StudioIcon,
   WorkoutGlyph,
+  workoutTone,
 } from './controls'
 
 // Programs reference templates (custom or ready-made). Each application creates independent week records.
@@ -314,7 +315,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
         }}
       >
         <span className="studio-session-lead">
-          <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
+          <span className="studio-badge studio-badge-sm" data-tone={workoutTone(t)}>
             <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={17} />
           </span>
           <span>
@@ -444,7 +445,7 @@ export function Planner({ plans, standard = [], weeks, week, data, patch, apply,
                   <div className="plan-row" key={t.id}>
                     <div className="program-selected-title">
                       <b>{pos + 1}.</b>
-                      <span className="studio-badge studio-badge-sm" data-tone={t.tone ?? 0}>
+                      <span className="studio-badge studio-badge-sm" data-tone={workoutTone(t)}>
                         <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={17} />
                       </span>
                       <span>{head(t.title)}</span>

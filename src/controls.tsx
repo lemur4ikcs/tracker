@@ -246,14 +246,27 @@ export const WORKOUT_ICONS = [
 const workoutIconMap: Record<string, string> = Object.fromEntries(WORKOUT_ICONS.map((x) => [x.id, x.path]))
 
 const workoutGlyphs: Record<string, string> = {
-  w1: workoutIconMap.bolt,
-  w2: workoutIconMap.board,
-  w3: workoutIconMap.home,
-  w4: workoutIconMap.dumbbell,
+  w1: 'M13.8 2.4 4.2 13h6.9l-1 8.6L20 10.1h-7.3z',
+  w2: 'M3 20.5h18L15 3.8H8.9L3 20.5Z M9 4l6 16.5 M11.8 8.2l.8-.3 M14 13l1-.4 M7.6 16l.9-.3',
+  w3: 'M3 10.8 10.8 4a1.8 1.8 0 0 1 2.4 0l7.8 6.8M5 9.5V19a1.5 1.5 0 0 0 1.5 1.5H10v-6h4v6h3.5A1.5 1.5 0 0 0 19 19V9.5',
+  w4: 'M6 4h1.5A1.5 1.5 0 0 1 9 5.5v13A1.5 1.5 0 0 1 7.5 20H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM15 5.5A1.5 1.5 0 0 1 16.5 4H18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-1.5a1.5 1.5 0 0 1-1.5-1.5ZM9 12h6M2 9v6m20-6v6',
+}
+
+const defaultWorkoutTones: Record<string, number> = {
+  w1: 2,
+  w2: 3,
+  w3: 1,
+  w4: 0,
+}
+
+export function workoutTone(item?: { id?: string; planId?: string; tone?: number | null }) {
+  if (item?.tone != null) return item.tone
+  const key = item?.planId || item?.id
+  return key && key in defaultWorkoutTones ? defaultWorkoutTones[key] : 0
 }
 
 export function WorkoutGlyph({ icon, id, size = 20 }: { icon?: string; id?: string; size?: number }) {
-  const path = (icon && workoutIconMap[icon]) || (id && workoutGlyphs[id]) || (!icon ? workoutIconMap.bolt : undefined)
+  const path = (id && !icon && workoutGlyphs[id]) || (icon && workoutIconMap[icon]) || (id && workoutGlyphs[id]) || (!icon ? workoutIconMap.bolt : undefined)
   if (path) {
     return (
       <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none"

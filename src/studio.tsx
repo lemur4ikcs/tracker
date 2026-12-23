@@ -17,6 +17,7 @@ import {
   StudioIcon,
   WORKOUT_ICONS,
   WorkoutGlyph,
+  workoutTone,
 } from './controls'
 
 import { Planner, matchesPlan } from './planner'
@@ -694,7 +695,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
     return (
       <article className="program-card stack" key={t.id}>
         <div className="studio-card-head">
-          <span className="studio-badge" data-tone={t.tone ?? 0}>
+          <span className="studio-badge" data-tone={workoutTone(t)}>
             <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} />
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -959,7 +960,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             return (
               <section className="paper stack template-card" key={t.id}>
                 <div className="studio-card-head">
-                  <span className="studio-badge" data-tone={t.tone ?? 0}>
+                  <span className="studio-badge" data-tone={workoutTone(t)}>
                     <WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} />
                   </span>
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -1036,7 +1037,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             <div className="week-editor-item" key={w.id}>
               <button className="weekly-session" onClick={() => showSession(w)}>
                 <span className="studio-session-lead">
-                  <span className="studio-badge" data-tone={w.tone ?? 0}><WorkoutGlyph icon={w.icon} id={w.planId || w.id} size={20} /></span>
+                  <span className="studio-badge" data-tone={workoutTone(w)}><WorkoutGlyph icon={w.icon} id={w.planId || w.id} size={20} /></span>
                   <span>
                     <strong>{head(w.title)}</strong>
                     <small>
@@ -1110,7 +1111,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
             const already = matching.length > 0
             return (
               <div className="week-add-row" key={t.id}>
-                <span className="studio-badge" data-tone={t.tone ?? 0}><WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} /></span>
+                <span className="studio-badge" data-tone={workoutTone(t)}><WorkoutGlyph icon={t.icon} id={t.planId || t.id} size={20} /></span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="week-add-title">
                     <strong>{head(t.title)}</strong>

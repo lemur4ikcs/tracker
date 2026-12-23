@@ -888,8 +888,8 @@
 .studio .studio-row-bar>.quiet-key{min-height:38px;padding-inline:12px;font-size:13px}
 /* Unified Apple Liquid Glass system for all plus/toggle/step controls */
 .tracker-v2 [data-plus-glass]{
- --pg-bg:#e8f6ff;--pg-fg:var(--signal);
- --pg-rim-top:rgba(255,255,255,.95);--pg-rim-mid:rgba(255,255,255,.35);--pg-rim-bot:rgba(0,168,255,.32);
+ --pg-bg:var(--flat);--pg-fg:var(--signal);
+ --pg-rim-top:rgba(255,255,255,.92);--pg-rim-mid:rgba(255,255,255,.28);--pg-rim-bot:rgba(34,42,56,.14);
  --pg-halo:rgba(0,168,255,.45);
  position:relative;isolation:isolate;overflow:visible;border-radius:50%;
  background:var(--pg-bg);--glass-tint:var(--pg-bg);color:var(--pg-fg);
@@ -898,8 +898,8 @@
 .tracker-v2.apple-dark [data-plus-glass],
 .tracker-v2.apple-dark [data-plus-glass][aria-pressed=false],
 .tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=false]{
- --pg-bg:#172836;--pg-fg:var(--signal);
- --pg-rim-top:rgba(255,255,255,.28);--pg-rim-mid:rgba(80,195,255,.1);--pg-rim-bot:rgba(0,168,255,.34);
+ --pg-bg:var(--flat);--pg-fg:var(--signal);
+ --pg-rim-top:rgba(255,255,255,.22);--pg-rim-mid:rgba(255,255,255,.06);--pg-rim-bot:rgba(255,255,255,.12);
  --pg-halo:rgba(0,168,255,.54);
  color:var(--pg-fg)
 }
@@ -1009,10 +1009,10 @@
 }
 @media(hover:hover) and (pointer:fine){
  .tracker-v2 [data-plus-glass]:not([data-selected=true],[aria-pressed=true],.week-add-button):not(:disabled):hover{
-  --pg-bg:#d9f1ff
+  --pg-bg:#dfe3ea
  }
  .tracker-v2.apple-dark [data-plus-glass]:not([data-selected=true],[aria-pressed=true],.week-add-button):not(:disabled):hover{
-  --pg-bg:#1e3547
+  --pg-bg:#333338
  }
 }
 @media(prefers-reduced-motion:reduce){
