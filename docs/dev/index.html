@@ -34,14 +34,24 @@ async function load(){
  const frame=document.createElement('iframe')
  frame.title='Тестовый трекер'
  frame.sandbox='allow-scripts allow-downloads allow-modals allow-popups'
- const data=localStorage.getItem(key)||'{}'
- const init='<script>('+sandbox.toString()+')('+data.replaceAll('<','\\u003c')+')<\/script>'
+ let parsed={}
+ try{const raw=JSON.parse(localStorage.getItem(key)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))parsed=raw}catch{}
+ const safeJson=JSON.stringify(parsed).replace(/[<>/\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
+ const init='<script>('+sandbox.toString()+')('+safeJson+')<\/script>'
  frame.srcdoc=html.replace(tag,()=>init).replace(/<link rel="manifest"[^>]*>/,'').replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; script-src \'unsafe-inline\'; form-action \'none\'">')
  title.textContent='DEV · '+version+' · Только на этом устройстве'
  addEventListener('message',e=>{
  if(e.source!==frame.contentWindow||e.origin!=='null')return
  if(e.data?.kind==='restart')location.reload()
- if(e.data?.kind==='save')try{localStorage.setItem(key,JSON.stringify(e.data.data))}catch{title.textContent='DEV · Не удалось сохранить данные'}
+ if(e.data?.kind==='save'){
+  const payload=e.data.data
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))return
+  try{
+   const serialized=JSON.stringify(payload)
+   if(serialized.length>5000000)throw Error('too large')
+   localStorage.setItem(key,serialized)
+  }catch{title.textContent='DEV · Не удалось сохранить данные'}
+ }
  })
  note.replaceWith(frame)
 }

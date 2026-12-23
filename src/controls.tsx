@@ -523,7 +523,7 @@ export function LinkButton({children,className,href,...props}: TrackerProps) {
   }
   return <GlassButton asChild size="sm" material="tinted" className="tracker-control tracker-control-quiet tracker-video-link" tempo="quick">
     <a {...props} href={valid ? exerciseVideoTarget(url) : '#'} target={window.self === window.top ? '_self' : '_blank'}
-       onClick={openVideo} className={className}>{children}</a>
+       rel="noopener noreferrer" onClick={openVideo} className={className}>{children}</a>
   </GlassButton>
 }
 
@@ -928,34 +928,52 @@ export function ThemePicker(props:TrackerProps) {
 
 // Validate the nested data before changing any of the user's saved weeks.
 export function validBackup(file:TrackerProps) {
-  const validText = (value:unknown) => value == null || typeof value === 'string'
-  const distinct = (list:any[]) => Array.isArray(list) && list.every(x=>typeof x?.id==='string' && x.id) &&
+  const safeKeys = (obj:unknown, depth=0): boolean => {
+    if (depth > 12) return false
+    if (!obj || typeof obj !== 'object') return true
+    if (Array.isArray(obj)) return obj.length <= 1000 && obj.every(item => safeKeys(item, depth + 1))
+    for (const k of Object.keys(obj)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return false
+      if (!safeKeys((obj as Record<string, unknown>)[k], depth + 1)) return false
+    }
+    return true
+  }
+  if (!file || typeof file !== 'object' || Array.isArray(file) || !safeKeys(file)) return false
+  const validText = (value:unknown, max=4000) => value == null || (typeof value === 'string' && value.length <= max)
+  const validVideoUrl = (value:unknown) => {
+    if (value == null || value === '') return true
+    if (typeof value !== 'string' || value.length > 2048) return false
+    const trimmed = value.trim()
+    return !trimmed || /^(?:https?:\/\/[^\s]+|(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^\s]+)$/i.test(trimmed)
+  }
+  const distinct = (list:any[], max=200) => Array.isArray(list) && list.length <= max &&
+    list.every(x=>typeof x?.id==='string' && x.id && x.id.length <= 128) &&
     new Set(list.map(x=>x.id)).size === list.length
   const validCount = (v:unknown, max:number) => v == null || (typeof v==='number' && Number.isInteger(v) && v>=1 && v<=max)
-  const workouts = (rows:any[]) => distinct(rows) && rows.every(row =>
-    typeof row.title==='string' && validText(row.description) && validText(row.icon) &&
-    (row.groups==null || Array.isArray(row.groups) && row.groups.every(g=>typeof g==='string')) &&
-    validText(row.note) && validText(row.shortTitle) &&
-    distinct(row.exercises) && row.exercises.every((exercise:any)=>
-      typeof exercise.name==='string' && validText(exercise.note) && validText(exercise.description) &&
-      validText(exercise.group) && validText(exercise.instruction) && validText(exercise.videoUrl) &&
+  const workouts = (rows:any[], maxWorkouts=40) => distinct(rows, maxWorkouts) && rows.every(row =>
+    typeof row.title==='string' && row.title.length <= 240 && validText(row.description) && validText(row.icon, 64) &&
+    (row.groups==null || (Array.isArray(row.groups) && row.groups.length <= 40 && row.groups.every((g:unknown)=>typeof g==='string' && g.length <= 120))) &&
+    validText(row.note) && validText(row.shortTitle, 120) &&
+    distinct(row.exercises, 100) && row.exercises.every((exercise:any)=>
+      typeof exercise.name==='string' && exercise.name.length <= 240 && validText(exercise.note) && validText(exercise.description) &&
+      validText(exercise.group, 120) && validText(exercise.instruction) && validVideoUrl(exercise.videoUrl) &&
       validCount(exercise.sets,12) && validCount(exercise.series,8) &&
-      (exercise.checks == null || Array.isArray(exercise.checks)) &&
-      (exercise.metrics == null || Array.isArray(exercise.metrics)) &&
-      (exercise.pullSets == null || (Array.isArray(exercise.pullSets) && exercise.pullSets.every((set:any)=>set && typeof set==='object')))
+      (exercise.checks == null || (Array.isArray(exercise.checks) && exercise.checks.length <= 120)) &&
+      (exercise.metrics == null || (Array.isArray(exercise.metrics) && exercise.metrics.length <= 20)) &&
+      (exercise.pullSets == null || (Array.isArray(exercise.pullSets) && exercise.pullSets.length <= 40 && exercise.pullSets.every((set:any)=>set && typeof set==='object')))
     ))
   const st=file?.studio
   if(st!=null && (!Array.isArray(st.plans)||!Array.isArray(st.library)||
-    (st.plans.length&&!workouts(st.plans))||!distinct(st.library)||
-    !workouts([{id:'catalog',title:'',exercises:st.library}])||
-    (st.drafts!=null&&!workouts(st.drafts))||
-    (st.programs!=null&&(!distinct(st.programs)||!st.programs.every(p=>typeof p.title==='string' && Array.isArray(p.rows)&&p.rows.length>0&&p.rows.every(row=>Array.isArray(row)&&row.every(id=>typeof id==='string')))))||
-    (st.exerciseDraft!=null&&typeof st.exerciseDraft.name!=='string')||
-    (st.draft!=null&&!workouts([st.draft]))))return false
-  return distinct(file?.weeks) && file.weeks.length>0 &&
-    file.weeks.every((week:any)=>Number.isInteger(week.number) && week.number>0 && workouts(week.workouts)) &&
+    (st.plans.length&&!workouts(st.plans, 100))||!distinct(st.library, 500)||
+    !workouts([{id:'catalog',title:'',exercises:st.library}], 1)||
+    (st.drafts!=null&&!workouts(st.drafts, 40))||
+    (st.programs!=null&&(!distinct(st.programs, 60)||!st.programs.every((p:any)=>typeof p.title==='string' && p.title.length <= 240 && Array.isArray(p.rows)&&p.rows.length>0&&p.rows.length<=52&&p.rows.every((row:any)=>Array.isArray(row)&&row.length<=40&&row.every((id:unknown)=>typeof id==='string' && id.length <= 128)))))||
+    (st.exerciseDraft!=null&&(typeof st.exerciseDraft.name!=='string' || st.exerciseDraft.name.length > 240))||
+    (st.draft!=null&&!workouts([st.draft], 1))))return false
+  return distinct(file?.weeks, 200) && file.weeks.length>0 &&
+    file.weeks.every((week:any)=>Number.isInteger(week.number) && week.number>0 && workouts(week.workouts, 40)) &&
     new Set(file.weeks.map((week:any)=>week.number)).size===file.weeks.length &&
-    (file.template == null || workouts(file.template))
+    (file.template == null || workouts(file.template, 40))
 }
 
 export function useReturnPosition(page:string,key:string){

@@ -42,8 +42,14 @@ style.textContent=`
 document.head.append(style);document.body.append(dialog,badge)
 let fade,tick
 function status(msg,hide=false){clearTimeout(fade);badge.textContent=msg;if(hide)fade=setTimeout(()=>badge.textContent='',1800)}
+function safeParse(raw,fallback=null){if(typeof raw!=='string'||!raw)return fallback;try{return parse(raw)}catch{return fallback}}
 function screen(title,body){
- clearInterval(tick);dialog.innerHTML='<img src="./180.png" alt=""><h2>'+title+'</h2>'+body+'<p role="alert"></p>'
+ clearInterval(tick)
+ const img=document.createElement('img');img.src='./180.png';img.alt=''
+ const h2=document.createElement('h2');h2.textContent=title
+ const tpl=document.createElement('template');tpl.innerHTML=body
+ const alertBox=document.createElement('p');alertBox.setAttribute('role','alert')
+ dialog.replaceChildren(img,h2,tpl.content,alertBox)
  dialog.setAttribute('aria-label',title)
  if(!dialog.open)dialog.showModal()
 }
@@ -90,10 +96,22 @@ function profile(){
  el('small').textContent=user?(dirty?'Есть несохранённые изменения':last?'Синхронизация · '+last:'Ожидание синхронизации'):'Данные хранятся в этом браузере'
  el('.low').onclick=()=>dialog.close();el('#backup').onclick=()=>download(record.data)
  el('#auth').textContent=user?'Выйти':'Войти по почте'
- el('#auth').onclick=async()=>{if(!user)return login();if(dirty)return error('Сначала синхронизируй изменения.');const key=scope;localStorage.removeItem(key);if(db)await new Promise(ok=>{const tx=db.transaction('copies','readwrite');tx.oncomplete=tx.onabort=ok;tx.objectStore('copies').delete(key)});await api.auth.signOut({scope:'local'});localStorage.removeItem('climbglass-auth');location.reload()}
+ el('#auth').onclick=async()=>{
+  if(!user)return login()
+  if(dirty)return error('Сначала синхронизируй изменения.')
+  const key=scope
+  try{await api.auth.signOut({scope:'local'})}catch{}
+  finally{
+   localStorage.removeItem(key)
+   localStorage.removeItem('climbglass-auth')
+   if(db)await new Promise(ok=>{try{const tx=db.transaction('copies','readwrite');tx.oncomplete=tx.onabort=tx.onerror=ok;tx.objectStore('copies').delete(key)}catch{ok()}})
+   location.reload()
+  }
+ }
  if(!user)return
- if(localStorage.getItem(guest)){
- const copy=document.createElement('button');copy.textContent='Перенести гостевые данные';copy.onclick=()=>restore(parse(localStorage.getItem(guest)).data);el('#backup').after(copy)
+ const guestData=safeParse(localStorage.getItem(guest))?.data
+ if(guestData){
+ const copy=document.createElement('button');copy.textContent='Перенести гостевые данные';copy.onclick=()=>restore(guestData);el('#backup').after(copy)
  }
  el('input').value=user.user_metadata?.name||''
  el('#name').onclick=async()=>{const r=await api.auth.updateUser({data:{name:el('input').value.trim()}});if(r.error)return error('Не удалось обновить имя');user=r.data.user;dialog.close()}
@@ -154,7 +172,7 @@ async function sync(manual=false){
  if(row&&row.revision>record.rev)receive(row)
  if(conflict)return
  if(!row&&!record.rev&&!record.data){
- const g=parse(localStorage.getItem(guest)||'null')?.data
+ const g=safeParse(localStorage.getItem(guest))?.data
  if(g&&valid(g)&&confirm('Скопировать гостевые тренировки в новый аккаунт?'))update(g)
  }
  mount()
@@ -176,7 +194,7 @@ async function sync(manual=false){
 }
 async function openData(){
  scope=user?'climbglass:'+user.id:guest
- record=parse(localStorage.getItem(scope)||'null')
+ record=safeParse(localStorage.getItem(scope))
  if(!record&&db)record=await new Promise(ok=>{const r=db.transaction('copies').objectStore('copies').get(scope);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})
  record??={rev:0,data:null};dirty=!!record.dirty
  if(!user){mount();return}
@@ -190,8 +208,8 @@ async function openData(){
 window.vault={
  getItem(k){if(k===main&&record.data)return json(record.data);if(k===timer&&record.data?.timers)return json(record.data.timers);return user?null:localStorage.getItem(k)},
  setItem(k,v){
- if(k===main)update({...parse(v),timers:record.data?.timers||parse(this.getItem(timer)||'[]')})
- else if(k===timer)update({...record.data,timers:parse(v)})
+ if(k===main){const next=safeParse(v);if(next&&typeof next==='object')update({...next,timers:record.data?.timers||safeParse(this.getItem(timer),[])})}
+ else if(k===timer){const next=safeParse(v);if(Array.isArray(next))update({...record.data,timers:next})}
  },
  check,profile,restore,
  async start(validate,render){

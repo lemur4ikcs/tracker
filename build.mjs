@@ -203,7 +203,12 @@ swap('NG.validBackup(F)?(F=normalizeHomeLabels(F)', 'NG.validBackup(F)&&window.v
 swap('let F=JSON.parse(q.target.result);','let F=JSON.parse(q.target.result);if(NG.validBackup(F)&&window.vault.check(F)){window.vault.restore(F);return}')
 swap('(0,Fv.createRoot)(document.querySelector("#app")).render(f.default.createElement(_v,null));',`window.vault.start(NG.validBackup,()=>{const root=(0,Fv.createRoot)(document.querySelector("#app"));root.render(f.default.createElement(_v,null));});`)
 swap('<body>', '<body><script src="./cloud.js"></script>')
-swap('</title>', '</title><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090909"><meta name="apple-mobile-web-app-capable" content="yes">')
+const cloudConfig = JSON.parse(await readFile('src/cloud-config.json', 'utf8'))
+const supabaseOrigin = cloudConfig.url ? new URL(cloudConfig.url).origin : ''
+const supabaseWs = supabaseOrigin ? supabaseOrigin.replace(/^http/, 'ws') : ''
+const connectSrc = ["'self'", supabaseOrigin, supabaseWs].filter(Boolean).join(' ')
+const csp = `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'`
+swap('</title>', `</title><meta http-equiv="Content-Security-Policy" content="${csp}"><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./180.png"><meta name="theme-color" content="#090909"><meta name="apple-mobile-web-app-capable" content="yes">`)
 swap("const saveTracker=()=>",`window.applyTracker=data=>{s(data.weeks);r(data.template||Us);i(data.weeks[data.activeWeekIndex]?data.activeWeekIndex:0);Le(data.timers||[]);if(data.theme!==paletteRef.current)location.reload()};const saveTracker=()=>`)
 // Adapt the bundled legacy tracker at stable, asserted anchors.
 swap('template:Us,weeks:v.length?v:[od(Us,1)]','template:Us,studio:{...NG.emptyStudio(),blankWeeks:!v.length},weeks:v.length?v:[od([],1)]')
