@@ -148,7 +148,7 @@ function receive(row){
  if(dirty&&row.revision!==record.rev){
  conflict=true
  if(!confirm('На другом устройстве есть изменения. ОК — скачать местную копию и открыть облачную. Отмена — оставить обе версии до следующей синхронизации.')){
- if(!confirm('Заменить облачную версию местной? Облачную копию скачаем перед заменой.')){status('Конфликт версий');mount();return}
+ if(!confirm('Заменить облачную версию местной? Облачную копию скачаем перед заменой.')){status('');mount();return}
  download(data);record.rev=row.revision;persist();conflict=false;again=true;return
  }
  download(record.data);conflict=false
