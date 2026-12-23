@@ -45,7 +45,7 @@ def save():
  page.wait_for_timeout(500)
 
 page.on('dialog',lambda dialog:dialog.accept('Тяга') if dialog.type=='prompt' else dialog.accept())
-click('＋ Конструктор')
+click('Конструктор')
 new('Библиотека')
 assert not state()['studio']['draft']['exercises']
 add()

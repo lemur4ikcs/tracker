@@ -241,7 +241,10 @@
  box-sizing:border-box;flex:none;display:grid;place-items:center;
  width:var(--week-diameter);height:var(--week-diameter);
  min-width:var(--week-diameter);min-height:var(--week-diameter);
- padding:0;border-radius:50%;aspect-ratio:1
+ padding:0;aspect-ratio:1
+}
+.tracker-v2 .week-context .week-controls>button.tracker-control:not(.week-index,.week-add-button){
+ border-radius:50%
 }
 .tracker-v2 .week-context .week-controls>button:not(.week-index) svg{width:18px;height:18px}
 .tracker-v2 .week-context .week-controls .week-index{block-size:var(--week-diameter);font-size:13px}
@@ -448,7 +451,7 @@
 .tracker-v2 .week-context .week-controls{flex:1 1 auto;min-width:0;justify-content:space-between;gap:clamp(4px,1.3vw,8px)}
 .tracker-v2 .week-context .week-controls .week-index{flex:1 1 auto;min-inline-size:68px;--glass-tint:var(--flat);background:linear-gradient(180deg,#ffffff15,transparent 80%),var(--flat);color:var(--ink);border-radius:24px}
 .tracker-v2 .week-context .week-index:is(:active,[aria-expanded=true]){--glass-tint:var(--map);background:linear-gradient(180deg,#ffffff20,transparent 80%),var(--map);color:var(--signal)}
-.tracker-v2 .week-context .week-controls .week-add-button{--glass-tint:var(--accent-fill);background:var(--glass-tint);color:var(--on-fill)}
+.tracker-v2 .week-context .week-controls .week-add-button{--glass-tint:var(--accent-fill);background:var(--glass-tint);color:var(--on-fill);border-radius:15px;width:var(--week-diameter);height:var(--week-diameter);min-width:var(--week-diameter);min-height:var(--week-diameter);position:relative;isolation:isolate}
 .tracker-v2 .week-context .week-index>.sr-only{padding-inline:1px}
 .tracker-v2 .route-title .week-context,.tracker-v2 .studio .line>.week-context,.tracker-v2 .log-head .week-context{min-width:min(100%,324px);max-width:390px}
 @media(max-width:540px){.tracker-v2 :is(.route-title,.studio .line,.log-head)>.week-context{flex-basis:100%;max-width:none}}
@@ -816,7 +819,7 @@
  .tracker-v2 .studio .mini .order-btn:active:not(:disabled){transform:scale(.92)}
  .studio .program-list-row:active{transform:scale(.985);transition:transform 140ms ease-out}
  .tracker-v2 .studio .add-mark{transition:background-color 180ms ease-out,color 180ms ease-out,transform 140ms ease-out}
- .tracker-v2 .studio :is(button:active .add-mark,.insert-exercise:active .add-mark){transform:scale(.92)}
+ .tracker-v2 .studio button:active .add-mark:not([data-glass-ready]){transform:scale(.92)}
 }
 @media(prefers-reduced-motion:reduce){
  .studio .studio-pane,
@@ -921,9 +924,29 @@
  @keyframes blueCheckSettleDark{from{background-color:#00a8ff;color:#062338}to{background-color:#0e4f7e;color:#67d2ff}}
  @keyframes blueCheckSettleLight{from{background-color:#3ec0ff;color:#04243a}to{background-color:#0076c8;color:#fff}}
 }
-.studio .studio-row-bar>.insert-exercise{
+.tracker-v2 .studio .studio-row-bar>.insert-exercise{
  width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border:0;
- background:none;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer
+ border-radius:13px;background:var(--flat);--glass-tint:var(--flat);color:var(--signal);
+ display:grid;place-items:center;flex:none;cursor:pointer;position:relative;isolation:isolate;overflow:visible
+}
+.tracker-v2 .studio .studio-row-bar>.insert-exercise>*{pointer-events:none}
+.tracker-v2 .chronos .interval-step{grid-template-columns:40px 68px 40px;gap:4px}
+.tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn{
+ width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;
+ border-radius:13px;background:var(--flat);--glass-tint:var(--flat);color:var(--signal);
+ position:relative;isolation:isolate;overflow:visible
+}
+.tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn:disabled{opacity:.38}
+@media(max-width:380px){
+ .tracker-v2 .chronos .interval-step{grid-template-columns:36px 56px 36px;gap:2px}
+ .tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn{width:36px;height:36px;min-width:36px;min-height:36px;border-radius:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tracker-v2 .studio .studio-row-bar>.insert-exercise.animate-springPop,
+ .tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn.animate-springPop,
+ .tracker-v2 .week-context .week-controls .week-add-button.animate-springPop{
+  animation:springPop 220ms cubic-bezier(.22,1,.36,1)
+ }
 }
 .tracker-v2 .studio .studio-group{
  --glass-tint:var(--flat);background:var(--flat);color:var(--ink);

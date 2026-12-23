@@ -310,7 +310,7 @@ function HomeContent({create,week,weeks,open,openStudio,go,stats,studio}){
      })}
     </div>
     {rows.length>0&&<div className="launch-tools">
-     <Button onClick={()=>go('studio')}>{studio.draft?'Черновик →':'＋ Конструктор'}</Button>
+     <Button icon={studio.draft?undefined:<StudioIcon name="plus"/>} onClick={()=>go('studio')}>{studio.draft?'Черновик →':'Конструктор'}</Button>
      <Button icon={<Sign name="timer"/>} onClick={()=>go('timer')}>Таймер</Button>
     </div>}
    </section>

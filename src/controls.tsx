@@ -33,9 +33,11 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
  const prevText=React.useRef(typeof children==='string'?children:null)
  const status=!!props['data-status']
  const check=className.includes('check-control')
+ const plusGlass=className.includes('week-add-button') || className.includes('insert-exercise') || className.includes('interval-step-btn')
  const runKey=className.includes('run-key')
  const cascade=status || runKey || className.includes('cascade-btn')
  const feedback=status || check
+ const popFeedback=feedback || plusGlass
  const completed=feedback && props['aria-pressed']===true
  React.useEffect(()=>{
   const nextText=typeof children==='string'?children:null
@@ -49,12 +51,12 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
   }
  },[children,runKey])
  const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
- if(status || runKey || check){
+ if(status || runKey || popFeedback){
   const userClick=props.onClick
   attrs.onClick=(e:any)=>{
    userClick?.(e)
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    if(status || check) pop(true)
+    if(popFeedback) pop(true)
     if(status || runKey) setCascadeTurn(t=>t+1)
    }
   }
@@ -66,7 +68,7 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
    ? <span className="btn-label-text">{label}</span>
    : <GlassSwap>{label}</GlassSwap>
  const content=label=><><GlassLayer material={material}
-   optics={feedback?(completed?completionOptics:resetOptics):quietOptics}
+   optics={feedback?(completed?completionOptics:resetOptics):plusGlass?resetOptics:quietOptics}
    blur={0} pull={status || pull}/>{icon&&<span className="btn-icon-slot" aria-hidden="true">{icon}</span>}{renderLabel(label)}</>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }
@@ -632,8 +634,6 @@ export function AddMark({ selected = false, compact = false }: { selected?: bool
         material="tinted"
         optics={selected ? completionOptics : resetOptics}
         blur={0}
-        swell={false}
-        pull={false}
       />
       <svg className="add-mark-svg" width={compact ? 17 : 19} height={compact ? 17 : 19} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {selected
@@ -693,7 +693,7 @@ const IntervalRow = React.memo(function IntervalRow({item}:TrackerProps) {
   return <div className="interval-row">
     <span><TimerIcon name={icon}/>{name}</span>
     <div className="interval-step">
-      <GlassButton type="button" material="tinted" tempo="quick" size="sm" pull={false} aria-label={'Уменьшить — '+name} disabled={value<=min} onClick={()=>change(clamp(value-step))}><TimerIcon name="minus"/></GlassButton>
+      <GlassButton type="button" material="tinted" tempo="quick" size="sm" className="interval-step-btn" aria-label={'Уменьшить — '+name} disabled={value<=min} onClick={()=>change(clamp(value-step))}><TimerIcon name="minus"/></GlassButton>
       <label><input aria-label={name} type="text" inputMode="numeric" value={draft??String(value)}
         onFocus={e=>e.target.select()} onChange={e=>{
           const raw=e.target.value.replace(/\D/g,'').slice(0,3)
@@ -701,7 +701,7 @@ const IntervalRow = React.memo(function IntervalRow({item}:TrackerProps) {
           if(raw) change(clamp(Number(raw)))
         }} onBlur={()=>setDraft(null)} onKeyDown={e=>{if(e.key==='Enter') e.currentTarget.blur()}}/>
         {unit&&<span>с</span>}</label>
-      <GlassButton type="button" material="tinted" tempo="quick" size="sm" pull={false} aria-label={'Увеличить — '+name} disabled={value>=max} onClick={()=>change(clamp(value+step))}><TimerIcon name="plus"/></GlassButton>
+      <GlassButton type="button" material="tinted" tempo="quick" size="sm" className="interval-step-btn" aria-label={'Увеличить — '+name} disabled={value>=max} onClick={()=>change(clamp(value+step))}><TimerIcon name="plus"/></GlassButton>
     </div>
   </div>
 }, (a,b) => a.item.length === b.item.length && a.item.every((val:unknown,i:number) => val === b.item[i]))

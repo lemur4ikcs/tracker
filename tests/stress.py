@@ -37,7 +37,7 @@ s.weeks[0].workouts[0].exercises=s.studio.library.slice(0,100).map(e=>({...e,sta
 all.climbglass_apple_v2=JSON.stringify(s);localStorage[key]=JSON.stringify(all)
 }""")
 f=start()
-click('＋ Конструктор')
+click('Конструктор')
 assert f.locator('.studio section.paper.stack').count()==40
 click('Создать тренировку')
 click('＋ Добавить упражнение')

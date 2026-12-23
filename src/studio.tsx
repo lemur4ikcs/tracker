@@ -1508,15 +1508,17 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                 )}
                 <div className="studio-row-bar">
                   {arrows(list, i, rows)}
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     className="insert-exercise"
                     onClick={() => choose(i + 1)}
                     aria-label="Вставить ниже"
                     title="Вставить ниже"
                   >
-                    <AddMark compact />
-                  </button>
+                    <svg className="add-mark-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path className="add-mark-plus" d="M12 5v14M5 12h14" />
+                    </svg>
+                  </Button>
                   <Button
                     size="sm"
                     icon={<StudioIcon name="copy" />}
