@@ -12,6 +12,18 @@ export { Studio, Compact, emptyStudio } from './studio'
 const quietOptics={cursorLight:false,rim:0,rimWidth:0.1,light:0,reflection:0,caustic:0,borderAlpha:0}
 const completionOptics={...quietOptics,colorSpeed:1.4 * 1.3}
 const resetOptics={...quietOptics,colorSpeed:1.3}
+const plusIdleOptics={
+ cursorLight:true,light:0.95,rim:1.15,rimWidth:0.95,
+ fresnel:1.05,inner:0.78,reflection:1.05,caustic:0.4,
+ bevel:1.0,shadow:0.75,shadowSoftness:0.85,shadowOffset:0.65,
+ colorSpeed:1.75
+}
+const plusActiveOptics={
+ cursorLight:true,light:1.12,rim:1.35,rimWidth:1.1,
+ fresnel:1.25,inner:0.98,reflection:1.25,caustic:0.68,
+ bevel:1.1,shadow:0.95,shadowSoftness:0.92,shadowOffset:0.7,
+ colorSpeed:1.95
+}
 function CascadeLabel({ text, turn }: { text: string; turn: number }) {
  if (turn === 0) return <span className="btn-label-text">{text}</span>
  return (
@@ -29,16 +41,35 @@ function CascadeLabel({ text, turn }: { text: string; turn: number }) {
 }
 function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tempo,material,className='',type='button',...props}:any){
  const [popping,pop]=React.useState(false)
+ const [pulseTick,setPulseTick]=React.useState(0)
+ const [burstTurn,setBurstTurn]=React.useState(0)
  const [cascadeTurn,setCascadeTurn]=React.useState(0)
  const prevText=React.useRef(typeof children==='string'?children:null)
  const status=!!props['data-status']
  const check=className.includes('check-control')
- const plusGlass=className.includes('week-add-button') || className.includes('insert-exercise') || className.includes('interval-step-btn')
+ const weekCheck=className.includes('week-check-control')
+ const weekAdd=className.includes('week-add-button')
+ const insertEx=className.includes('insert-exercise')
+ const stepBtn=className.includes('interval-step-btn')
+ const plusGlass=weekCheck || weekAdd || insertEx || stepBtn
  const runKey=className.includes('run-key')
  const cascade=status || runKey || className.includes('cascade-btn')
  const feedback=status || check
  const popFeedback=feedback || plusGlass
  const completed=feedback && props['aria-pressed']===true
+ const prevPressed=React.useRef(props['aria-pressed'])
+ React.useEffect(()=>{
+  if(weekCheck && prevPressed.current!==props['aria-pressed']){
+   const was=prevPressed.current
+   prevPressed.current=props['aria-pressed']
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    setPulseTick(t=>t+1)
+    if(!was && props['aria-pressed']===true) setBurstTurn(t=>t+1)
+   }
+  } else {
+   prevPressed.current=props['aria-pressed']
+  }
+ },[props['aria-pressed'],weekCheck])
  React.useEffect(()=>{
   const nextText=typeof children==='string'?children:null
   if(runKey && prevText.current!==nextText){
@@ -50,25 +81,41 @@ function GlassButton({asChild,size='md',icon,iconPosition,children,pull=true,tem
    prevText.current=nextText
   }
  },[children,runKey])
- const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,className:'quiet-key size-'+size+' '+className+(popping?' animate-springPop':'')}
+ const twistClass=plusGlass && !weekCheck && pulseTick>0
+  ? (pulseTick%2===1 ? ' plus-twist-a' : ' plus-twist-b') : ''
+ const burstClass=weekCheck && burstTurn>0
+  ? (burstTurn%2===1 ? ' glass-burst-a' : ' glass-burst-b') : ''
+ const attrs={...props,'data-glass-host':'','data-glass-tempo':tempo,'data-plus-glass':plusGlass?'':undefined,className:'quiet-key size-'+size+' '+className+(popping && !plusGlass?' animate-springPop':'')+twistClass+burstClass}
  if(status || runKey || popFeedback){
   const userClick=props.onClick
   attrs.onClick=(e:any)=>{
    userClick?.(e)
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    if(popFeedback) pop(true)
+    if(plusGlass && !weekCheck) setPulseTick(t=>t+1)
+    else if(status || check) pop(true)
     if(status || runKey) setCascadeTurn(t=>t+1)
    }
   }
   attrs.onAnimationEnd=(e:any)=>{if(e.animationName==='springPop')pop(false)}
  }
+ const optics=weekCheck
+  ? (completed?plusActiveOptics:plusIdleOptics)
+  : weekAdd
+   ? plusActiveOptics
+   : (insertEx || stepBtn)
+    ? plusIdleOptics
+    : feedback
+     ? (completed?completionOptics:resetOptics)
+     : quietOptics
  const renderLabel=(label:any)=>typeof label==='string' && cascade
   ? <CascadeLabel text={label} turn={cascadeTurn}/>
   : typeof label==='string'
    ? <span className="btn-label-text">{label}</span>
    : <GlassSwap>{label}</GlassSwap>
  const content=label=><><GlassLayer material={material}
-   optics={feedback?(completed?completionOptics:resetOptics):plusGlass?resetOptics:quietOptics}
+   optics={optics}
+   pulse={plusGlass?pulseTick:undefined}
+   pulseHold={plusGlass?0.13:undefined}
    blur={0} pull={status || pull}/>{icon&&<span className="btn-icon-slot" aria-hidden="true">{icon}</span>}{renderLabel(label)}</>
  return asChild?React.cloneElement(children,attrs,content(children.props.children)):<button {...attrs} type={type}>{content(children)}</button>
 }
@@ -610,36 +657,59 @@ export function TrashButton({ label, onClick, className = '', subtle = false }: 
   )
 }
 
-export function AddMark({ selected = false, compact = false }: { selected?: boolean; compact?: boolean }) {
-  const [pop, setPop] = React.useState(false)
+export function MorphPlusCheck({ selected = false, size = 19 }: { selected?: boolean; size?: number }) {
+  return (
+    <svg
+      className="morph-glyph"
+      data-selected={selected ? 'true' : undefined}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path className="morph-plus" d="M12 5v14M5 12h14" />
+      <path className="morph-check" d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+
+export function AddMark({ selected = false, compact = false, trigger = 'button' }: { selected?: boolean; compact?: boolean; trigger?: string }) {
+  const [pulse, setPulse] = React.useState(0)
+  const [burst, setBurst] = React.useState(0)
   const prev = React.useRef(selected)
   React.useEffect(() => {
     if (prev.current !== selected) {
+      const was = prev.current
       prev.current = selected
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        setPop(true)
-        const t = window.setTimeout(() => setPop(false), 360)
-        return () => window.clearTimeout(t)
+        setPulse((n) => n + 1)
+        if (!was && selected) setBurst((n) => n + 1)
       }
     }
   }, [selected])
+  const burstClass = burst > 0 ? (burst % 2 === 1 ? ' glass-burst-a' : ' glass-burst-b') : ''
   return (
     <span
       data-glass-host=""
-      className={`add-mark${compact ? ' add-mark-compact' : ''}${pop ? ' animate-springPop' : ''}`}
+      data-plus-glass=""
+      className={`add-mark${compact ? ' add-mark-compact' : ''}${burstClass}`}
       data-selected={selected ? 'true' : undefined}
       aria-hidden="true"
     >
       <GlassLayer
         material="tinted"
-        optics={selected ? completionOptics : resetOptics}
+        optics={selected ? plusActiveOptics : plusIdleOptics}
+        pulse={pulse}
+        pulseHold={0.14}
+        trigger={trigger}
         blur={0}
       />
-      <svg className="add-mark-svg" width={compact ? 17 : 19} height={compact ? 17 : 19} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        {selected
-          ? <path key="check" className="add-mark-check" d="m5 12.5 4.5 4.5L19 7.5" />
-          : <path key="plus" className="add-mark-plus" d="M12 5v14M5 12h14" />}
-      </svg>
+      <MorphPlusCheck selected={selected} size={compact ? 17 : 19} />
     </span>
   )
 }
@@ -693,7 +763,7 @@ const IntervalRow = React.memo(function IntervalRow({item}:TrackerProps) {
   return <div className="interval-row">
     <span><TimerIcon name={icon}/>{name}</span>
     <div className="interval-step">
-      <GlassButton type="button" material="tinted" tempo="quick" size="sm" className="interval-step-btn" aria-label={'Уменьшить — '+name} disabled={value<=min} onClick={()=>change(clamp(value-step))}><TimerIcon name="minus"/></GlassButton>
+      <GlassButton type="button" material="tinted" tempo="quick" size="sm" className="interval-step-btn interval-step-minus" aria-label={'Уменьшить — '+name} disabled={value<=min} onClick={()=>change(clamp(value-step))}><TimerIcon name="minus"/></GlassButton>
       <label><input aria-label={name} type="text" inputMode="numeric" value={draft??String(value)}
         onFocus={e=>e.target.select()} onChange={e=>{
           const raw=e.target.value.replace(/\D/g,'').slice(0,3)
@@ -701,7 +771,7 @@ const IntervalRow = React.memo(function IntervalRow({item}:TrackerProps) {
           if(raw) change(clamp(Number(raw)))
         }} onBlur={()=>setDraft(null)} onKeyDown={e=>{if(e.key==='Enter') e.currentTarget.blur()}}/>
         {unit&&<span>с</span>}</label>
-      <GlassButton type="button" material="tinted" tempo="quick" size="sm" className="interval-step-btn" aria-label={'Увеличить — '+name} disabled={value>=max} onClick={()=>change(clamp(value+step))}><TimerIcon name="plus"/></GlassButton>
+      <GlassButton type="button" material="tinted" tempo="quick" size="sm" className="interval-step-btn interval-step-plus" aria-label={'Увеличить — '+name} disabled={value>=max} onClick={()=>change(clamp(value+step))}><TimerIcon name="plus"/></GlassButton>
     </div>
   </div>
 }, (a,b) => a.item.length === b.item.length && a.item.every((val:unknown,i:number) => val === b.item[i]))

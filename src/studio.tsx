@@ -10,6 +10,7 @@ import {
   DeleteControl,
   TrashButton,
   AddMark,
+  MorphPlusCheck,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
@@ -1129,11 +1130,7 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
                     else addToWeek(t)
                   }}
                 >
-                  <svg className="week-check-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {already
-                      ? <path key="check" className="add-mark-check" d="m5 12.5 4.5 4.5L19 7.5" />
-                      : <path key="plus" className="add-mark-plus" d="M12 5v14M5 12h14" />}
-                  </svg>
+                  <MorphPlusCheck selected={already} size={19} />
                 </Button>
               </div>
             )

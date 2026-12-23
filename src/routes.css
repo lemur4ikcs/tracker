@@ -451,7 +451,18 @@
 .tracker-v2 .week-context .week-controls{flex:1 1 auto;min-width:0;justify-content:space-between;gap:clamp(4px,1.3vw,8px)}
 .tracker-v2 .week-context .week-controls .week-index{flex:1 1 auto;min-inline-size:68px;--glass-tint:var(--flat);background:linear-gradient(180deg,#ffffff15,transparent 80%),var(--flat);color:var(--ink);border-radius:24px}
 .tracker-v2 .week-context .week-index:is(:active,[aria-expanded=true]){--glass-tint:var(--map);background:linear-gradient(180deg,#ffffff20,transparent 80%),var(--map);color:var(--signal)}
-.tracker-v2 .week-context .week-controls .week-add-button{--glass-tint:var(--accent-fill);background:var(--glass-tint);color:var(--on-fill);border-radius:15px;width:var(--week-diameter);height:var(--week-diameter);min-width:var(--week-diameter);min-height:var(--week-diameter);position:relative;isolation:isolate}
+.tracker-v2 .week-context .week-controls .week-add-button{
+ --glass-tint:#007aff;background:#007aff;color:#fff;
+ border-radius:15px;width:var(--week-diameter);height:var(--week-diameter);
+ min-width:var(--week-diameter);min-height:var(--week-diameter);
+ position:relative;isolation:isolate;overflow:visible
+}
+.tracker-v2.apple-dark .week-context .week-controls .week-add-button{
+ --glass-tint:#0a7ef0;background:#0a7ef0;color:#fff
+}
+.tracker-v2 .week-context .week-controls .week-add-button svg{
+ position:relative;z-index:2;stroke-width:2.5;color:#fff
+}
 .tracker-v2 .week-context .week-index>.sr-only{padding-inline:1px}
 .tracker-v2 .route-title .week-context,.tracker-v2 .studio .line>.week-context,.tracker-v2 .log-head .week-context{min-width:min(100%,324px);max-width:390px}
 @media(max-width:540px){.tracker-v2 :is(.route-title,.studio .line,.log-head)>.week-context{flex-basis:100%;max-width:none}}
@@ -878,75 +889,141 @@
 }
 .studio .studio-row-bar>.week-trash{margin-left:auto}
 .studio .studio-row-bar>.quiet-key{min-height:38px;padding-inline:12px;font-size:13px}
+/* Unified Apple Liquid Glass system for all plus/toggle/step controls */
+.tracker-v2 [data-plus-glass]{
+ --pg-bg:#f0f6ff;--pg-fg:#007aff;
+ --pg-rim-top:rgba(255,255,255,.94);--pg-rim-mid:rgba(255,255,255,.32);--pg-rim-bot:rgba(0,122,255,.26);
+ --pg-halo:rgba(0,122,255,.42);
+ position:relative;isolation:isolate;overflow:visible;
+ background:var(--pg-bg);--glass-tint:var(--pg-bg);color:var(--pg-fg);
+ border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+.tracker-v2.apple-dark [data-plus-glass],
+.tracker-v2.apple-dark [data-plus-glass][aria-pressed=false],
+.tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=false]{
+ --pg-bg:#212834;--pg-fg:#64d2ff;
+ --pg-rim-top:rgba(255,255,255,.32);--pg-rim-mid:rgba(125,200,255,.08);--pg-rim-bot:rgba(100,210,255,.26);
+ --pg-halo:rgba(10,132,255,.5);
+ color:var(--pg-fg)
+}
+.tracker-v2 [data-plus-glass]:is([data-selected=true],[aria-pressed=true],.week-add-button){
+ --pg-bg:#007aff;--pg-fg:#fff;
+ --pg-rim-top:rgba(255,255,255,.72);--pg-rim-mid:rgba(255,255,255,.18);--pg-rim-bot:rgba(0,55,160,.28);
+ --pg-halo:rgba(0,122,255,.48)
+}
+.tracker-v2.apple-dark [data-plus-glass]:is([data-selected=true],[aria-pressed=true],.week-add-button),
+.tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=true]{
+ --pg-bg:#0a7ef0;--pg-fg:#fff;
+ --pg-rim-top:rgba(195,235,255,.64);--pg-rim-mid:rgba(100,210,255,.16);--pg-rim-bot:rgba(8,66,148,.36);
+ --pg-halo:rgba(10,132,255,.58);
+ background:var(--pg-bg);--glass-tint:var(--pg-bg);color:var(--pg-fg)
+}
+.tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=true] svg{
+ color:#fff
+}
+.tracker-v2 [data-plus-glass]>canvas{position:absolute;z-index:-1;pointer-events:none}
+.tracker-v2 [data-plus-glass]::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;z-index:1;pointer-events:none;
+ background:linear-gradient(155deg,var(--pg-rim-top),var(--pg-rim-mid) 46%,var(--pg-rim-bot));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ mask-composite:exclude
+}
+.tracker-v2 [data-plus-glass]::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;z-index:-2;pointer-events:none;
+ opacity:0;border:2px solid var(--pg-halo);transform:scale(.92)
+}
+.tracker-v2 [data-plus-glass]:not([data-glass-ready]){
+ box-shadow:inset 0 1px 0 var(--pg-rim-top),0 3px 10px rgba(0,30,80,.14)
+}
+.tracker-v2 [data-plus-glass]>svg{
+ position:relative;z-index:2;display:block;pointer-events:none;color:inherit;overflow:visible;
+ stroke-width:2.45
+}
 .tracker-v2 .studio .add-mark{
- position:relative;isolation:isolate;display:grid;place-items:center;
- border-radius:15px;flex:none;
- width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
- background:var(--flat);--glass-tint:var(--flat);color:var(--signal);
- border:0;overflow:visible
+ display:grid;place-items:center;border-radius:15px;flex:none;
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0
 }
 .tracker-v2 .studio .add-mark.add-mark-compact{
  width:38px;height:38px;min-width:38px;min-height:38px;border-radius:13px
 }
-.tracker-v2 .studio .add-mark>canvas{position:absolute;z-index:-1;pointer-events:none}
-.tracker-v2 .studio .add-mark-svg{position:relative;z-index:1;display:block;pointer-events:none;color:inherit}
-.tracker-v2 .studio .add-mark[data-selected=true]{
- background:#0076c8;--glass-tint:#0076c8;color:#fff
-}
-.tracker-v2.apple-dark .studio .add-mark[data-selected=true]{
- background:#0e4f7e;--glass-tint:#0e4f7e;color:#67d2ff
-}
-.tracker-v2 .studio .add-mark[data-glass-host]:not([data-glass-ready]){
- box-shadow:inset 0 1px 2px #ffffff38,inset 0 -2px 4px #ffffff12,0 3px 7px #0002
-}
-@media(prefers-reduced-motion:no-preference){
- .tracker-v2 .studio .add-mark{
-  transition:background-color 220ms cubic-bezier(.22,1,.36,1),color 220ms cubic-bezier(.22,1,.36,1),transform 140ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2 .studio .add-mark.animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2 .studio .add-mark[data-selected=true].animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleLight 340ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2.apple-dark .studio .add-mark[data-selected=true].animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleDark 340ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2 .studio .add-mark-check{
-  stroke-dasharray:28;stroke-dashoffset:0;
-  animation:checkDraw 240ms cubic-bezier(.22,1,.36,1) both
- }
- .tracker-v2 .studio .add-mark-plus{
-  animation:markPop 160ms cubic-bezier(.22,1,.36,1) both;transform-origin:center
- }
- @keyframes markPop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
- @keyframes checkDraw{from{stroke-dashoffset:28;opacity:.4}to{stroke-dashoffset:0;opacity:1}}
- @keyframes blueCheckSettleDark{from{background-color:#00a8ff;color:#062338}to{background-color:#0e4f7e;color:#67d2ff}}
- @keyframes blueCheckSettleLight{from{background-color:#3ec0ff;color:#04243a}to{background-color:#0076c8;color:#fff}}
-}
 .tracker-v2 .studio .studio-row-bar>.insert-exercise{
- width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border:0;
- border-radius:13px;background:var(--flat);--glass-tint:var(--flat);color:var(--signal);
- display:grid;place-items:center;flex:none;cursor:pointer;position:relative;isolation:isolate;overflow:visible
+ width:38px;height:38px;min-width:38px;min-height:38px;padding:0;
+ border-radius:13px;display:grid;place-items:center;flex:none;cursor:pointer
 }
 .tracker-v2 .studio .studio-row-bar>.insert-exercise>*{pointer-events:none}
 .tracker-v2 .chronos .interval-step{grid-template-columns:40px 68px 40px;gap:4px}
 .tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn{
- width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;
- border-radius:13px;background:var(--flat);--glass-tint:var(--flat);color:var(--signal);
- position:relative;isolation:isolate;overflow:visible
+ width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:13px
 }
 .tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn:disabled{opacity:.38}
 @media(max-width:380px){
  .tracker-v2 .chronos .interval-step{grid-template-columns:36px 56px 36px;gap:2px}
  .tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn{width:36px;height:36px;min-width:36px;min-height:36px;border-radius:12px}
 }
+
+/* Continuous dual-path morphing (+ ↔ ✓) & tactile press/twist/burst animations */
+.tracker-v2 .morph-glyph .morph-plus,
+.tracker-v2 .morph-glyph .morph-check{
+ transform-origin:center;transform-box:fill-box
+}
+.tracker-v2 .morph-glyph .morph-plus{opacity:1;transform:rotate(0deg) scale(1)}
+.tracker-v2 .morph-glyph .morph-check{opacity:0;stroke-dasharray:24;stroke-dashoffset:24;transform:rotate(-28deg) scale(.58)}
+.tracker-v2 .morph-glyph[data-selected=true] .morph-plus{opacity:0;transform:rotate(90deg) scale(.42)}
+.tracker-v2 .morph-glyph[data-selected=true] .morph-check{opacity:1;stroke-dashoffset:0;transform:rotate(0deg) scale(1)}
+
 @media(prefers-reduced-motion:no-preference){
- .tracker-v2 .studio .studio-row-bar>.insert-exercise.animate-springPop,
- .tracker-v2 .chronos .interval-step .quiet-key.interval-step-btn.animate-springPop,
- .tracker-v2 .week-context .week-controls .week-add-button.animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1)
+ .tracker-v2 [data-plus-glass]{
+  transition:background-color 220ms cubic-bezier(.22,1,.36,1),color 200ms cubic-bezier(.22,1,.36,1)
  }
+ .tracker-v2 [data-plus-glass]>svg{
+  transition:transform 110ms cubic-bezier(.22,1,.36,1)
+ }
+ .tracker-v2 [data-plus-glass]:active:not(:disabled)>svg,
+ .tracker-v2 .studio button:active .add-mark>svg{
+  transform:scale(.82)
+ }
+ .tracker-v2 .morph-glyph .morph-plus{
+  transition:transform 300ms cubic-bezier(.22,1.2,.36,1),opacity 180ms cubic-bezier(.2,.8,.2,1)
+ }
+ .tracker-v2 .morph-glyph .morph-check{
+  transition:stroke-dashoffset 220ms cubic-bezier(.22,1,.36,1),transform 290ms cubic-bezier(.22,1.25,.36,1),opacity 150ms ease-out
+ }
+ .tracker-v2 .morph-glyph[data-selected=true] .morph-plus{
+  transition:transform 200ms cubic-bezier(.32,.72,.2,1),opacity 130ms ease-in
+ }
+ .tracker-v2 .morph-glyph[data-selected=true] .morph-check{
+  transition:stroke-dashoffset 280ms cubic-bezier(.22,1,.36,1) 40ms,transform 340ms cubic-bezier(.22,1.32,.36,1) 18ms,opacity 120ms ease-out
+ }
+ .tracker-v2 [data-plus-glass].glass-burst-a::after{animation:glassHaloBurstA 480ms cubic-bezier(.16,1,.3,1)}
+ .tracker-v2 [data-plus-glass].glass-burst-b::after{animation:glassHaloBurstB 480ms cubic-bezier(.16,1,.3,1)}
+ .tracker-v2 [data-plus-glass]:not(.interval-step-minus).plus-twist-a>svg{animation:plusTwistA 360ms cubic-bezier(.22,1.28,.36,1)}
+ .tracker-v2 [data-plus-glass]:not(.interval-step-minus).plus-twist-b>svg{animation:plusTwistB 360ms cubic-bezier(.22,1.28,.36,1)}
+ .tracker-v2 .interval-step-minus.plus-twist-a>svg{animation:minusRecoilA 260ms cubic-bezier(.22,1.2,.36,1)}
+ .tracker-v2 .interval-step-minus.plus-twist-b>svg{animation:minusRecoilB 260ms cubic-bezier(.22,1.2,.36,1)}
+ @keyframes glassHaloBurstA{0%{opacity:.58;transform:scale(.94)}100%{opacity:0;transform:scale(1.44)}}
+ @keyframes glassHaloBurstB{0%{opacity:.58;transform:scale(.94)}100%{opacity:0;transform:scale(1.44)}}
+ @keyframes plusTwistA{0%{transform:rotate(0deg) scale(.82)}58%{transform:rotate(98deg) scale(1.12)}100%{transform:rotate(90deg) scale(1)}}
+ @keyframes plusTwistB{0%{transform:rotate(0deg) scale(.82)}58%{transform:rotate(98deg) scale(1.12)}100%{transform:rotate(90deg) scale(1)}}
+ @keyframes minusRecoilA{0%{transform:scaleX(.74)}58%{transform:scaleX(1.08)}100%{transform:scaleX(1)}}
+ @keyframes minusRecoilB{0%{transform:scaleX(.74)}58%{transform:scaleX(1.08)}100%{transform:scaleX(1)}}
+}
+@media(hover:hover) and (pointer:fine){
+ .tracker-v2 [data-plus-glass]:not([data-selected=true],[aria-pressed=true],.week-add-button):not(:disabled):hover{
+  --pg-bg:#e4efff
+ }
+ .tracker-v2.apple-dark [data-plus-glass]:not([data-selected=true],[aria-pressed=true],.week-add-button):not(:disabled):hover{
+  --pg-bg:#2a3342
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .tracker-v2 [data-plus-glass],
+ .tracker-v2 [data-plus-glass]>svg,
+ .tracker-v2 .morph-glyph .morph-plus,
+ .tracker-v2 .morph-glyph .morph-check{transition:opacity 140ms ease}
+ .tracker-v2 [data-plus-glass]::after{display:none}
+ .tracker-v2 .morph-glyph .morph-plus,
+ .tracker-v2 .morph-glyph .morph-check{transform:none;stroke-dashoffset:0}
 }
 .tracker-v2 .studio .studio-group{
  --glass-tint:var(--flat);background:var(--flat);color:var(--ink);
@@ -1074,29 +1151,10 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 }
 .tracker-v2 .studio .check-control.week-check-control{
  width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
- border-radius:15px;flex:none;
- background:var(--flat);--glass-tint:var(--flat);
- color:var(--signal);position:relative;isolation:isolate
+ border-radius:15px;flex:none
 }
 .tracker-v2 .studio .check-control.week-check-control>*{pointer-events:none}
-.tracker-v2 .studio .check-control.week-check-control[aria-pressed=true]{
- background:#0076c8;--glass-tint:#0076c8;color:#fff
-}
-.tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=true]{
- background:#0e4f7e;--glass-tint:#0e4f7e;color:#67d2ff
-}
-@media(prefers-reduced-motion:no-preference){
- .tracker-v2 .studio .check-control.week-check-control.animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2 .studio .check-control.week-check-control[aria-pressed=true].animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleLight 340ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2.apple-dark .studio .check-control.week-check-control[aria-pressed=true].animate-springPop{
-  animation:springPop 220ms cubic-bezier(.22,1,.36,1),blueCheckSettleDark 340ms cubic-bezier(.22,1,.36,1)
- }
- .tracker-v2 .studio .check-control.week-check-control svg{color:inherit;width:19px;height:19px}
-}
+.tracker-v2 .studio .check-control.week-check-control svg{color:inherit;width:19px;height:19px}
 .studio .week-copy-btn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border-radius:50%}
 .studio .program-copy-row{margin-top:2px}
 .studio .program-preview-actions{padding-top:8px}
