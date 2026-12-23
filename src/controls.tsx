@@ -307,7 +307,24 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
     } : undefined}
     onPointerUp={isWorkoutPicker ? () => { touchStart.current = null } : undefined}
     onPointerCancel={isWorkoutPicker ? () => { touchStart.current = null } : undefined}>
-    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone }: TrackerProps) => ({ value, label, tone, icon:isWorkoutPicker ? (mark?<span className='workout-mark' data-icon={mark} data-tone={tone}><WorkoutGlyph icon={mark} size={20} /></span>:workoutIcon(value)) : icon, disabled }))}
+    <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone, planId }: TrackerProps) => {
+      const key = planId || value
+      const isBuiltIn = key in defaultWorkoutTones
+      const resolvedTone = isWorkoutPicker && (tone != null || isBuiltIn)
+        ? workoutTone({ id: value, planId, tone })
+        : tone
+      return {
+        value,
+        label,
+        tone: resolvedTone,
+        icon: isWorkoutPicker
+          ? (mark
+              ? <span className='workout-mark' data-icon={mark} data-tone={resolvedTone}><WorkoutGlyph icon={mark} id={key} size={20} /></span>
+              : workoutIcon(key))
+          : icon,
+        disabled,
+      }
+    })}
       value={value} onValueChange={onValueChange} size={size ?? 'md'}
       aria-label={props['aria-label']} highlightClassName="tracker-tab-highlight"
       className={`tracker-glass-tabs ${className}`} />

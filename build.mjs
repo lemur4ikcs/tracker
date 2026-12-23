@@ -83,7 +83,7 @@ function jI({value,onValueChange}) {
     f.default.createElement(NG.Tabs, {items:XI,value,onValueChange,className:"main-navigation","aria-label":"Разделы"}));
 }
 function tm({items,activeId,onChange,className=""}) {
-  const section = items[0]?.id?.startsWith("w") ? "workout" : "options";
+  const section = items[0]?.kind === "workout" || items[0]?.id?.startsWith("w") ? "workout" : "options";
   const scroller = f.default.useRef(null);
   f.default.useEffect(() => {
     const rail = scroller.current;
@@ -115,7 +115,7 @@ swap('[ne,O]=(0,f.useState)(null),','');
 swap('qt=v=>{O(v),setTimeout(()=>O(B=>B===v?null:B),3e3)};', 'qt=NG.notify;');
 changeBlock('f.default.createElement("div",{role:"status",className:"tracker-notice"}', 'f.default.createElement("div",{className:"glass-backdrop","aria-hidden":"true"})', 'f.default.createElement(NG.Notifications),');
 changeBlock('Wv=(0,f.useMemo)(()=>Qa.workouts.map(', ',Jv=()=>', `
-  Wv=Qa.workouts.map(workout=>({id:workout.id,mark:workout.icon,tone:workout.tone,content:workout.shortTitle||workout.title}))`);
+  Wv=Qa.workouts.map(workout=>({id:workout.id,planId:workout.planId,kind:"workout",mark:workout.icon,tone:workout.tone,content:workout.shortTitle||workout.title}))`);
 swap('const base = {weekNumber:week.number,workoutTitle:', 'const base = {weekId:week.id,workoutId:workout.id,weekNumber:week.number,workoutTitle:');
 swap('[entry.text,entry.exerciseName,entry.workoutTitle,', '[entry.date,entry.date?.split("-").reverse().join("."),"Неделя "+entry.weekNumber,entry.text,entry.exerciseName,entry.workoutTitle,');
 swap('f.default.createElement("div",{className:"journal-view animate-viewEnter"}', 'f.default.createElement(NG.Journal,null');

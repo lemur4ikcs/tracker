@@ -298,12 +298,13 @@ function HomeContent({create,week,weeks,open,openStudio,go,stats,studio}){
     <div className="starts">
      {ordered.map(t=>{
       const s=stats(t),resume=active.includes(t),i=next(t)
-      const isCustom=!(t.id in sports)
+      const sportKey=t.id in sports?t.id:(t.planId in sports?t.planId:null)
+      const isCustom=!sportKey
       const variant=patternIndex(t,prevPattern)
       prevPattern=variant
       return <HomeRow key={t.id} data-featured={resume} data-resume={resume} data-tone={isCustom?(t.tone??0):undefined} onClick={()=>visit(t,resume?i:null)}>
        <WorkoutPattern variant={variant}/>
-       <span className="start-icon" data-sport={t.id} data-tone={isCustom?(t.tone??0):undefined}>{t.status==='done'?<Sign name="done"/>:t.id in sports?<Sign name={sports[t.id]}/>:t.icon?<WorkoutGlyph icon={t.icon} size={22}/>:<Sign name="workouts"/>}</span>
+       <span className="start-icon" data-sport={sportKey||t.id} data-tone={isCustom?(t.tone??0):undefined}>{t.status==='done'?<Sign name="done"/>:sportKey?<Sign name={sports[sportKey]}/>:t.icon?<WorkoutGlyph icon={t.icon} size={22}/>:<Sign name="workouts"/>}</span>
        <span className="start-copy"><strong>{title(t)}</strong><small>{resume?s.done+' / '+s.total+' · '+t.exercises[i].name:t.status==='in_progress'?t.exercises.length+' упр.'+(t.optional?' · По желанию':''):label(t,s)}</small></span>
        <span className="start-next" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
       </HomeRow>
