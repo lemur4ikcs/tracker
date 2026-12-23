@@ -18,6 +18,7 @@ import {
   WORKOUT_ICONS,
   WorkoutGlyph,
   workoutTone,
+  defaultWorkoutIcons,
 } from './controls'
 
 import { Planner, matchesPlan } from './planner'
@@ -71,8 +72,8 @@ const copy = (t) => ({
   ...fresh(),
   title: t.title + ' · копия',
   description: t.description || '',
-  icon: t.icon || defaultIcon,
-  tone: t.tone ?? 0,
+  icon: t.icon || defaultWorkoutIcons[t.planId || t.id] || defaultIcon,
+  tone: workoutTone(t),
   summaryMode: t.summaryMode || 'feeling',
   groups: t.groups || [],
   exercises: t.exercises.map(duplicate),
@@ -644,9 +645,12 @@ export function Studio({ rootVisit, weeks, updateWeek, instantiate, apply, data,
   }
   function addToWeek(plan) {
     const item = instantiate(plan)
-    item.tone = plan.tone ?? 0
+    const builtIn = (plan.planId || plan.id) in defaultWorkoutIcons
+    if (plan.tone != null) item.tone = plan.tone
+    else if (!builtIn) item.tone = 0
     item.groups = plan.groups || []
-    item.icon = plan.icon || defaultIcon
+    if (plan.icon) item.icon = plan.icon
+    else if (!builtIn) item.icon = defaultIcon
     item.description = plan.description || ''
     item.planId = plan.id
     item.summaryMode = plan.summaryMode

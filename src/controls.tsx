@@ -259,14 +259,26 @@ const defaultWorkoutTones: Record<string, number> = {
   w4: 0,
 }
 
-export function workoutTone(item?: { id?: string; planId?: string; tone?: number | null }) {
-  if (item?.tone != null) return item.tone
+export const defaultWorkoutIcons: Record<string, string> = {
+  w1: 'bolt',
+  w2: 'board',
+  w3: 'home',
+  w4: 'dumbbell',
+}
+
+export function workoutTone(item?: { id?: string; planId?: string; icon?: string; tone?: number | null }) {
   const key = item?.planId || item?.id
-  return key && key in defaultWorkoutTones ? defaultWorkoutTones[key] : 0
+  const isBuiltIn = Boolean(key && key in defaultWorkoutTones)
+  const staleDefault = isBuiltIn && (item?.tone == null || (item.tone === 0 && (!item.icon || item.icon === 'bolt')))
+  if (staleDefault && key) return defaultWorkoutTones[key]
+  if (item?.tone != null) return item.tone
+  return 0
 }
 
 export function WorkoutGlyph({ icon, id, size = 20 }: { icon?: string; id?: string; size?: number }) {
-  const path = (id && !icon && workoutGlyphs[id]) || (icon && workoutIconMap[icon]) || (id && workoutGlyphs[id]) || (!icon ? workoutIconMap.bolt : undefined)
+  const isBuiltIn = Boolean(id && id in workoutGlyphs)
+  const useBuiltIn = isBuiltIn && (!icon || icon === 'bolt')
+  const path = (useBuiltIn && id ? workoutGlyphs[id] : undefined) || (icon && workoutIconMap[icon]) || (id && workoutGlyphs[id]) || (!icon ? workoutIconMap.bolt : undefined)
   if (path) {
     return (
       <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -310,16 +322,18 @@ export function Tabs({ items, value, onValueChange, className = '', size, ...pro
     <GlassTabs orientation={props.orientation} options={items.map(({ value, label, icon, disabled, mark, tone, planId }: TrackerProps) => {
       const key = planId || value
       const isBuiltIn = key in defaultWorkoutTones
+      const staleDefault = isBuiltIn && mark === 'bolt' && (tone === 0 || tone == null)
+      const effectiveMark = staleDefault ? undefined : mark
       const resolvedTone = isWorkoutPicker && (tone != null || isBuiltIn)
-        ? workoutTone({ id: value, planId, tone })
+        ? workoutTone({ id: value, planId, icon: effectiveMark, tone: staleDefault ? undefined : tone })
         : tone
       return {
         value,
         label,
         tone: resolvedTone,
         icon: isWorkoutPicker
-          ? (mark
-              ? <span className='workout-mark' data-icon={mark} data-tone={resolvedTone}><WorkoutGlyph icon={mark} id={key} size={20} /></span>
+          ? (effectiveMark
+              ? <span className='workout-mark' data-icon={effectiveMark} data-tone={resolvedTone}><WorkoutGlyph icon={effectiveMark} id={key} size={20} /></span>
               : workoutIcon(key))
           : icon,
         disabled,
